@@ -3,7 +3,7 @@ msgstr ""
 "Project-Id-Version: travel-agency-platform 1.4.2\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/travel-agency-"
 "platform\n"
-"POT-Creation-Date: 2026-11-28T14:54:11+00:00\n"
+"POT-Creation-Date: 2026-11-28T21:23:12+00:00\n"
 "PO-Revision-Date: 2026-09-06 00:00+0000\n"
 "Last-Translator: Travel Agency Platform\n"
 "Language-Team: TAP\n"
@@ -213,9 +213,9 @@ msgstr "Unidad activa"
 #: includes/class-landing-builder.php:384
 #: includes/class-landing-builder.php:469 includes/class-listing-editor.php:641
 #: includes/class-metaboxes.php:110 includes/class-metaboxes.php:130
-#: includes/class-metaboxes.php:264 includes/class-tour-wizard-steps.php:474
-#: includes/class-tour-wizard-steps.php:584
-#: includes/class-tour-wizard-steps.php:1000 includes/class-tour-wizard.php:50
+#: includes/class-metaboxes.php:264 includes/class-tour-wizard-steps.php:473
+#: includes/class-tour-wizard-steps.php:583
+#: includes/class-tour-wizard-steps.php:1020 includes/class-tour-wizard.php:50
 #: includes/class-transport-admin.php:192
 #: includes/class-transport-admin.php:278
 #: includes/class-transport-admin.php:349
@@ -234,13 +234,13 @@ msgid "Guardar unidad"
 msgstr "Guardar unidad"
 
 #: includes/class-acc-wizard-room-form.php:198
-#: includes/class-booking-pricing.php:335 includes/class-metaboxes.php:1354
+#: includes/class-booking-pricing.php:335 includes/class-metaboxes.php:1348
 #: includes/class-post-types.php:442
 msgid "King"
 msgstr "King"
 
 #: includes/class-acc-wizard-room-form.php:199
-#: includes/class-booking-pricing.php:336 includes/class-metaboxes.php:1355
+#: includes/class-booking-pricing.php:336 includes/class-metaboxes.php:1349
 #: includes/class-post-types.php:443
 msgid "Queen"
 msgstr "Queen"
@@ -335,7 +335,7 @@ msgstr "Revisa cómo se verá tu alojamiento y publícalo cuando esté listo."
 
 #: includes/class-acc-wizard-steps.php:55 includes/class-dashboard-nav.php:46
 #: includes/class-front-dash-client.php:43 includes/class-front-dash.php:2305
-#: includes/class-tour-wizard-steps.php:644
+#: includes/class-tour-wizard-steps.php:647
 msgid "Resumen"
 msgstr "Resumen"
 
@@ -345,7 +345,7 @@ msgstr "Comprueba los datos que aparecerán en la web."
 
 #: includes/class-acc-wizard-steps.php:59 includes/class-acc-wizard.php:146
 #: includes/class-listing-editor.php:131 includes/class-listing-editor.php:146
-#: includes/class-tour-wizard-steps.php:648 includes/class-tour-wizard.php:173
+#: includes/class-tour-wizard-steps.php:651 includes/class-tour-wizard.php:173
 msgid "Publicado"
 msgstr "Publicado"
 
@@ -356,12 +356,12 @@ msgstr "En revisión"
 
 #: includes/class-acc-wizard-steps.php:63 includes/class-acc-wizard.php:146
 #: includes/class-listing-editor.php:133 includes/class-listing-editor.php:148
-#: includes/class-tour-wizard-steps.php:650 includes/class-tour-wizard.php:173
+#: includes/class-tour-wizard-steps.php:653 includes/class-tour-wizard.php:173
 msgid "Borrador"
 msgstr "Borrador"
 
 #: includes/class-acc-wizard-steps.php:72
-#: includes/class-tour-wizard-steps.php:659
+#: includes/class-tour-wizard-steps.php:662
 msgid "Sin foto principal"
 msgstr "Sin foto principal"
 
@@ -374,7 +374,7 @@ msgstr "Sin foto principal"
 #: includes/class-front-dash.php:2195 includes/class-leads.php:273
 #: includes/class-metaboxes.php:90 includes/class-privacy.php:599
 #: includes/class-privacy.php:797 includes/class-privacy.php:869
-#: includes/class-tour-wizard-steps.php:664
+#: includes/class-tour-wizard-steps.php:667
 msgid "Nombre"
 msgstr "Nombre"
 
@@ -390,25 +390,25 @@ msgstr "Días con precio especial"
 #: includes/class-acc-wizard-steps.php:99
 #: includes/class-acc-wizard-steps.php:742
 #: includes/class-listing-editor.php:511
-#: includes/class-tour-wizard-steps.php:710
-#: includes/class-tour-wizard-steps.php:782
+#: includes/class-tour-wizard-steps.php:730
+#: includes/class-tour-wizard-steps.php:802
 msgid "Modo de reserva"
 msgstr "Modo de reserva"
 
 #: includes/class-acc-wizard-steps.php:103
-#: includes/class-tour-wizard-steps.php:711
+#: includes/class-tour-wizard-steps.php:731
 msgid "Solicitud: la agencia confirma"
 msgstr "Solicitud: la agencia confirma"
 
 #: includes/class-acc-wizard-steps.php:104
-#: includes/class-tour-wizard-steps.php:711
+#: includes/class-tour-wizard-steps.php:731
 msgid "Reserva directa"
 msgstr "Reserva directa"
 
 #: includes/class-acc-wizard-steps.php:109
 #: includes/class-acc-wizard-steps.php:292
 #: includes/class-dashboard-settings.php:377
-#: includes/class-tour-wizard-steps.php:706
+#: includes/class-tour-wizard-steps.php:726
 msgid "Cancelación"
 msgstr "Cancelación"
 
@@ -429,7 +429,7 @@ msgid "Sin definir"
 msgstr "Sin definir"
 
 #: includes/class-acc-wizard-steps.php:120
-#: includes/class-tour-wizard-steps.php:717
+#: includes/class-tour-wizard-steps.php:737
 msgid "Editar información"
 msgstr "Editar información"
 
@@ -438,22 +438,22 @@ msgid "Editar unidades"
 msgstr "Editar unidades"
 
 #: includes/class-acc-wizard-steps.php:122
-#: includes/class-tour-wizard-steps.php:719
+#: includes/class-tour-wizard-steps.php:739
 msgid "Editar precios"
 msgstr "Editar precios"
 
 #: includes/class-acc-wizard-steps.php:123
-#: includes/class-tour-wizard-steps.php:720
+#: includes/class-tour-wizard-steps.php:740
 msgid "Editar políticas"
 msgstr "Editar políticas"
 
 #: includes/class-acc-wizard-steps.php:125
-#: includes/class-tour-wizard-steps.php:722
+#: includes/class-tour-wizard-steps.php:742
 msgid "Ver en la web"
 msgstr "Ver en la web"
 
 #: includes/class-acc-wizard-steps.php:133
-#: includes/class-tour-wizard-steps.php:730
+#: includes/class-tour-wizard-steps.php:750
 msgid "Antes de publicar"
 msgstr "Antes de publicar"
 
@@ -462,7 +462,7 @@ msgid "Comprueba que la ficha está completa para conseguir reservas."
 msgstr "Comprueba que la ficha está completa para conseguir reservas."
 
 #: includes/class-acc-wizard-steps.php:149
-#: includes/class-tour-wizard-steps.php:743
+#: includes/class-tour-wizard-steps.php:763
 msgid "Listo"
 msgstr "Listo"
 
@@ -472,7 +472,7 @@ msgstr "Listo"
 #: includes/class-labels.php:32 includes/class-payouts.php:25
 #: includes/class-privacy.php:802 includes/class-privacy.php:891
 #: includes/class-shortcode-booking.php:1076
-#: includes/class-tour-wizard-steps.php:743
+#: includes/class-tour-wizard-steps.php:763
 msgid "Pendiente"
 msgstr "Pendiente"
 
@@ -485,7 +485,7 @@ msgid "Publica tu alojamiento"
 msgstr "Publica tu alojamiento"
 
 #: includes/class-acc-wizard-steps.php:170
-#: includes/class-tour-wizard-steps.php:799
+#: includes/class-tour-wizard-steps.php:819
 msgid ""
 "Los viajeros ya pueden encontrarlo y reservar. Puedes despublicarlo en "
 "cualquier momento."
@@ -515,7 +515,7 @@ msgstr ""
 
 #: includes/class-acc-wizard-steps.php:184 includes/class-acc-wizard.php:53
 #: includes/class-listing-editor.php:523
-#: includes/class-tour-wizard-steps.php:809 includes/class-tour-wizard.php:54
+#: includes/class-tour-wizard-steps.php:829 includes/class-tour-wizard.php:54
 msgid "Despublicar"
 msgstr "Despublicar"
 
@@ -557,8 +557,8 @@ msgstr ""
 
 #: includes/class-acc-wizard-steps.php:248
 #: includes/class-acc-wizard-steps.php:252
-#: includes/class-acc-wizard-steps.php:970 includes/class-metaboxes.php:428
-#: includes/class-tour-wizard-steps.php:385
+#: includes/class-acc-wizard-steps.php:970 includes/class-metaboxes.php:424
+#: includes/class-tour-wizard-steps.php:384
 msgid "Política de cancelación"
 msgstr "Política de cancelación"
 
@@ -673,43 +673,43 @@ msgstr "Diciembre"
 
 #: includes/class-acc-wizard-steps.php:340
 #: includes/class-acc-wizard-steps.php:474
-#: includes/class-tour-wizard-steps.php:452
+#: includes/class-tour-wizard-steps.php:451
 msgid "Dom"
 msgstr "Dom"
 
 #: includes/class-acc-wizard-steps.php:340
 #: includes/class-acc-wizard-steps.php:474
-#: includes/class-tour-wizard-steps.php:446
+#: includes/class-tour-wizard-steps.php:445
 msgid "Lun"
 msgstr "Lun"
 
 #: includes/class-acc-wizard-steps.php:340
 #: includes/class-acc-wizard-steps.php:474
-#: includes/class-tour-wizard-steps.php:447
+#: includes/class-tour-wizard-steps.php:446
 msgid "Mar"
 msgstr "Mar"
 
 #: includes/class-acc-wizard-steps.php:341
 #: includes/class-acc-wizard-steps.php:474
-#: includes/class-tour-wizard-steps.php:448
+#: includes/class-tour-wizard-steps.php:447
 msgid "Mié"
 msgstr "Mié"
 
 #: includes/class-acc-wizard-steps.php:341
 #: includes/class-acc-wizard-steps.php:474
-#: includes/class-tour-wizard-steps.php:449
+#: includes/class-tour-wizard-steps.php:448
 msgid "Jue"
 msgstr "Jue"
 
 #: includes/class-acc-wizard-steps.php:341
 #: includes/class-acc-wizard-steps.php:474
-#: includes/class-tour-wizard-steps.php:450
+#: includes/class-tour-wizard-steps.php:449
 msgid "Vie"
 msgstr "Vie"
 
 #: includes/class-acc-wizard-steps.php:341
 #: includes/class-acc-wizard-steps.php:474
-#: includes/class-tour-wizard-steps.php:451
+#: includes/class-tour-wizard-steps.php:450
 msgid "Sáb"
 msgstr "Sáb"
 
@@ -948,14 +948,14 @@ msgstr "Fijar rango"
 #: includes/class-dashboard-insights.php:297 includes/class-discounts.php:110
 #: includes/class-front-dash.php:605 includes/class-front-dash.php:1308
 #: includes/class-referral-reports.php:135
-#: includes/class-tour-wizard-steps.php:416
+#: includes/class-tour-wizard-steps.php:415
 msgid "Desde"
 msgstr "Desde"
 
 #: includes/class-acc-wizard-steps.php:449
 #: includes/class-dashboard-insights.php:298 includes/class-front-dash.php:606
 #: includes/class-front-dash.php:1311 includes/class-referral-reports.php:136
-#: includes/class-tour-wizard-steps.php:420
+#: includes/class-tour-wizard-steps.php:419
 msgid "Hasta"
 msgstr "Hasta"
 
@@ -963,7 +963,7 @@ msgstr "Hasta"
 #: includes/class-dashboard-bookings.php:295 includes/class-metaboxes.php:92
 #: includes/class-shortcode-booking.php:1197
 #: includes/class-shortcode-search.php:587
-#: includes/class-tour-wizard-steps.php:598
+#: includes/class-tour-wizard-steps.php:597
 msgid "Precio"
 msgstr "Precio"
 
@@ -987,8 +987,8 @@ msgstr "Disponible"
 #: includes/class-acc-wizard-steps.php:459
 #: includes/class-acc-wizard-steps.php:495
 #: includes/class-dashboard-content.php:213
-#: includes/class-tour-wizard-steps.php:472
-#: includes/class-tour-wizard-steps.php:998 includes/class-tour-wizard.php:70
+#: includes/class-tour-wizard-steps.php:471
+#: includes/class-tour-wizard-steps.php:1018 includes/class-tour-wizard.php:70
 msgid "Bloquear"
 msgstr "Bloquear"
 
@@ -1173,8 +1173,8 @@ msgstr "p.ej. Hotel Aurora – Habitación Vista Mar"
 #: includes/class-dashboard-content.php:574 includes/class-front-dash.php:1452
 #: includes/class-landing-builder.php:696 includes/class-listing-editor.php:344
 #: includes/class-metaboxes.php:91 includes/class-shortcode-booking.php:1195
-#: includes/class-tour-wizard-steps.php:141
-#: includes/class-tour-wizard-steps.php:954 includes/class-tour-wizard.php:76
+#: includes/class-tour-wizard-steps.php:143
+#: includes/class-tour-wizard-steps.php:974 includes/class-tour-wizard.php:76
 msgid "Descripción"
 msgstr "Descripción"
 
@@ -1184,7 +1184,7 @@ msgstr "Qué incluye, para quién es ideal, qué hace especial a tu alojamiento�
 
 #: includes/class-acc-wizard-steps.php:663
 #: includes/class-listing-editor.php:348
-#: includes/class-tour-wizard-steps.php:153
+#: includes/class-tour-wizard-steps.php:155
 msgid "Fotos"
 msgstr "Fotos"
 
@@ -1197,9 +1197,9 @@ msgstr ""
 "puedes."
 
 #: includes/class-acc-wizard-steps.php:731
-#: includes/class-acc-wizard-steps.php:932 includes/class-ajax-public.php:583
+#: includes/class-acc-wizard-steps.php:932 includes/class-ajax-public.php:586
 #: includes/class-listing-editor.php:490
-#: includes/class-tour-wizard-steps.php:758
+#: includes/class-tour-wizard-steps.php:778
 #: includes/class-transport-admin.php:309
 #: includes/class-transport-admin.php:328
 msgid "Destino"
@@ -1211,13 +1211,13 @@ msgstr "Elige el lugar más específico (ciudad o distrito)."
 
 #: includes/class-acc-wizard-steps.php:744
 #: includes/class-listing-editor.php:513
-#: includes/class-tour-wizard-steps.php:784
+#: includes/class-tour-wizard-steps.php:804
 msgid "Reserva directa (pago inmediato)"
 msgstr "Reserva directa (pago inmediato)"
 
 #: includes/class-acc-wizard-steps.php:745
 #: includes/class-listing-editor.php:514
-#: includes/class-tour-wizard-steps.php:785
+#: includes/class-tour-wizard-steps.php:805
 msgid "Solicitud de reserva (la agencia confirma antes del pago)"
 msgstr "Solicitud de reserva (la agencia confirma antes del pago)"
 
@@ -1267,7 +1267,7 @@ msgid "Eco-alojamiento"
 msgstr "Eco-alojamiento"
 
 #: includes/class-acc-wizard-steps.php:832 includes/class-metaboxes.php:399
-#: includes/class-metaboxes.php:482 includes/class-tour-wizard-steps.php:179
+#: includes/class-metaboxes.php:478 includes/class-tour-wizard-steps.php:181
 msgid "Categoría"
 msgstr "Categoría"
 
@@ -1296,7 +1296,7 @@ msgid "Solo se usa si después no defines precio por unidad."
 msgstr "Solo se usa si después no defines precio por unidad."
 
 #: includes/class-acc-wizard-steps.php:845 includes/class-metaboxes.php:93
-#: includes/class-tour-wizard-steps.php:347
+#: includes/class-tour-wizard-steps.php:349
 msgid "Moneda"
 msgstr "Moneda"
 
@@ -1330,7 +1330,7 @@ msgstr "Hora de check-out"
 
 #: includes/class-acc-wizard-steps.php:852
 #: includes/class-destination-spots.php:60
-#: includes/class-tour-wizard-steps.php:251
+#: includes/class-tour-wizard-steps.php:253
 msgid "Latitud"
 msgstr "Latitud"
 
@@ -1340,7 +1340,7 @@ msgstr "Se rellena al elegir el destino."
 
 #: includes/class-acc-wizard-steps.php:853
 #: includes/class-destination-spots.php:61
-#: includes/class-tour-wizard-steps.php:255
+#: includes/class-tour-wizard-steps.php:257
 msgid "Longitud"
 msgstr "Longitud"
 
@@ -1353,7 +1353,7 @@ msgid "Desactívalo para ocultarlo sin despublicarlo."
 msgstr "Desactívalo para ocultarlo sin despublicarlo."
 
 #: includes/class-acc-wizard-steps.php:855
-#: includes/class-tour-wizard-steps.php:778
+#: includes/class-tour-wizard-steps.php:798
 msgid "Título SEO"
 msgstr "Título SEO"
 
@@ -1362,7 +1362,7 @@ msgid "Máximo 60 caracteres."
 msgstr "Máximo 60 caracteres."
 
 #: includes/class-acc-wizard-steps.php:856
-#: includes/class-tour-wizard-steps.php:779
+#: includes/class-tour-wizard-steps.php:799
 msgid "Meta descripción"
 msgstr "Meta descripción"
 
@@ -1537,7 +1537,8 @@ msgstr ""
 
 #: includes/class-acc-wizard.php:51 includes/class-acc-wizard.php:83
 #: includes/class-forum.php:128 includes/class-listing-editor.php:523
-#: includes/class-tour-wizard.php:52 includes/class-tour-wizard.php:109
+#: includes/class-tour-wizard-steps.php:84 includes/class-tour-wizard.php:52
+#: includes/class-tour-wizard.php:109
 msgid "Publicar"
 msgstr "Publicar"
 
@@ -1555,7 +1556,7 @@ msgid "Error de conexión. Revisa tu red e inténtalo de nuevo."
 msgstr "Error de conexión. Revisa tu red e inténtalo de nuevo."
 
 #: includes/class-acc-wizard.php:79 includes/class-listing-editor.php:317
-#: includes/class-tour-wizard-steps.php:33 includes/class-tour-wizard.php:105
+#: includes/class-tour-wizard-steps.php:32 includes/class-tour-wizard.php:105
 msgid "Información"
 msgstr "Información"
 
@@ -1575,7 +1576,8 @@ msgstr "Precios"
 msgid "Temporadas y disponibilidad"
 msgstr "Temporadas y disponibilidad"
 
-#: includes/class-acc-wizard.php:82 includes/class-tour-wizard.php:108
+#: includes/class-acc-wizard.php:82 includes/class-tour-wizard-steps.php:72
+#: includes/class-tour-wizard.php:108
 msgid "Políticas"
 msgstr "Políticas"
 
@@ -1756,8 +1758,8 @@ msgid "Solicitud de liquidación de afiliado"
 msgstr "Solicitud de liquidación de afiliado"
 
 #: includes/class-affiliates.php:363 includes/class-agency-payouts.php:118
-#: includes/class-ajax-listing.php:511 includes/class-ajax-public.php:482
-#: includes/class-booking.php:742 includes/class-booking.php:880
+#: includes/class-ajax-listing.php:511 includes/class-ajax-public.php:485
+#: includes/class-booking.php:753 includes/class-booking.php:891
 #: includes/class-kyc-docs.php:215 includes/class-legal.php:291
 #: includes/class-transport.php:389
 msgid "Debes iniciar sesión."
@@ -2146,7 +2148,7 @@ msgid "No puedes adjuntar imágenes a esa unidad."
 msgstr "No puedes adjuntar imágenes a esa unidad."
 
 #: includes/class-agency-media.php:38 includes/class-agency-media.php:70
-#: includes/class-ajax-public.php:496 includes/class-ajax-public.php:502
+#: includes/class-ajax-public.php:499 includes/class-ajax-public.php:505
 #: includes/class-kyc-docs.php:125
 msgid "No se recibió ningún archivo."
 msgstr "No se recibió ningún archivo."
@@ -2179,7 +2181,7 @@ msgstr "Error del servidor: no se pudo escribir el archivo."
 msgid "Una extensión de PHP bloqueó la subida."
 msgstr "Una extensión de PHP bloqueó la subida."
 
-#: includes/class-agency-media.php:75 includes/class-ajax-public.php:507
+#: includes/class-agency-media.php:75 includes/class-ajax-public.php:510
 msgid "Formato no permitido. Usa JPG, PNG, WEBP o GIF."
 msgstr "Formato no permitido. Usa JPG, PNG, WEBP o GIF."
 
@@ -2189,7 +2191,7 @@ msgstr "Formato no permitido. Usa JPG, PNG, WEBP o GIF."
 msgid "La imagen supera el tamaño máximo permitido (%s)."
 msgstr "La imagen supera el tamaño máximo permitido (%s)."
 
-#: includes/class-agency-media.php:92 includes/class-ajax-public.php:520
+#: includes/class-agency-media.php:92 includes/class-ajax-public.php:523
 msgid "El archivo no es una imagen válida."
 msgstr "El archivo no es una imagen válida."
 
@@ -2381,7 +2383,7 @@ msgstr "Pedido de PayPal inválido"
 #: includes/class-ajax-commerce.php:388 includes/class-ajax-commerce.php:395
 #: includes/class-ajax-commerce.php:449 includes/class-ajax-commerce.php:456
 #: includes/class-ajax.php:148 includes/class-api.php:407
-#: includes/class-booking.php:1074 includes/class-payment.php:48
+#: includes/class-booking.php:1085 includes/class-payment.php:48
 #: includes/class-paypal.php:79
 msgid "Booking not found"
 msgstr "Reserva no encontrada"
@@ -2462,9 +2464,9 @@ msgstr "No autenticado."
 #: includes/class-ajax-dash.php:484 includes/class-ajax-dash.php:518
 #: includes/class-ajax-dash.php:553 includes/class-ajax.php:211
 #: includes/class-ajax.php:261 includes/class-ajax.php:524
-#: includes/class-booking.php:718 includes/class-booking.php:732
-#: includes/class-booking.php:738 includes/class-booking.php:885
-#: includes/class-booking.php:1372 includes/class-booking.php:1403
+#: includes/class-booking.php:729 includes/class-booking.php:743
+#: includes/class-booking.php:749 includes/class-booking.php:896
+#: includes/class-booking.php:1383 includes/class-booking.php:1414
 #: includes/class-dashboard-bookings.php:226 includes/class-invoices.php:41
 #: includes/class-money-state.php:41 includes/class-money-state.php:72
 #: includes/class-refunds.php:40 includes/class-travel-insurance.php:37
@@ -2476,8 +2478,8 @@ msgstr "Reserva no encontrada."
 #: includes/class-ajax-dash.php:20 includes/class-ajax-dash.php:26
 #: includes/class-ajax-dash.php:70 includes/class-ajax-dash.php:76
 #: includes/class-ajax-dash.php:491 includes/class-ajax-dash.php:525
-#: includes/class-ajax.php:267 includes/class-booking.php:897
-#: includes/class-booking.php:915 includes/class-booking.php:956
+#: includes/class-ajax.php:267 includes/class-booking.php:908
+#: includes/class-booking.php:926 includes/class-booking.php:967
 msgid "No tienes permiso sobre esta reserva."
 msgstr "No tienes permiso sobre esta reserva."
 
@@ -2670,7 +2672,7 @@ msgstr "%s no encontrado."
 
 #. translators: %s: tipo de servicio
 #: includes/class-ajax-listing.php:449 includes/class-ajax-listing.php:457
-#: includes/class-ajax-listing.php:517 includes/class-ajax-public.php:566
+#: includes/class-ajax-listing.php:517 includes/class-ajax-public.php:569
 #: includes/class-booking.php:55 includes/class-emails-send.php:741
 #: includes/class-itinerary.php:31 includes/class-itinerary.php:88
 #: includes/class-service-types.php:42
@@ -2820,23 +2822,23 @@ msgid "Invalid request"
 msgstr "Solicitud inválida"
 
 #: includes/class-ajax-public.php:263 includes/class-ajax.php:72
-#: includes/class-booking.php:193 includes/class-tour-availability.php:347
+#: includes/class-booking.php:193 includes/class-tour-availability.php:359
 msgid "Las fechas no son válidas."
 msgstr "Las fechas no son válidas."
 
-#: includes/class-ajax-public.php:411
+#: includes/class-ajax-public.php:414
 msgid "Parámetros inválidos"
 msgstr "Parámetros inválidos"
 
-#: includes/class-ajax-public.php:491
+#: includes/class-ajax-public.php:494
 msgid "No puedes subir imágenes para esta reseña."
 msgstr "No puedes subir imágenes para esta reseña."
 
-#: includes/class-ajax-public.php:513
+#: includes/class-ajax-public.php:516
 msgid "La imagen supera el tamaño máximo permitido (5 MB)."
 msgstr "La imagen supera el tamaño máximo permitido (5 MB)."
 
-#: includes/class-ajax-public.php:621
+#: includes/class-ajax-public.php:624
 msgid "Invalid accommodation"
 msgstr "Alojamiento inválido"
 
@@ -2911,7 +2913,7 @@ msgstr "No hay una agencia vinculada a tu cuenta."
 msgid "You can only manage bookings from your own agency."
 msgstr "Solo puedes gestionar reservas de tu propia agencia."
 
-#: includes/class-ajax.php:317 includes/class-booking.php:1048
+#: includes/class-ajax.php:317 includes/class-booking.php:1059
 msgid "Solo los administradores pueden cancelar reservas pagadas."
 msgstr "Solo los administradores pueden cancelar reservas pagadas."
 
@@ -3130,17 +3132,17 @@ msgstr "Doble"
 msgid "Bunk"
 msgstr "Camarote"
 
-#: includes/class-booking-pricing.php:340 includes/class-metaboxes.php:1359
+#: includes/class-booking-pricing.php:340 includes/class-metaboxes.php:1353
 #: includes/class-post-types.php:447
 msgid "Sofa Bed"
 msgstr "Sofá cama"
 
-#: includes/class-booking-pricing.php:341 includes/class-metaboxes.php:1360
+#: includes/class-booking-pricing.php:341 includes/class-metaboxes.php:1354
 #: includes/class-post-types.php:448
 msgid "Crib"
 msgstr "Cuna"
 
-#: includes/class-booking-pricing.php:343 includes/class-metaboxes.php:1362
+#: includes/class-booking-pricing.php:343 includes/class-metaboxes.php:1356
 #: includes/class-post-types.php:450
 msgid "Futon"
 msgstr "Futón"
@@ -3190,8 +3192,8 @@ msgstr "Paquete"
 msgid "Equipo"
 msgstr "Equipo"
 
-#: includes/class-booking.php:165 includes/class-booking.php:534
-#: includes/class-booking.php:639
+#: includes/class-booking.php:165 includes/class-booking.php:539
+#: includes/class-booking.php:644
 msgid "Booking created successfully"
 msgstr "Reserva creada correctamente"
 
@@ -3211,20 +3213,20 @@ msgstr "El número de huéspedes no es válido."
 msgid "La habitación seleccionada no pertenece a este alojamiento."
 msgstr "La habitación seleccionada no pertenece a este alojamiento."
 
-#: includes/class-booking.php:298
+#: includes/class-booking.php:303
 msgid "No puedes reservar para una fecha pasada. Revisa la fecha de inicio."
 msgstr "No puedes reservar para una fecha pasada. Revisa la fecha de inicio."
 
-#: includes/class-booking.php:303
+#: includes/class-booking.php:308
 msgid "La fecha de salida debe ser posterior a la de entrada."
 msgstr "La fecha de salida debe ser posterior a la de entrada."
 
-#: includes/class-booking.php:314
+#: includes/class-booking.php:319
 msgid "Debes indicar un correo electrónico válido para completar la reserva."
 msgstr "Debes indicar un correo electrónico válido para completar la reserva."
 
-#: includes/class-booking.php:342 includes/class-booking.php:1129
-#: includes/class-booking.php:1153
+#: includes/class-booking.php:347 includes/class-booking.php:1140
+#: includes/class-booking.php:1164
 msgid ""
 "No pudimos procesar la reserva en este momento. Intenta nuevamente en unos "
 "segundos."
@@ -3232,52 +3234,52 @@ msgstr ""
 "seleccionadosNo pudimos procesar la reserva en este momento. Intenta "
 "nuevamente en unos segundos."
 
-#: includes/class-booking.php:365 includes/class-booking.php:1145
+#: includes/class-booking.php:370 includes/class-booking.php:1156
 msgid "The room is not available for the selected dates."
 msgstr "La habitación no está disponible para las fechas seleccionadas."
 
-#: includes/class-booking.php:376 includes/class-booking.php:399
+#: includes/class-booking.php:381 includes/class-booking.php:404
 msgid "Alguna de las fechas seleccionadas no está disponible para reservar."
 msgstr "Alguna de las fechas seleccionadas no está disponible para reservar."
 
-#: includes/class-booking.php:380
+#: includes/class-booking.php:385
 msgid "No hay disponibilidad para las fechas seleccionadas."
 msgstr "No hay disponibilidad para las fechas seleccionadas."
 
-#: includes/class-booking.php:392
+#: includes/class-booking.php:397
 msgid "El número de huéspedes supera la capacidad de la habitación."
 msgstr "El número de huéspedes supera la capacidad de la habitación."
 
 #. translators: %d: número mínimo de noches
-#: includes/class-booking.php:406
+#: includes/class-booking.php:411
 #, php-format
 msgid "Esta habitación requiere una estadía mínima de %d noches."
 msgstr "Esta habitación requiere una estadía mínima de %d noches."
 
-#: includes/class-booking.php:442
+#: includes/class-booking.php:447
 #, php-format
 msgid "Este tour requiere un mínimo de %d personas."
 msgstr "Este tour requiere un mínimo de %d personas."
 
-#: includes/class-booking.php:444
+#: includes/class-booking.php:449
 #, php-format
 msgid "Máximo %d personas por reserva."
 msgstr "Máximo %d personas por reserva."
 
-#: includes/class-booking.php:446
+#: includes/class-booking.php:451
 #, php-format
 msgid "La capacidad máxima del tour es %d personas."
 msgstr "La capacidad máxima del tour es %d personas."
 
-#: includes/class-booking.php:451
+#: includes/class-booking.php:456
 msgid "Esta fecha está bloqueada."
 msgstr "Esta fecha está bloqueada."
 
-#: includes/class-booking.php:453
+#: includes/class-booking.php:458
 msgid "El tour está completo para esta fecha/horario. Elige otra fecha."
 msgstr "El tour está completo para esta fecha/horario. Elige otra fecha."
 
-#: includes/class-booking.php:464
+#: includes/class-booking.php:469
 #, php-format
 msgid ""
 "El tour está completo para la fecha seleccionada. Quedan %d cupos y "
@@ -3286,19 +3288,19 @@ msgstr ""
 "El tour está completo para la fecha seleccionada. Quedan %d cupos y "
 "solicitaste %d."
 
-#: includes/class-booking.php:467
+#: includes/class-booking.php:472
 msgid "No hay horarios disponibles para esta fecha."
 msgstr "No hay horarios disponibles para esta fecha."
 
-#: includes/class-booking.php:537
+#: includes/class-booking.php:542
 msgid "Could not create booking"
 msgstr "No se pudo crear la reserva"
 
-#: includes/class-booking.php:546
+#: includes/class-booking.php:551
 msgid "El horario seleccionado se llenó. Por favor selecciona otro horario."
 msgstr "El horario seleccionado se llenó. Por favor selecciona otro horario."
 
-#: includes/class-booking.php:547
+#: includes/class-booking.php:552
 msgid ""
 "El horario seleccionado ya no tiene cupos disponibles. Por favor selecciona "
 "otro horario."
@@ -3306,7 +3308,7 @@ msgstr ""
 "El horario seleccionado ya no tiene cupos disponibles. Por favor selecciona "
 "otro horario."
 
-#: includes/class-booking.php:659
+#: includes/class-booking.php:664
 msgid ""
 "La reserva se canceló automáticamente por no completarse el pago dentro del "
 "plazo."
@@ -3314,7 +3316,7 @@ msgstr ""
 "La reserva se canceló automáticamente por no completarse el pago dentro del "
 "plazo."
 
-#: includes/class-booking.php:682
+#: includes/class-booking.php:687
 msgid ""
 "La agencia no respondió a tu solicitud dentro del plazo y se canceló "
 "automáticamente."
@@ -3322,45 +3324,45 @@ msgstr ""
 "La agencia no respondió a tu solicitud dentro del plazo y se canceló "
 "automáticamente."
 
-#: includes/class-booking.php:683
+#: includes/class-booking.php:688
 msgid ""
 "La reserva se canceló automáticamente por no confirmarse dentro del plazo."
 msgstr ""
 "La reserva se canceló automáticamente por no confirmarse dentro del plazo."
 
-#: includes/class-booking.php:721
+#: includes/class-booking.php:732
 msgid "No tienes permiso para cancelar esta reserva."
 msgstr "No tienes permiso para cancelar esta reserva."
 
-#: includes/class-booking.php:745
+#: includes/class-booking.php:756
 msgid "Debes verificar el correo de la reserva para cancelarla."
 msgstr "Debes verificar el correo de la reserva para cancelarla."
 
-#: includes/class-booking.php:750 includes/class-booking.php:784
-#: includes/class-booking.php:1041
+#: includes/class-booking.php:761 includes/class-booking.php:795
+#: includes/class-booking.php:1052
 msgid "Esta reserva ya no puede cancelarse."
 msgstr "Esta reserva ya no puede cancelarse."
 
-#: includes/class-booking.php:753 includes/class-booking.php:1051
+#: includes/class-booking.php:764 includes/class-booking.php:1062
 msgid "La reserva ya comenzó."
 msgstr "La reserva ya comenzó."
 
-#: includes/class-booking.php:894
+#: includes/class-booking.php:905
 msgid "Solo cuentas de agencia pueden operar reservas."
 msgstr "Solo cuentas de agencia pueden operar reservas."
 
-#: includes/class-booking.php:918 includes/class-booking.php:959
-#: includes/class-booking.php:1068
+#: includes/class-booking.php:929 includes/class-booking.php:970
+#: includes/class-booking.php:1079
 msgid "Invalid status"
 msgstr "Estado inválido"
 
-#: includes/class-booking.php:921 includes/class-booking.php:944
-#: includes/class-booking.php:962 includes/class-booking.php:979
-#: includes/class-booking.php:1366
+#: includes/class-booking.php:932 includes/class-booking.php:955
+#: includes/class-booking.php:973 includes/class-booking.php:990
+#: includes/class-booking.php:1377
 msgid "Invalid payment status"
 msgstr "Estado de pago inválido"
 
-#: includes/class-booking.php:934
+#: includes/class-booking.php:945
 msgid ""
 "Esta reserva tiene un cobro online parcial; usa «Liquidar resto offline» con "
 "el comprobante."
@@ -3368,41 +3370,41 @@ msgstr ""
 "Esta reserva tiene un cobro online parcial; usa «Liquidar resto offline» con "
 "el comprobante."
 
-#: includes/class-booking.php:965
+#: includes/class-booking.php:976
 msgid "Indica el comprobante de la liquidación offline."
 msgstr "Indica el comprobante de la liquidación offline."
 
-#: includes/class-booking.php:970
+#: includes/class-booking.php:981
 msgid "La reserva ya está pagada por completo."
 msgstr "La reserva ya está pagada por completo."
 
-#: includes/class-booking.php:1000
+#: includes/class-booking.php:1011
 msgid "Solo se pueden marcar como no show reservas confirmadas."
 msgstr "Solo se pueden marcar como no show reservas confirmadas."
 
-#: includes/class-booking.php:1003
+#: includes/class-booking.php:1014
 msgid "La reserva aún no ha llegado a la fecha de check-in."
 msgstr "La reserva aún no ha llegado a la fecha de check-in."
 
-#: includes/class-booking.php:1020
+#: includes/class-booking.php:1031
 msgid "Solo se pueden rechazar solicitudes pendientes."
 msgstr "Solo se pueden rechazar solicitudes pendientes."
 
-#: includes/class-booking.php:1027
+#: includes/class-booking.php:1038
 msgid "Solicitud rechazada por la agencia."
 msgstr "Solicitud rechazada por la agencia."
 
-#: includes/class-booking.php:1059
+#: includes/class-booking.php:1070
 msgid "Operación inválida."
 msgstr "Operación inválida."
 
 #. translators: 1: estado actual de la reserva, 2: estado solicitado
-#: includes/class-booking.php:1088
+#: includes/class-booking.php:1099
 #, php-format
 msgid "No se puede pasar el estado de \"%1$s\" a \"%2$s\"."
 msgstr "No se puede pasar el estado de \"%1$s\" a \"%2$s\"."
 
-#: includes/class-booking.php:1099
+#: includes/class-booking.php:1110
 msgid ""
 "Una reserva pagada y completada no puede cancelarse: debe reembolsarse "
 "(estado \"refunded\")."
@@ -3411,7 +3413,7 @@ msgstr ""
 "(estado \"refunded\")."
 
 #. translators: 1: cupos ocupados, 2: capacidad del tour
-#: includes/class-booking.php:1162
+#: includes/class-booking.php:1173
 #, php-format
 msgid ""
 "El tour ya no tiene cupos disponibles para la fecha seleccionada (%1$d de "
@@ -3420,15 +3422,15 @@ msgstr ""
 "El tour ya no tiene cupos disponibles para la fecha seleccionada (%1$d de "
 "%2$d ocupados)."
 
-#: includes/class-booking.php:1183
+#: includes/class-booking.php:1194
 msgid "La reserva cambió en otra petición."
 msgstr "La reserva cambió en otra petición."
 
-#: includes/class-booking.php:1381
+#: includes/class-booking.php:1392
 msgid "No se pudo actualizar el estado del pago."
 msgstr "No se pudo actualizar el estado del pago."
 
-#: includes/class-booking.php:1414
+#: includes/class-booking.php:1425
 msgid ""
 "La reserva fue cancelada antes de procesar la captura; el pago fue "
 "reembolsado automáticamente."
@@ -3436,15 +3438,15 @@ msgstr ""
 "La reserva fue cancelada antes de procesar la captura; el pago fue "
 "reembolsado automáticamente."
 
-#: includes/class-booking.php:1417
+#: includes/class-booking.php:1428
 msgid "La reserva ya no existe: el pago fue reembolsado automáticamente."
 msgstr "La reserva ya no existe: el pago fue reembolsado automáticamente."
 
-#: includes/class-booking.php:1421
+#: includes/class-booking.php:1432
 msgid "Esta reserva ya tiene un pago registrado."
 msgstr "Esta reserva ya tiene un pago registrado."
 
-#: includes/class-booking.php:1442
+#: includes/class-booking.php:1453
 msgid ""
 "La moneda del pago capturado no coincide con la moneda configurada; el pago "
 "fue reembolsado automáticamente."
@@ -3452,17 +3454,17 @@ msgstr ""
 "La moneda del pago capturado no coincide con la moneda configurada; el pago "
 "fue reembolsado automáticamente."
 
-#: includes/class-booking.php:1446
+#: includes/class-booking.php:1457
 msgid ""
 "La moneda del pago no coincide; el pago fue reembolsado automáticamente."
 msgstr ""
 "La moneda del pago no coincide; el pago fue reembolsado automáticamente."
 
-#: includes/class-booking.php:1461 includes/class-booking.php:1518
+#: includes/class-booking.php:1472 includes/class-booking.php:1529
 msgid "El pago se registró en otra petición."
 msgstr "El pago se registró en otra petición."
 
-#: includes/class-booking.php:1492
+#: includes/class-booking.php:1503
 msgid "Pago parcial recibido; la reserva aún no está pagada por completo."
 msgstr "Pago parcial recibido; la reserva aún no está pagada por completo."
 
@@ -4154,12 +4156,12 @@ msgstr "Aplicar"
 msgid "Code"
 msgstr "Código"
 
-#: includes/class-dashboard-bookings.php:509 includes/class-metaboxes.php:1457
+#: includes/class-dashboard-bookings.php:509 includes/class-metaboxes.php:1451
 #: includes/class-roles.php:100
 msgid "Client"
 msgstr "Cliente"
 
-#: includes/class-dashboard-bookings.php:510 includes/class-metaboxes.php:1460
+#: includes/class-dashboard-bookings.php:510 includes/class-metaboxes.php:1454
 #: includes/class-shortcode-booking.php:295
 #: includes/class-shortcode-booking.php:316
 msgid "Service"
@@ -4169,15 +4171,15 @@ msgstr "Servicio"
 #: includes/class-dashboard-content.php:1026
 #: includes/class-dashboard-money.php:321
 #: includes/class-dashboard-money.php:422 includes/class-metaboxes.php:350
-#: includes/class-metaboxes.php:373 includes/class-metaboxes.php:444
-#: includes/class-metaboxes.php:463 includes/class-metaboxes.php:521
-#: includes/class-metaboxes.php:549 includes/class-metaboxes.php:572
-#: includes/class-metaboxes.php:593 includes/class-metaboxes.php:1458
+#: includes/class-metaboxes.php:373 includes/class-metaboxes.php:440
+#: includes/class-metaboxes.php:459 includes/class-metaboxes.php:515
+#: includes/class-metaboxes.php:543 includes/class-metaboxes.php:566
+#: includes/class-metaboxes.php:587 includes/class-metaboxes.php:1452
 #: includes/class-post-types.php:22
 msgid "Agency"
 msgstr "Agencia"
 
-#: includes/class-dashboard-bookings.php:513 includes/class-metaboxes.php:1456
+#: includes/class-dashboard-bookings.php:513 includes/class-metaboxes.php:1450
 #: includes/class-shortcode-booking.php:298
 #: includes/class-shortcode-booking.php:326
 msgid "Status"
@@ -4191,7 +4193,7 @@ msgstr "Pago"
 
 #: includes/class-dashboard-bookings.php:515
 #: includes/class-dashboard-insights.php:54
-#: includes/class-dashboard-money.php:324 includes/class-metaboxes.php:1471
+#: includes/class-dashboard-money.php:324 includes/class-metaboxes.php:1465
 msgid "Commission"
 msgstr "Comisión"
 
@@ -4762,7 +4764,7 @@ msgid "— Root —"
 msgstr "— Raíz —"
 
 #: includes/class-dashboard-destinations.php:112
-#: includes/class-metaboxes.php:63 includes/class-metaboxes.php:581
+#: includes/class-metaboxes.php:63 includes/class-metaboxes.php:575
 #: includes/class-shortcode-search.php:33 includes/class-taxonomies.php:19
 msgid "Destination"
 msgstr "Destino"
@@ -5713,7 +5715,7 @@ msgstr ""
 msgid "Terms & Conditions Page"
 msgstr "Página de términos y condiciones"
 
-#: includes/class-dashboard-settings.php:448 includes/class-metaboxes.php:1353
+#: includes/class-dashboard-settings.php:448 includes/class-metaboxes.php:1347
 msgid "-- Select --"
 msgstr "-- Seleccionar --"
 
@@ -6249,7 +6251,7 @@ msgstr "Extensión"
 msgid "Año de creación"
 msgstr "Año de creación"
 
-#: includes/class-destination-spots.php:76 includes/class-metaboxes.php:430
+#: includes/class-destination-spots.php:76 includes/class-metaboxes.php:426
 #: includes/class-shortcode-search.php:1289
 msgid "Accesibilidad"
 msgstr "Accesibilidad"
@@ -11172,12 +11174,12 @@ msgstr "Descargar .ics (Apple/otros)"
 msgid "Alquiler de auto"
 msgstr "Alquiler de auto"
 
-#: includes/class-emails-send.php:769 includes/class-metaboxes.php:1463
+#: includes/class-emails-send.php:769 includes/class-metaboxes.php:1457
 #: includes/class-shortcode-booking.php:1166 includes/class-transport.php:476
 msgid "Check-in"
 msgstr "Entrada"
 
-#: includes/class-emails-send.php:770 includes/class-metaboxes.php:1466
+#: includes/class-emails-send.php:770 includes/class-metaboxes.php:1460
 #: includes/class-shortcode-booking.php:1170
 msgid "Check-out"
 msgstr "Salida"
@@ -12437,7 +12439,7 @@ msgstr "Seleccionar reserva"
 msgid "Invitado"
 msgstr "Invitado"
 
-#: includes/class-front-dash.php:678 includes/class-metaboxes.php:1468
+#: includes/class-front-dash.php:678 includes/class-metaboxes.php:1462
 #: includes/class-shortcode-booking.php:111
 msgid "Adults"
 msgstr "Adultos"
@@ -12564,7 +12566,7 @@ msgstr "« Mes anterior"
 msgid "Mes siguiente »"
 msgstr "Mes siguiente »"
 
-#: includes/class-front-dash.php:1005 includes/class-tour-wizard-steps.php:951
+#: includes/class-front-dash.php:1005 includes/class-tour-wizard-steps.php:971
 #: includes/class-tour-wizard.php:73
 msgid "Día"
 msgstr "Día"
@@ -13584,7 +13586,7 @@ msgid "viajeros"
 msgstr "viajeros"
 
 #: includes/class-itinerary.php:613 includes/class-listing-editor.php:534
-#: includes/class-metaboxes.php:687
+#: includes/class-metaboxes.php:681
 msgid "Anterior"
 msgstr "Anterior"
 
@@ -14119,8 +14121,12 @@ msgstr "Limpieza de huérfanos desactivada"
 #. translators: %d: filas huérfanas
 #: includes/class-launch-check.php:110
 #, php-format
-msgid "Hay %d facturas huérfanas. La limpieza automática está desactivada; revísala antes de migrar."
-msgstr "Hay %d facturas huérfanas. La limpieza automática está desactivada; revísala antes de migrar."
+msgid ""
+"Hay %d facturas huérfanas. La limpieza automática está desactivada; revísala "
+"antes de migrar."
+msgstr ""
+"Hay %d facturas huérfanas. La limpieza automática está desactivada; revísala "
+"antes de migrar."
 
 #: includes/class-launch-check.php:142 includes/class-launch-check.php:143
 #: includes/class-launch-check.php:153
@@ -14229,8 +14235,8 @@ msgstr ""
 "Texto legal pendiente de publicación. Consulta la versión definitiva en el "
 "sitio."
 
-#: includes/class-legal.php:207 includes/class-metaboxes.php:431
-#: includes/class-metaboxes.php:507
+#: includes/class-legal.php:207 includes/class-metaboxes.php:427
+#: includes/class-metaboxes.php:501
 msgid "Términos y condiciones"
 msgstr "Términos y condiciones"
 
@@ -14474,7 +14480,7 @@ msgstr ""
 "Crea el servicio con «Crear servicio». Cuando esté guardado podrás "
 "publicarlo desde este mismo paso."
 
-#: includes/class-listing-editor.php:535 includes/class-metaboxes.php:690
+#: includes/class-listing-editor.php:535 includes/class-metaboxes.php:684
 msgid "Siguiente"
 msgstr "Siguiente"
 
@@ -14502,12 +14508,12 @@ msgstr ""
 "Agrega servicios adicionales que el cliente puede contratar junto al tour/"
 "experiencia."
 
-#: includes/class-metaboxes.php:94 includes/class-tour-wizard-steps.php:599
+#: includes/class-metaboxes.php:94 includes/class-tour-wizard-steps.php:598
 msgid "Por persona"
 msgstr "Por persona"
 
-#: includes/class-metaboxes.php:95 includes/class-tour-wizard-steps.php:579
-#: includes/class-tour-wizard-steps.php:600
+#: includes/class-metaboxes.php:95 includes/class-tour-wizard-steps.php:578
+#: includes/class-tour-wizard-steps.php:599
 msgid "Obligatorio"
 msgstr "Obligatorio"
 
@@ -14623,12 +14629,12 @@ msgstr "Sitio web"
 msgid "Address"
 msgstr "Dirección"
 
-#: includes/class-metaboxes.php:333 includes/class-metaboxes.php:1177
+#: includes/class-metaboxes.php:333 includes/class-metaboxes.php:1171
 #: includes/class-shortcode-account.php:788
 msgid "City"
 msgstr "Ciudad"
 
-#: includes/class-metaboxes.php:334 includes/class-metaboxes.php:1180
+#: includes/class-metaboxes.php:334 includes/class-metaboxes.php:1174
 #: includes/class-shortcode-account.php:792
 msgid "Country"
 msgstr "País"
@@ -14642,26 +14648,26 @@ msgid "WordPress User ID"
 msgstr "ID de usuario de WordPress"
 
 #: includes/class-metaboxes.php:338 includes/class-metaboxes.php:364
-#: includes/class-metaboxes.php:436 includes/class-metaboxes.php:454
-#: includes/class-metaboxes.php:512 includes/class-metaboxes.php:541
-#: includes/class-metaboxes.php:564 includes/class-metaboxes.php:585
-#: includes/class-metaboxes.php:600
+#: includes/class-metaboxes.php:432 includes/class-metaboxes.php:450
+#: includes/class-metaboxes.php:506 includes/class-metaboxes.php:535
+#: includes/class-metaboxes.php:558 includes/class-metaboxes.php:579
+#: includes/class-metaboxes.php:594
 msgid "SEO Title"
 msgstr "Título SEO"
 
 #: includes/class-metaboxes.php:338 includes/class-metaboxes.php:364
-#: includes/class-metaboxes.php:436 includes/class-metaboxes.php:454
-#: includes/class-metaboxes.php:512 includes/class-metaboxes.php:541
-#: includes/class-metaboxes.php:564 includes/class-metaboxes.php:585
-#: includes/class-metaboxes.php:600
+#: includes/class-metaboxes.php:432 includes/class-metaboxes.php:450
+#: includes/class-metaboxes.php:506 includes/class-metaboxes.php:535
+#: includes/class-metaboxes.php:558 includes/class-metaboxes.php:579
+#: includes/class-metaboxes.php:594
 msgid "Falls back to post title"
 msgstr "Usa el título del post como alternativa"
 
 #: includes/class-metaboxes.php:339 includes/class-metaboxes.php:365
-#: includes/class-metaboxes.php:437 includes/class-metaboxes.php:455
-#: includes/class-metaboxes.php:513 includes/class-metaboxes.php:542
-#: includes/class-metaboxes.php:565 includes/class-metaboxes.php:586
-#: includes/class-metaboxes.php:601
+#: includes/class-metaboxes.php:433 includes/class-metaboxes.php:451
+#: includes/class-metaboxes.php:507 includes/class-metaboxes.php:536
+#: includes/class-metaboxes.php:559 includes/class-metaboxes.php:580
+#: includes/class-metaboxes.php:595
 msgid "Meta Description (SEO)"
 msgstr "Meta descripción (SEO)"
 
@@ -14694,10 +14700,10 @@ msgid "Price per Night ($) — fallback if no room types"
 msgstr "Precio por noche ($) — alternativa si no hay tipos de habitación"
 
 #: includes/class-metaboxes.php:354 includes/class-metaboxes.php:383
-#: includes/class-metaboxes.php:450 includes/class-metaboxes.php:468
-#: includes/class-metaboxes.php:534 includes/class-metaboxes.php:558
-#: includes/class-metaboxes.php:579 includes/class-metaboxes.php:597
-#: includes/class-metaboxes.php:1278
+#: includes/class-metaboxes.php:446 includes/class-metaboxes.php:464
+#: includes/class-metaboxes.php:528 includes/class-metaboxes.php:552
+#: includes/class-metaboxes.php:573 includes/class-metaboxes.php:591
+#: includes/class-metaboxes.php:1272
 msgid "Currency"
 msgstr "Moneda"
 
@@ -14726,20 +14732,20 @@ msgid "Default Check-out Time"
 msgstr "Hora de salida predeterminada"
 
 #: includes/class-metaboxes.php:361 includes/class-metaboxes.php:393
-#: includes/class-metaboxes.php:477
+#: includes/class-metaboxes.php:473
 msgid "Latitude"
 msgstr "Latitud"
 
 #: includes/class-metaboxes.php:362 includes/class-metaboxes.php:394
-#: includes/class-metaboxes.php:478
+#: includes/class-metaboxes.php:474
 msgid "Longitude"
 msgstr "Longitud"
 
 #: includes/class-metaboxes.php:363 includes/class-metaboxes.php:395
-#: includes/class-metaboxes.php:453 includes/class-metaboxes.php:479
-#: includes/class-metaboxes.php:540 includes/class-metaboxes.php:563
-#: includes/class-metaboxes.php:584 includes/class-metaboxes.php:599
-#: includes/class-metaboxes.php:1287
+#: includes/class-metaboxes.php:449 includes/class-metaboxes.php:475
+#: includes/class-metaboxes.php:534 includes/class-metaboxes.php:557
+#: includes/class-metaboxes.php:578 includes/class-metaboxes.php:593
+#: includes/class-metaboxes.php:1281
 msgid "Active"
 msgstr "Activo"
 
@@ -14747,7 +14753,7 @@ msgstr "Activo"
 msgid "Tour Details — Wizard multi-paso"
 msgstr "Tour Details — Wizard multi-paso"
 
-#: includes/class-metaboxes.php:371 includes/class-metaboxes.php:461
+#: includes/class-metaboxes.php:371 includes/class-metaboxes.php:457
 msgid "Servicios extra (add-ons)"
 msgstr "Servicios extra (add-ons)"
 
@@ -14755,8 +14761,8 @@ msgstr "Servicios extra (add-ons)"
 msgid "Tour Type"
 msgstr "Tipo de tour"
 
-#: includes/class-metaboxes.php:375 includes/class-metaboxes.php:465
-#: includes/class-metaboxes.php:594
+#: includes/class-metaboxes.php:375 includes/class-metaboxes.php:461
+#: includes/class-metaboxes.php:588
 msgid "Duration"
 msgstr "Duración"
 
@@ -14764,7 +14770,7 @@ msgstr "Duración"
 msgid "Duración en días"
 msgstr "Duración en días"
 
-#: includes/class-metaboxes.php:377 includes/class-tour-wizard-steps.php:188
+#: includes/class-metaboxes.php:377 includes/class-tour-wizard-steps.php:190
 msgid "Horas adicionales"
 msgstr "Horas adicionales"
 
@@ -14772,8 +14778,9 @@ msgstr "Horas adicionales"
 msgid "Puntos destacados"
 msgstr "Puntos destacados"
 
-#: includes/class-metaboxes.php:379 includes/class-tour-wizard-steps.php:288
-#: includes/class-tour-wizard-steps.php:680 includes/class-tour-wizard.php:106
+#: includes/class-metaboxes.php:379 includes/class-tour-wizard-steps.php:45
+#: includes/class-tour-wizard-steps.php:290
+#: includes/class-tour-wizard-steps.php:700 includes/class-tour-wizard.php:106
 msgid "Itinerario"
 msgstr "Itinerario"
 
@@ -14785,7 +14792,7 @@ msgstr "Dificultad"
 msgid "Price per Adult ($)"
 msgstr "Precio por adulto ($)"
 
-#: includes/class-metaboxes.php:382 includes/class-metaboxes.php:467
+#: includes/class-metaboxes.php:382 includes/class-metaboxes.php:463
 msgid "Price per Child ($)"
 msgstr "Precio por niño ($)"
 
@@ -14793,79 +14800,79 @@ msgstr "Precio por niño ($)"
 msgid "Max People per Group"
 msgstr "Máx. personas por grupo"
 
-#: includes/class-metaboxes.php:385 includes/class-metaboxes.php:470
+#: includes/class-metaboxes.php:385 includes/class-metaboxes.php:466
 msgid "Minimum Age"
 msgstr "Edad mínima"
 
-#: includes/class-metaboxes.php:386 includes/class-metaboxes.php:471
+#: includes/class-metaboxes.php:386 includes/class-metaboxes.php:467
 msgid "Start Time"
 msgstr "Hora de inicio"
 
-#: includes/class-metaboxes.php:387 includes/class-metaboxes.php:472
+#: includes/class-metaboxes.php:387 includes/class-metaboxes.php:468
 msgid "End Time"
 msgstr "Hora de fin"
 
-#: includes/class-metaboxes.php:388 includes/class-metaboxes.php:473
+#: includes/class-metaboxes.php:388 includes/class-metaboxes.php:469
 msgid "Meeting Point"
 msgstr "Punto de encuentro"
 
-#: includes/class-metaboxes.php:389 includes/class-tour-wizard-steps.php:245
+#: includes/class-metaboxes.php:389 includes/class-tour-wizard-steps.php:247
 msgid "Ciudad de salida"
 msgstr "Ciudad de salida"
 
-#: includes/class-metaboxes.php:390 includes/class-metaboxes.php:474
+#: includes/class-metaboxes.php:390 includes/class-metaboxes.php:470
 msgid "What's Included"
 msgstr "Qué incluye"
 
-#: includes/class-metaboxes.php:391 includes/class-metaboxes.php:475
+#: includes/class-metaboxes.php:391 includes/class-metaboxes.php:471
 msgid "What's Not Included"
 msgstr "Qué no incluye"
 
-#: includes/class-metaboxes.php:392 includes/class-metaboxes.php:476
+#: includes/class-metaboxes.php:392 includes/class-metaboxes.php:472
 msgid "What to Bring"
 msgstr "Qué llevar"
 
-#: includes/class-metaboxes.php:396 includes/class-metaboxes.php:480
+#: includes/class-metaboxes.php:396 includes/class-metaboxes.php:476
 msgid "Cupos por fecha (capacidad)"
 msgstr "Cupos por fecha (capacidad)"
 
-#: includes/class-metaboxes.php:397 includes/class-metaboxes.php:1283
+#: includes/class-metaboxes.php:397 includes/class-metaboxes.php:1277
 msgid "Overbooking % (0 = none)"
 msgstr "Overbooking % (0 = ninguno)"
 
-#: includes/class-metaboxes.php:400 includes/class-metaboxes.php:483
+#: includes/class-metaboxes.php:400 includes/class-metaboxes.php:479
 msgid "Etiquetas (comma-separated)"
 msgstr "Etiquetas (separadas por coma)"
 
-#: includes/class-metaboxes.php:401 includes/class-metaboxes.php:484
-#: includes/class-tour-wizard-steps.php:181
+#: includes/class-metaboxes.php:401 includes/class-metaboxes.php:480
+#: includes/class-tour-wizard-steps.php:183
 msgid "Nivel físico"
 msgstr "Nivel físico"
 
-#: includes/class-metaboxes.php:402 includes/class-metaboxes.php:485
-#: includes/class-tour-wizard-steps.php:206
+#: includes/class-metaboxes.php:402 includes/class-metaboxes.php:481
+#: includes/class-tour-wizard-steps.php:208
 msgid "Edad máxima"
 msgstr "Edad máxima"
 
-#: includes/class-metaboxes.php:404 includes/class-metaboxes.php:487
+#: includes/class-metaboxes.php:404 includes/class-metaboxes.php:483
 msgid "Incluye traslado/recogida"
 msgstr "Incluye traslado/recogida"
 
-#: includes/class-metaboxes.php:405 includes/class-metaboxes.php:488
+#: includes/class-metaboxes.php:405 includes/class-metaboxes.php:484
 msgid "Puntos de recogida"
 msgstr "Puntos de recogida"
 
-#: includes/class-metaboxes.php:407 includes/class-metaboxes.php:490
-#: includes/class-tour-wizard-steps.php:207
+#: includes/class-metaboxes.php:407 includes/class-metaboxes.php:486
+#: includes/class-tour-wizard-steps.php:209
 msgid "Mínimo de personas para operar"
 msgstr "Mínimo de personas para operar"
 
-#: includes/class-metaboxes.php:408 includes/class-metaboxes.php:491
-#: includes/class-tour-wizard-steps.php:209
+#: includes/class-metaboxes.php:408 includes/class-metaboxes.php:487
+#: includes/class-tour-wizard-steps.php:211
 msgid "Máximo por reserva"
 msgstr "Máximo por reserva"
 
-#: includes/class-metaboxes.php:409 includes/class-tour-wizard-steps.php:376
+#: includes/class-metaboxes.php:409 includes/class-tour-wizard-steps.php:375
 msgid "Disponible como tour privado"
 msgstr "Disponible como tour privado"
 
@@ -14873,325 +14880,309 @@ msgstr "Disponible como tour privado"
 msgid "Precio tour privado ($)"
 msgstr "Precio tour privado ($)"
 
-#: includes/class-metaboxes.php:412 includes/class-metaboxes.php:495
-msgid "Precio Senior ($)"
-msgstr "Precio Senior ($)"
-
-#: includes/class-metaboxes.php:413 includes/class-metaboxes.php:496
-msgid "Precio Estudiante ($)"
-msgstr "Precio Estudiante ($)"
-
-#: includes/class-metaboxes.php:414
-msgid "Depósito (%)"
-msgstr "Depósito (%)"
-
-#: includes/class-metaboxes.php:415
-msgid "Cierre de reservas (horas antes)"
-msgstr "Cierre de reservas (horas antes)"
-
-#: includes/class-metaboxes.php:416 includes/class-metaboxes.php:497
-#: includes/class-tour-wizard-steps.php:357
+#: includes/class-metaboxes.php:412 includes/class-metaboxes.php:491
+#: includes/class-tour-wizard-steps.php:359
 msgid "Rango de edad niño"
 msgstr "Rango de edad niño"
 
-#: includes/class-metaboxes.php:418 includes/class-metaboxes.php:499
+#: includes/class-metaboxes.php:414 includes/class-metaboxes.php:493
 msgid "Equipo provisto"
 msgstr "Equipo provisto"
 
-#: includes/class-metaboxes.php:419 includes/class-metaboxes.php:500
-#: includes/class-tour-wizard-steps.php:308
+#: includes/class-metaboxes.php:415 includes/class-metaboxes.php:494
+#: includes/class-tour-wizard-steps.php:310
 msgid "Alquiler de equipo disponible"
 msgstr "Alquiler de equipo disponible"
 
-#: includes/class-metaboxes.php:421 includes/class-metaboxes.php:502
-#: includes/class-tour-wizard-steps.php:535
+#: includes/class-metaboxes.php:417 includes/class-metaboxes.php:496
+#: includes/class-tour-wizard-steps.php:534
 msgid "Sigue principios Leave No Trace"
 msgstr "Sigue principios Leave No Trace"
 
-#: includes/class-metaboxes.php:422 includes/class-metaboxes.php:503
-#: includes/class-tour-wizard-steps.php:536
+#: includes/class-metaboxes.php:418 includes/class-metaboxes.php:497
+#: includes/class-tour-wizard-steps.php:535
 msgid "Compensación de carbono incluida"
 msgstr "Compensación de carbono incluida"
 
-#: includes/class-metaboxes.php:423 includes/class-metaboxes.php:504
+#: includes/class-metaboxes.php:419 includes/class-metaboxes.php:498
 msgid "Beneficia a comunidad local"
 msgstr "Beneficia a comunidad local"
 
-#: includes/class-metaboxes.php:424 includes/class-metaboxes.php:505
-#: includes/class-tour-wizard-steps.php:538
+#: includes/class-metaboxes.php:420 includes/class-metaboxes.php:499
+#: includes/class-tour-wizard-steps.php:537
 msgid "Incluye observación de fauna"
 msgstr "Incluye observación de fauna"
 
-#: includes/class-metaboxes.php:425 includes/class-tour-wizard-steps.php:539
+#: includes/class-metaboxes.php:421 includes/class-tour-wizard-steps.php:538
 msgid "Condición del sendero"
 msgstr "Condición del sendero"
 
-#: includes/class-metaboxes.php:426 includes/class-tour-wizard-steps.php:540
+#: includes/class-metaboxes.php:422 includes/class-tour-wizard-steps.php:539
 msgid "Desnivel (metros)"
 msgstr "Desnivel (metros)"
 
-#: includes/class-metaboxes.php:429
+#: includes/class-metaboxes.php:425
 msgid "Requisitos para participar"
 msgstr "Requisitos para participar"
 
-#: includes/class-metaboxes.php:432 includes/class-metaboxes.php:508
+#: includes/class-metaboxes.php:428 includes/class-metaboxes.php:502
 msgid "Política de privacidad"
 msgstr "Política de privacidad"
 
-#: includes/class-metaboxes.php:433 includes/class-metaboxes.php:509
+#: includes/class-metaboxes.php:429 includes/class-metaboxes.php:503
 msgid "Texto del waiver (descargo)"
 msgstr "Texto del waiver (descargo)"
 
-#: includes/class-metaboxes.php:434 includes/class-metaboxes.php:510
-#: includes/class-tour-wizard-steps.php:555
+#: includes/class-metaboxes.php:430 includes/class-metaboxes.php:504
+#: includes/class-tour-wizard-steps.php:554
 msgid "Waiver obligatorio antes de reservar"
 msgstr "Waiver obligatorio antes de reservar"
 
-#: includes/class-metaboxes.php:435 includes/class-metaboxes.php:511
+#: includes/class-metaboxes.php:431 includes/class-metaboxes.php:505
 msgid "Edad mínima para firmar waiver"
 msgstr "Edad mínima para firmar waiver"
 
-#: includes/class-metaboxes.php:442
+#: includes/class-metaboxes.php:438
 msgid "Equipment Details"
 msgstr "Detalles del equipo"
 
-#: includes/class-metaboxes.php:445 includes/class-metaboxes.php:464
+#: includes/class-metaboxes.php:441 includes/class-metaboxes.php:460
 msgid "Category"
 msgstr "Categoría"
 
-#: includes/class-metaboxes.php:446 includes/class-metaboxes.php:557
+#: includes/class-metaboxes.php:442 includes/class-metaboxes.php:551
 msgid "Price per Day ($)"
 msgstr "Precio por día ($)"
 
-#: includes/class-metaboxes.php:447
+#: includes/class-metaboxes.php:443
 msgid "Price per Hour ($)"
 msgstr "Precio por hora ($)"
 
-#: includes/class-metaboxes.php:448
+#: includes/class-metaboxes.php:444
 msgid "Security Deposit ($)"
 msgstr "Depósito de seguridad ($)"
 
-#: includes/class-metaboxes.php:449
+#: includes/class-metaboxes.php:445
 msgid "Units Available"
 msgstr "Unidades disponibles"
 
-#: includes/class-metaboxes.php:451
+#: includes/class-metaboxes.php:447
 msgid "Pick-up / Delivery Location"
 msgstr "Lugar de recogida / entrega"
 
-#: includes/class-metaboxes.php:452
+#: includes/class-metaboxes.php:448
 msgid "Rental Conditions"
 msgstr "Condiciones de alquiler"
 
-#: includes/class-metaboxes.php:460
+#: includes/class-metaboxes.php:456
 msgid "Experience Details — Wizard multi-paso"
 msgstr "Experience Details — Wizard multi-paso"
 
-#: includes/class-metaboxes.php:466 includes/class-metaboxes.php:596
+#: includes/class-metaboxes.php:462 includes/class-metaboxes.php:590
 msgid "Price per Person ($)"
 msgstr "Precio por persona ($)"
 
-#: includes/class-metaboxes.php:469
+#: includes/class-metaboxes.php:465
 msgid "Max Participants"
 msgstr "Máx. participantes"
 
-#: includes/class-metaboxes.php:492
+#: includes/class-metaboxes.php:488
 msgid "Disponible como experiencia privada"
 msgstr "Disponible como experiencia privada"
 
-#: includes/class-metaboxes.php:493
+#: includes/class-metaboxes.php:489
 msgid "Precio privado ($)"
 msgstr "Precio privado ($)"
 
-#: includes/class-metaboxes.php:519
+#: includes/class-metaboxes.php:513
 msgid "Transport Details"
 msgstr "Detalles del transporte"
 
-#: includes/class-metaboxes.php:522
+#: includes/class-metaboxes.php:516
 msgid "Service Type"
 msgstr "Tipo de servicio"
 
-#: includes/class-metaboxes.php:523
+#: includes/class-metaboxes.php:517
 msgid "Transport Mode"
 msgstr "Transport Mode"
 
-#: includes/class-metaboxes.php:524 includes/class-taxonomies.php:174
+#: includes/class-metaboxes.php:518 includes/class-taxonomies.php:174
 msgid "Vehicle Type"
 msgstr "Tipo de vehículo"
 
-#: includes/class-metaboxes.php:525
+#: includes/class-metaboxes.php:519
 msgid "Passenger Capacity"
 msgstr "Capacidad de pasajeros"
 
-#: includes/class-metaboxes.php:526
+#: includes/class-metaboxes.php:520
 msgid "Vehicle ID (flota)"
 msgstr "Vehicle ID (flota)"
 
-#: includes/class-metaboxes.php:527
+#: includes/class-metaboxes.php:521
 msgid "Route ID"
 msgstr "Route ID"
 
-#: includes/class-metaboxes.php:528
+#: includes/class-metaboxes.php:522
 msgid "Hora de salida"
 msgstr "Hora de salida"
 
-#: includes/class-metaboxes.php:529
+#: includes/class-metaboxes.php:523
 msgid "Hora de llegada"
 msgstr "Hora de llegada"
 
-#: includes/class-metaboxes.php:530
+#: includes/class-metaboxes.php:524
 msgid "Número de vuelo (aéreo)"
 msgstr "Número de vuelo (aéreo)"
 
-#: includes/class-metaboxes.php:531
+#: includes/class-metaboxes.php:525
 msgid "Terminal/Puerto"
 msgstr "Terminal/Puerto"
 
-#: includes/class-metaboxes.php:532
+#: includes/class-metaboxes.php:526
 msgid "Price ($)"
 msgstr "Precio ($)"
 
-#: includes/class-metaboxes.php:533
+#: includes/class-metaboxes.php:527
 msgid "Price Type"
 msgstr "Tipo de precio"
 
-#: includes/class-metaboxes.php:535 includes/class-metaboxes.php:559
+#: includes/class-metaboxes.php:529 includes/class-metaboxes.php:553
 msgid "Pick-up Location"
 msgstr "Lugar de recogida"
 
-#: includes/class-metaboxes.php:536
+#: includes/class-metaboxes.php:530
 msgid "Drop-off Location"
 msgstr "Lugar de entrega"
 
-#: includes/class-metaboxes.php:537
+#: includes/class-metaboxes.php:531
 msgid "Trip Duration"
 msgstr "Duración del viaje"
 
-#: includes/class-metaboxes.php:538
+#: includes/class-metaboxes.php:532
 msgid "WiFi on Board"
 msgstr "WiFi a bordo"
 
-#: includes/class-metaboxes.php:539 includes/class-metaboxes.php:562
+#: includes/class-metaboxes.php:533 includes/class-metaboxes.php:556
 msgid "Air Conditioning"
 msgstr "Aire acondicionado"
 
-#: includes/class-metaboxes.php:547
+#: includes/class-metaboxes.php:541
 msgid "Car Rental Details"
 msgstr "Detalles del alquiler de auto"
 
-#: includes/class-metaboxes.php:550
+#: includes/class-metaboxes.php:544
 msgid "Brand"
 msgstr "Marca"
 
-#: includes/class-metaboxes.php:551
+#: includes/class-metaboxes.php:545
 msgid "Model"
 msgstr "Modelo"
 
-#: includes/class-metaboxes.php:552
+#: includes/class-metaboxes.php:546
 msgid "Year"
 msgstr "Año"
 
-#: includes/class-metaboxes.php:553
+#: includes/class-metaboxes.php:547
 msgid "Car Type"
 msgstr "Tipo de auto"
 
-#: includes/class-metaboxes.php:554
+#: includes/class-metaboxes.php:548
 msgid "Transmission"
 msgstr "Transmisión"
 
-#: includes/class-metaboxes.php:555
+#: includes/class-metaboxes.php:549
 msgid "Seats"
 msgstr "Asientos"
 
-#: includes/class-metaboxes.php:556
+#: includes/class-metaboxes.php:550
 msgid "Doors"
 msgstr "Puertas"
 
-#: includes/class-metaboxes.php:560
+#: includes/class-metaboxes.php:554
 msgid "GPS Included"
 msgstr "GPS incluido"
 
-#: includes/class-metaboxes.php:561
+#: includes/class-metaboxes.php:555
 msgid "Insurance Included"
 msgstr "Seguro incluido"
 
-#: includes/class-metaboxes.php:570
+#: includes/class-metaboxes.php:564
 msgid "Boat Details"
 msgstr "Detalles del barco"
 
-#: includes/class-metaboxes.php:573 includes/class-taxonomies.php:196
+#: includes/class-metaboxes.php:567 includes/class-taxonomies.php:196
 msgid "Boat Type"
 msgstr "Tipo de barco"
 
-#: includes/class-metaboxes.php:574
+#: includes/class-metaboxes.php:568
 msgid "Max Passengers"
 msgstr "Máx. pasajeros"
 
-#: includes/class-metaboxes.php:575
+#: includes/class-metaboxes.php:569
 msgid "Length"
 msgstr "Largo"
 
-#: includes/class-metaboxes.php:576
+#: includes/class-metaboxes.php:570
 msgid "Half Day Price ($)"
 msgstr "Precio medio día ($)"
 
-#: includes/class-metaboxes.php:577
+#: includes/class-metaboxes.php:571
 msgid "Full Day Price ($)"
 msgstr "Precio día completo ($)"
 
-#: includes/class-metaboxes.php:578
+#: includes/class-metaboxes.php:572
 msgid "Hourly Price ($)"
 msgstr "Precio por hora ($)"
 
-#: includes/class-metaboxes.php:580
+#: includes/class-metaboxes.php:574
 msgid "Departure Point"
 msgstr "Punto de salida"
 
-#: includes/class-metaboxes.php:582
+#: includes/class-metaboxes.php:576
 msgid "Captain Included"
 msgstr "Capitán incluido"
 
-#: includes/class-metaboxes.php:583
+#: includes/class-metaboxes.php:577
 msgid "Crew Included"
 msgstr "Tripulación incluida"
 
-#: includes/class-metaboxes.php:591
+#: includes/class-metaboxes.php:585
 msgid "Package Details"
 msgstr "Detalles del paquete"
 
-#: includes/class-metaboxes.php:595
+#: includes/class-metaboxes.php:589
 msgid "Total Price ($)"
 msgstr "Precio total ($)"
 
-#: includes/class-metaboxes.php:598
+#: includes/class-metaboxes.php:592
 msgid "Max People"
 msgstr "Máx. personas"
 
-#: includes/class-metaboxes.php:606
+#: includes/class-metaboxes.php:600
 msgid "Booking Details"
 msgstr "Detalles de la reserva"
 
-#: includes/class-metaboxes.php:610
+#: includes/class-metaboxes.php:604
 msgid "Room Details"
 msgstr "Detalles de la habitación"
 
-#: includes/class-metaboxes.php:611
+#: includes/class-metaboxes.php:605
 msgid "Bed Configuration"
 msgstr "Configuración de camas"
 
-#: includes/class-metaboxes.php:612
+#: includes/class-metaboxes.php:606
 msgid "Room Photos"
 msgstr "Fotos de la habitación"
 
-#: includes/class-metaboxes.php:620
+#: includes/class-metaboxes.php:614
 msgid "No configuration fields found."
 msgstr "No se encontraron campos de configuración."
 
-#: includes/class-metaboxes.php:657
+#: includes/class-metaboxes.php:651
 msgid "Wizard multi-paso"
 msgstr "Wizard multi-paso"
 
-#: includes/class-metaboxes.php:658
+#: includes/class-metaboxes.php:652
 msgid ""
 "Completa cada paso para configurar el tour. Usa los botones Anterior/"
 "Siguiente o haz clic en los números de arriba."
@@ -15199,40 +15190,40 @@ msgstr ""
 "Completa cada paso para configurar el tour. Usa los botones Anterior/"
 "Siguiente o haz clic en los números de arriba."
 
-#: includes/class-metaboxes.php:692
+#: includes/class-metaboxes.php:686
 msgid "Guarda el tour con el botón \"Actualizar/Publish\" del panel derecho."
 msgstr "Guarda el tour con el botón \"Actualizar/Publish\" del panel derecho."
 
-#: includes/class-metaboxes.php:741 includes/class-metaboxes.php:750
+#: includes/class-metaboxes.php:735 includes/class-metaboxes.php:744
 msgid "1. Información básica"
 msgstr "1. Información básica"
 
-#: includes/class-metaboxes.php:742 includes/class-metaboxes.php:751
+#: includes/class-metaboxes.php:736 includes/class-metaboxes.php:745
 msgid "2. Logística"
 msgstr "2. Logística"
 
-#: includes/class-metaboxes.php:743 includes/class-metaboxes.php:752
+#: includes/class-metaboxes.php:737 includes/class-metaboxes.php:746
 msgid "3. Tarifas y capacidad"
 msgstr "3. Tarifas y capacidad"
 
-#: includes/class-metaboxes.php:744 includes/class-metaboxes.php:753
+#: includes/class-metaboxes.php:738 includes/class-metaboxes.php:747
 msgid "4. Inclusiones y ecoturismo"
 msgstr "4. Inclusiones y ecoturismo"
 
-#: includes/class-metaboxes.php:745 includes/class-metaboxes.php:754
+#: includes/class-metaboxes.php:739 includes/class-metaboxes.php:748
 msgid "5. Legales"
 msgstr "5. Legales"
 
-#: includes/class-metaboxes.php:746 includes/class-metaboxes.php:755
+#: includes/class-metaboxes.php:740 includes/class-metaboxes.php:749
 msgid "6. SEO"
 msgstr "6. SEO"
 
-#: includes/class-metaboxes.php:771
+#: includes/class-metaboxes.php:765
 msgid "7. Detalles adicionales"
 msgstr "7. Detalles adicionales"
 
 #. translators: %d: número máximo de resultados mostrados
-#: includes/class-metaboxes.php:866
+#: includes/class-metaboxes.php:860
 #, php-format
 msgid ""
 "Mostrando los primeros %d resultados. Usa la búsqueda del listado para "
@@ -15241,192 +15232,192 @@ msgstr ""
 "Mostrando los primeros %d resultados. Usa la búsqueda del listado para "
 "localizar otros."
 
-#: includes/class-metaboxes.php:895
+#: includes/class-metaboxes.php:889
 msgid "No se guardaron algunos campos:"
 msgstr "No se guardaron algunos campos:"
 
 #. translators: %s: etiqueta del tipo de tarifa
-#: includes/class-metaboxes.php:929
+#: includes/class-metaboxes.php:923
 #, php-format
 msgid "El precio %s debe ser mayor que 0."
 msgstr "El precio %s debe ser mayor que 0."
 
-#: includes/class-metaboxes.php:946
+#: includes/class-metaboxes.php:940
 #, php-format
 msgid "El campo %s debe ser numérico."
 msgstr "El campo %s debe ser numérico."
 
-#: includes/class-metaboxes.php:952
+#: includes/class-metaboxes.php:946
 #, php-format
 msgid "La latitud debe estar entre -90 y 90 (%s)."
 msgstr "La latitud debe estar entre -90 y 90 (%s)."
 
-#: includes/class-metaboxes.php:956
+#: includes/class-metaboxes.php:950
 #, php-format
 msgid "La longitud debe estar entre -180 y 180 (%s)."
 msgstr "La longitud debe estar entre -180 y 180 (%s)."
 
-#: includes/class-metaboxes.php:1176
+#: includes/class-metaboxes.php:1170
 msgid "Street Address"
 msgstr "Dirección"
 
-#: includes/class-metaboxes.php:1178
+#: includes/class-metaboxes.php:1172
 msgid "State / Province"
 msgstr "Estado / Provincia"
 
-#: includes/class-metaboxes.php:1179
+#: includes/class-metaboxes.php:1173
 msgid "ZIP / Postal Code"
 msgstr "Código postal"
 
-#: includes/class-metaboxes.php:1198
+#: includes/class-metaboxes.php:1192
 msgid "Cancellation Policy"
 msgstr "Política de cancelación"
 
-#: includes/class-metaboxes.php:1201
+#: includes/class-metaboxes.php:1195
 msgid "Flexible — Free cancellation 24h before"
 msgstr "Flexible — Cancelación gratis 24 h antes"
 
-#: includes/class-metaboxes.php:1202
+#: includes/class-metaboxes.php:1196
 msgid "Moderate — Free cancellation 5 days before"
 msgstr "Moderada — Cancelación gratis 5 días antes"
 
-#: includes/class-metaboxes.php:1203
+#: includes/class-metaboxes.php:1197
 msgid "Strict — 50% refund up to 7 days before"
 msgstr "Estricta — Reembolso del 50% hasta 7 días antes"
 
-#: includes/class-metaboxes.php:1204
+#: includes/class-metaboxes.php:1198
 msgid "Non-Refundable"
 msgstr "No reembolsable"
 
-#: includes/class-metaboxes.php:1209
+#: includes/class-metaboxes.php:1203
 msgid "House Rules"
 msgstr "Normas de la casa"
 
-#: includes/class-metaboxes.php:1233
+#: includes/class-metaboxes.php:1227
 msgid "Add Images"
 msgstr "Agregar imágenes"
 
-#: includes/class-metaboxes.php:1234
+#: includes/class-metaboxes.php:1228
 msgid "Upload or select images for the property gallery."
 msgstr "Sube o selecciona imágenes para la galería de la propiedad."
 
-#: includes/class-metaboxes.php:1243
+#: includes/class-metaboxes.php:1237
 msgid "Select Images"
 msgstr "Seleccionar imágenes"
 
-#: includes/class-metaboxes.php:1244 includes/class-metaboxes.php:1400
+#: includes/class-metaboxes.php:1238 includes/class-metaboxes.php:1394
 msgid "Add to Gallery"
 msgstr "Agregar a la galería"
 
-#: includes/class-metaboxes.php:1275
+#: includes/class-metaboxes.php:1269
 msgid "Parent Accommodation"
 msgstr "Alojamiento principal"
 
-#: includes/class-metaboxes.php:1276
+#: includes/class-metaboxes.php:1270
 msgid "Precio base por noche ($)"
 msgstr "Precio base por noche ($)"
 
-#: includes/class-metaboxes.php:1277
+#: includes/class-metaboxes.php:1271
 msgid "Estadía mínima base (noches)"
 msgstr "Estadía mínima base (noches)"
 
-#: includes/class-metaboxes.php:1279
+#: includes/class-metaboxes.php:1273
 msgid "Max Adults"
 msgstr "Máx. adultos"
 
-#: includes/class-metaboxes.php:1280
+#: includes/class-metaboxes.php:1274
 msgid "Max Children"
 msgstr "Máx. niños"
 
-#: includes/class-metaboxes.php:1281
+#: includes/class-metaboxes.php:1275
 msgid "Max Total Occupancy"
 msgstr "Capacidad máxima total"
 
-#: includes/class-metaboxes.php:1282
+#: includes/class-metaboxes.php:1276
 msgid "Number of Rooms of This Type"
 msgstr "Número de habitaciones de este tipo"
 
-#: includes/class-metaboxes.php:1284
+#: includes/class-metaboxes.php:1278
 msgid "Room Size (e.g. 35 m²)"
 msgstr "Tamaño de la habitación (p. ej. 35 m²)"
 
-#: includes/class-metaboxes.php:1285
+#: includes/class-metaboxes.php:1279
 msgid "View (e.g. Ocean View, City View)"
 msgstr "Vista (p. ej. Vista al mar, Vista a la ciudad)"
 
-#: includes/class-metaboxes.php:1286
+#: includes/class-metaboxes.php:1280
 msgid "Floor"
 msgstr "Piso"
 
-#: includes/class-metaboxes.php:1305
+#: includes/class-metaboxes.php:1299
 msgid "Add bed types available in this room:"
 msgstr "Agrega los tipos de cama disponibles en esta habitación:"
 
-#: includes/class-metaboxes.php:1307
+#: includes/class-metaboxes.php:1301
 msgid "Bed Type"
 msgstr "Tipo de cama"
 
-#: includes/class-metaboxes.php:1307
+#: includes/class-metaboxes.php:1301
 msgid "Count"
 msgstr "Cantidad"
 
-#: includes/class-metaboxes.php:1326
+#: includes/class-metaboxes.php:1320
 msgid "+ Add Bed Type"
 msgstr "+ Agregar tipo de cama"
 
-#: includes/class-metaboxes.php:1356
+#: includes/class-metaboxes.php:1350
 msgid "Double / Full"
 msgstr "Doble / Full"
 
-#: includes/class-metaboxes.php:1357
+#: includes/class-metaboxes.php:1351
 msgid "Twin / Single"
 msgstr "Dos camas / Individual"
 
-#: includes/class-metaboxes.php:1358
+#: includes/class-metaboxes.php:1352
 msgid "Bunk Bed"
 msgstr "Cama litera"
 
-#: includes/class-metaboxes.php:1361
+#: includes/class-metaboxes.php:1355
 msgid "Murphy Bed"
 msgstr "Cama abatible"
 
-#: includes/class-metaboxes.php:1392
+#: includes/class-metaboxes.php:1386
 msgid "Add Photos"
 msgstr "Agregar fotos"
 
-#: includes/class-metaboxes.php:1400
+#: includes/class-metaboxes.php:1394
 msgid "Select Photos"
 msgstr "Seleccionar fotos"
 
-#: includes/class-metaboxes.php:1434
+#: includes/class-metaboxes.php:1428
 msgid "Booking details not found."
 msgstr "No se encontraron los detalles de la reserva."
 
-#: includes/class-metaboxes.php:1455
+#: includes/class-metaboxes.php:1449
 msgid "Booking Code"
 msgstr "Código de reserva"
 
-#: includes/class-metaboxes.php:1469 includes/class-shortcode-booking.php:115
+#: includes/class-metaboxes.php:1463 includes/class-shortcode-booking.php:115
 msgid "Children"
 msgstr "Niños"
 
-#: includes/class-metaboxes.php:1470
+#: includes/class-metaboxes.php:1464
 msgid "Total Amount"
 msgstr "Monto total"
 
-#: includes/class-metaboxes.php:1472
+#: includes/class-metaboxes.php:1466
 msgid "Payment Status"
 msgstr "Estado del pago"
 
-#: includes/class-metaboxes.php:1473
+#: includes/class-metaboxes.php:1467
 msgid "Payment Method"
 msgstr "Método de pago"
 
-#: includes/class-metaboxes.php:1475
+#: includes/class-metaboxes.php:1469
 msgid "Notes"
 msgstr "Notas"
 
-#: includes/class-metaboxes.php:1477
+#: includes/class-metaboxes.php:1471
 msgid "Created"
 msgstr "Creado"
 
@@ -17073,17 +17064,21 @@ msgstr "Migas de pan"
 msgid "Home"
 msgstr "Inicio"
 
-#: includes/class-service-extras.php:181
-#: includes/class-tour-wizard-steps.php:568
+#: includes/class-service-extras.php:199
+#: includes/class-tour-wizard-steps.php:567
 msgid "Servicios extra"
 msgstr "Servicios extra"
 
-#: includes/class-service-extras.php:189
-#: includes/class-tour-wizard-steps.php:578
+#: includes/class-service-extras.php:203
+msgid "Extra obligatorio incluido"
+msgstr "Extra obligatorio incluido"
+
+#: includes/class-service-extras.php:212
+#: includes/class-tour-wizard-steps.php:577
 msgid "persona"
 msgstr "persona"
 
-#: includes/class-service-extras.php:190
+#: includes/class-service-extras.php:213
 msgid "obligatorio"
 msgstr "obligatorio"
 
@@ -18119,12 +18114,12 @@ msgid "Mejor valorados"
 msgstr "Mejor valorados"
 
 #: includes/class-shortcode-search.php:277
-#: includes/class-tour-wizard-steps.php:178
+#: includes/class-tour-wizard-steps.php:180
 msgid "Tipo de tour"
 msgstr "Tipo de tour"
 
 #: includes/class-shortcode-search.php:290
-#: includes/class-tour-wizard-steps.php:180
+#: includes/class-tour-wizard-steps.php:182
 msgid "Dificultad"
 msgstr "Dificultad"
 
@@ -19049,53 +19044,53 @@ msgstr ""
 msgid "Eliminar datos de prueba"
 msgstr "Eliminar datos de prueba"
 
-#: includes/class-tour-availability.php:322
+#: includes/class-tour-availability.php:334
 msgid "No tienes permiso para gestionar este tour."
 msgstr "No tienes permiso para gestionar este tour."
 
-#: includes/class-tour-availability.php:340
+#: includes/class-tour-availability.php:352
 msgid "Indica el rango de fechas, los días y al menos un horario."
 msgstr "Indica el rango de fechas, los días y al menos un horario."
 
-#: includes/class-tour-availability.php:350
+#: includes/class-tour-availability.php:362
 msgid "La fecha final debe ser posterior a la inicial."
 msgstr "La fecha final debe ser posterior a la inicial."
 
-#: includes/class-tour-availability.php:354
+#: includes/class-tour-availability.php:366
 msgid "Genera como máximo un año de disponibilidad por vez."
 msgstr "Genera como máximo un año de disponibilidad por vez."
 
 #. translators: %d: number of slots created
-#: includes/class-tour-availability.php:379
+#: includes/class-tour-availability.php:391
 #, php-format
 msgid "Se crearon %d horarios."
 msgstr "Se crearon %d horarios."
 
-#: includes/class-tour-availability.php:380
+#: includes/class-tour-availability.php:392
 msgid "No había horarios nuevos que crear."
 msgstr "No había horarios nuevos que crear."
 
-#: includes/class-tour-availability.php:396
+#: includes/class-tour-availability.php:408
 msgid "Horario no encontrado."
 msgstr "Horario no encontrado."
 
-#: includes/class-tour-availability.php:401
+#: includes/class-tour-availability.php:413
 msgid "No se puede eliminar un horario con reservas."
 msgstr "No se puede eliminar un horario con reservas."
 
-#: includes/class-tour-availability.php:403 includes/class-tour-wizard.php:64
+#: includes/class-tour-availability.php:415 includes/class-tour-wizard.php:64
 msgid "Horario eliminado."
 msgstr "Horario eliminado."
 
-#: includes/class-tour-availability.php:407 includes/class-tour-wizard.php:65
+#: includes/class-tour-availability.php:419 includes/class-tour-wizard.php:65
 msgid "Horario bloqueado."
 msgstr "Horario bloqueado."
 
-#: includes/class-tour-availability.php:408 includes/class-tour-wizard.php:66
+#: includes/class-tour-availability.php:420 includes/class-tour-wizard.php:66
 msgid "Horario disponible de nuevo."
 msgstr "Horario disponible de nuevo."
 
-#: includes/class-tour-availability.php:410
+#: includes/class-tour-availability.php:422
 msgid "Acción no válida."
 msgstr "Acción no válida."
 
@@ -19132,57 +19127,57 @@ msgstr "1 hora"
 msgid "%s horas"
 msgstr "%s horas"
 
-#: includes/class-tour-wizard-steps.php:35
+#: includes/class-tour-wizard-steps.php:34
 msgid "Ficha completa"
 msgstr "Ficha completa"
 
-#: includes/class-tour-wizard-steps.php:35
+#: includes/class-tour-wizard-steps.php:34
 msgid "Añade nombre y descripción"
 msgstr "Añade nombre y descripción"
 
-#: includes/class-tour-wizard-steps.php:48
-msgid "Itinerario y logística"
-msgstr "Itinerario y logística"
-
 #. translators: %d: number of itinerary stops
 #. translators: %d: number of stops
-#: includes/class-tour-wizard-steps.php:52
-#: includes/class-tour-wizard-steps.php:685
+#: includes/class-tour-wizard-steps.php:49
+#: includes/class-tour-wizard-steps.php:705
 #, php-format
 msgid "%d parada"
 msgid_plural "%d paradas"
 msgstr[0] "%d parada"
 msgstr[1] "%d paradas"
 
-#: includes/class-tour-wizard-steps.php:54
+#: includes/class-tour-wizard-steps.php:51
 msgid "Define duración, punto de encuentro e itinerario"
 msgstr "Define duración, punto de encuentro e itinerario"
 
-#: includes/class-tour-wizard-steps.php:67
-msgid "Precios y disponibilidad"
-msgstr "Precios y disponibilidad"
+#: includes/class-tour-wizard-steps.php:61 includes/class-tour-wizard.php:107
+msgid "Precios y fechas"
+msgstr "Precios y fechas"
 
-#: includes/class-tour-wizard-steps.php:69
+#: includes/class-tour-wizard-steps.php:63
 msgid "Listo para recibir reservas"
 msgstr "Listo para recibir reservas"
 
-#: includes/class-tour-wizard-steps.php:69
+#: includes/class-tour-wizard-steps.php:63
 msgid "Falta precio, capacidad o fechas"
 msgstr "Falta precio, capacidad o fechas"
 
-#: includes/class-tour-wizard-steps.php:80
-msgid "Políticas y detalles"
-msgstr "Políticas y detalles"
-
-#: includes/class-tour-wizard-steps.php:82
+#: includes/class-tour-wizard-steps.php:74
 msgid "Condiciones definidas"
 msgstr "Condiciones definidas"
 
-#: includes/class-tour-wizard-steps.php:82
+#: includes/class-tour-wizard-steps.php:74
 msgid "Añade inclusiones y cancelación"
 msgstr "Añade inclusiones y cancelación"
 
-#: includes/class-tour-wizard-steps.php:124
+#: includes/class-tour-wizard-steps.php:86
+msgid "Publicado con SEO configurado"
+msgstr "Publicado con SEO configurado"
+
+#: includes/class-tour-wizard-steps.php:86
+msgid "Añade SEO y publica el tour"
+msgstr "Añade SEO y publica el tour"
+
+#: includes/class-tour-wizard-steps.php:126
 msgid ""
 "Empieza por lo que verá el viajero: un nombre claro, una descripción que "
 "venda la experiencia y fotos que la muestren."
@@ -19190,40 +19185,40 @@ msgstr ""
 "Empieza por lo que verá el viajero: un nombre claro, una descripción que "
 "venda la experiencia y fotos que la muestren."
 
-#: includes/class-tour-wizard-steps.php:129
+#: includes/class-tour-wizard-steps.php:131
 msgid "Lo esencial"
 msgstr "Lo esencial"
 
-#: includes/class-tour-wizard-steps.php:130
+#: includes/class-tour-wizard-steps.php:132
 msgid "Lo que aparece arriba en la ficha pública del tour."
 msgstr "Lo que aparece arriba en la ficha pública del tour."
 
-#: includes/class-tour-wizard-steps.php:135
+#: includes/class-tour-wizard-steps.php:137
 msgid "Nombre del tour"
 msgstr "Nombre del tour"
 
-#: includes/class-tour-wizard-steps.php:136
+#: includes/class-tour-wizard-steps.php:138
 msgid "Ej.: Caminata al volcán Arenal al amanecer"
 msgstr "Ej.: Caminata al volcán Arenal al amanecer"
 
-#: includes/class-tour-wizard-steps.php:137
+#: includes/class-tour-wizard-steps.php:139
 msgid "Sé concreto: tipo de actividad + lugar + algo diferencial."
 msgstr "Sé concreto: tipo de actividad + lugar + algo diferencial."
 
-#: includes/class-tour-wizard-steps.php:142
+#: includes/class-tour-wizard-steps.php:144
 msgid "Qué vive el viajero, qué hace especial este tour y a quién va dirigido."
 msgstr ""
 "Qué vive el viajero, qué hace especial este tour y a quién va dirigido."
 
-#: includes/class-tour-wizard-steps.php:143
+#: includes/class-tour-wizard-steps.php:145
 msgid "2-3 párrafos. Evita repetir el itinerario: para eso está el paso 2."
 msgstr "2-3 párrafos. Evita repetir el itinerario: para eso está el paso 2."
 
-#: includes/class-tour-wizard-steps.php:149
+#: includes/class-tour-wizard-steps.php:151
 msgid "3-5 razones por las que elegir este tour. Una por línea."
 msgstr "3-5 razones por las que elegir este tour. Una por línea."
 
-#: includes/class-tour-wizard-steps.php:164
+#: includes/class-tour-wizard-steps.php:166
 msgid ""
 "La primera foto es la que se ve en el buscador. Usa imágenes horizontales y "
 "bien iluminadas."
@@ -19231,66 +19226,66 @@ msgstr ""
 "La primera foto es la que se ve en el buscador. Usa imágenes horizontales y "
 "bien iluminadas."
 
-#: includes/class-tour-wizard-steps.php:172
+#: includes/class-tour-wizard-steps.php:174
 msgid "Ficha del tour"
 msgstr "Ficha del tour"
 
-#: includes/class-tour-wizard-steps.php:173
+#: includes/class-tour-wizard-steps.php:175
 msgid ""
 "Clasificación y duración para que el viajero encuentre el tour adecuado."
 msgstr ""
 "Clasificación y duración para que el viajero encuentre el tour adecuado."
 
-#: includes/class-tour-wizard-steps.php:184
+#: includes/class-tour-wizard-steps.php:186
 msgid "Duración (días)"
 msgstr "Duración (días)"
 
-#: includes/class-tour-wizard-steps.php:189
+#: includes/class-tour-wizard-steps.php:191
 msgid "Ej.: 4"
 msgstr "Ej.: 4"
 
-#: includes/class-tour-wizard-steps.php:190
+#: includes/class-tour-wizard-steps.php:192
 msgid "Para tours de un día: deja días en 0 y usa las horas."
 msgstr "Para tours de un día: deja días en 0 y usa las horas."
 
-#: includes/class-tour-wizard-steps.php:199
+#: includes/class-tour-wizard-steps.php:201
 msgid "Grupo y edades"
 msgstr "Grupo y edades"
 
-#: includes/class-tour-wizard-steps.php:200
+#: includes/class-tour-wizard-steps.php:202
 msgid "Define a quién aceptas y cuántas personas pueden reservar."
 msgstr "Define a quién aceptas y cuántas personas pueden reservar."
 
-#: includes/class-tour-wizard-steps.php:205
+#: includes/class-tour-wizard-steps.php:207
 msgid "Edad mínima"
 msgstr "Edad mínima"
 
-#: includes/class-tour-wizard-steps.php:205
+#: includes/class-tour-wizard-steps.php:207
 msgid "0 si no hay restricción."
 msgstr "0 si no hay restricción."
 
-#: includes/class-tour-wizard-steps.php:207
+#: includes/class-tour-wizard-steps.php:209
 msgid "Si no se alcanza, el tour no sale. 0 = sin mínimo."
 msgstr "Si no se alcanza, el tour no sale. 0 = sin mínimo."
 
-#: includes/class-tour-wizard-steps.php:208
+#: includes/class-tour-wizard-steps.php:210
 msgid "Máximo de personas por grupo"
 msgstr "Máximo de personas por grupo"
 
-#: includes/class-tour-wizard-steps.php:209
+#: includes/class-tour-wizard-steps.php:211
 msgid "Limita compras grandes o grupos privados."
 msgstr "Limita compras grandes o grupos privados."
 
-#: includes/class-tour-wizard-steps.php:210
+#: includes/class-tour-wizard-steps.php:212
 #: includes/class-tour-wizard-steps.php:373
 msgid "Capacidad por horario"
 msgstr "Capacidad por horario"
 
-#: includes/class-tour-wizard-steps.php:210
+#: includes/class-tour-wizard-steps.php:212
 msgid "Plazas disponibles en cada salida."
 msgstr "Plazas disponibles en cada salida."
 
-#: includes/class-tour-wizard-steps.php:234
+#: includes/class-tour-wizard-steps.php:236
 msgid ""
 "El viajero necesita saber dónde presentarse y qué vivirá minuto a minuto. Un "
 "itinerario claro reduce preguntas y cancelaciones."
@@ -19298,82 +19293,82 @@ msgstr ""
 "El viajero necesita saber dónde presentarse y qué vivirá minuto a minuto. Un "
 "itinerario claro reduce preguntas y cancelaciones."
 
-#: includes/class-tour-wizard-steps.php:239
-#: includes/class-tour-wizard-steps.php:246
+#: includes/class-tour-wizard-steps.php:241
+#: includes/class-tour-wizard-steps.php:248
 msgid "Punto de encuentro"
 msgstr "Punto de encuentro"
 
-#: includes/class-tour-wizard-steps.php:240
+#: includes/class-tour-wizard-steps.php:242
 msgid "La dirección exacta y la hora a la que empieza la experiencia."
 msgstr "La dirección exacta y la hora a la que empieza la experiencia."
 
-#: includes/class-tour-wizard-steps.php:246
+#: includes/class-tour-wizard-steps.php:248
 msgid "Dirección o referencia visible para el viajero."
 msgstr "Dirección o referencia visible para el viajero."
 
-#: includes/class-tour-wizard-steps.php:247
+#: includes/class-tour-wizard-steps.php:249
 msgid "Hora de inicio"
 msgstr "Hora de inicio"
 
-#: includes/class-tour-wizard-steps.php:248
+#: includes/class-tour-wizard-steps.php:250
 msgid "Hora de fin"
 msgstr "Hora de fin"
 
-#: includes/class-tour-wizard-steps.php:259
+#: includes/class-tour-wizard-steps.php:261
 msgid "Ubicación en el mapa"
 msgstr "Ubicación en el mapa"
 
-#: includes/class-tour-wizard-steps.php:261
+#: includes/class-tour-wizard-steps.php:263
 msgid "Arrastra el marcador o haz clic en el mapa para ajustar la ubicación."
 msgstr "Arrastra el marcador o haz clic en el mapa para ajustar la ubicación."
 
-#: includes/class-tour-wizard-steps.php:269
+#: includes/class-tour-wizard-steps.php:271
 msgid "Recogida"
 msgstr "Recogida"
 
-#: includes/class-tour-wizard-steps.php:270
+#: includes/class-tour-wizard-steps.php:272
 msgid "Si recoges al viajero en su hotel, indícalo aquí."
 msgstr "Si recoges al viajero en su hotel, indícalo aquí."
 
-#: includes/class-tour-wizard-steps.php:275
+#: includes/class-tour-wizard-steps.php:277
 msgid "Incluye traslado o recogida"
 msgstr "Incluye traslado o recogida"
 
-#: includes/class-tour-wizard-steps.php:279
+#: includes/class-tour-wizard-steps.php:281
 msgid "Una zona o punto por línea. Ej.: Zona 1, Zona 2, Hotel X."
 msgstr "Una zona o punto por línea. Ej.: Zona 1, Zona 2, Hotel X."
 
-#: includes/class-tour-wizard-steps.php:289
+#: includes/class-tour-wizard-steps.php:291
 msgid "Describe las paradas en orden. En tours de varios días, agrupa por día."
 msgstr ""
 "Describe las paradas en orden. En tours de varios días, agrupa por día."
 
-#: includes/class-tour-wizard-steps.php:298
+#: includes/class-tour-wizard-steps.php:300
 msgid "Qué incluye"
 msgstr "Qué incluye"
 
-#: includes/class-tour-wizard-steps.php:299
+#: includes/class-tour-wizard-steps.php:301
 msgid "Sé honesto con lo incluido y lo no incluido: evita disputas en destino."
 msgstr ""
 "Sé honesto con lo incluido y lo no incluido: evita disputas en destino."
 
-#: includes/class-tour-wizard-steps.php:304
+#: includes/class-tour-wizard-steps.php:306
 msgid "Un elemento por línea. Ej.: Guía certificado, transporte, almuerzo."
 msgstr "Un elemento por línea. Ej.: Guía certificado, transporte, almuerzo."
 
-#: includes/class-tour-wizard-steps.php:305
+#: includes/class-tour-wizard-steps.php:307
 msgid "Un elemento por línea. Ej.: Propinas, bebidas, seguro de viaje."
 msgstr "Un elemento por línea. Ej.: Propinas, bebidas, seguro de viaje."
 
-#: includes/class-tour-wizard-steps.php:306
+#: includes/class-tour-wizard-steps.php:308
 msgid "Ropa, calzado, documentación o protección solar."
 msgstr "Ropa, calzado, documentación o protección solar."
 
-#: includes/class-tour-wizard-steps.php:307
+#: includes/class-tour-wizard-steps.php:309
 msgid "Equipo que entregas tú durante la actividad."
 msgstr "Equipo que entregas tú durante la actividad."
 
-#: includes/class-tour-wizard-steps.php:335
+#: includes/class-tour-wizard-steps.php:337
 msgid ""
 "Define las tarifas, el tamaño del grupo y las salidas recurrentes. Sin "
 "fechas disponibles el tour no puede recibir reservas."
@@ -19381,34 +19376,27 @@ msgstr ""
 "Define las tarifas, el tamaño del grupo y las salidas recurrentes. Sin "
 "fechas disponibles el tour no puede recibir reservas."
 
-#: includes/class-tour-wizard-steps.php:340
+#: includes/class-tour-wizard-steps.php:342
 msgid "Tarifas por persona"
 msgstr "Tarifas por persona"
 
-#: includes/class-tour-wizard-steps.php:341
+#: includes/class-tour-wizard-steps.php:343
 msgid "El precio adulto es obligatorio. El resto son opcionales."
 msgstr "El precio adulto es obligatorio. El resto son opcionales."
 
-#: includes/class-tour-wizard-steps.php:355
-#: includes/class-tour-wizard-steps.php:672
+#: includes/class-tour-wizard-steps.php:357
+#: includes/class-tour-wizard-steps.php:675
 msgid "Precio adulto"
 msgstr "Precio adulto"
 
-#: includes/class-tour-wizard-steps.php:356
+#: includes/class-tour-wizard-steps.php:358
+#: includes/class-tour-wizard-steps.php:679
 msgid "Precio niño"
 msgstr "Precio niño"
 
-#: includes/class-tour-wizard-steps.php:357
+#: includes/class-tour-wizard-steps.php:359
 msgid "Ej.: 5-12 años."
 msgstr "Ej.: 5-12 años."
-
-#: includes/class-tour-wizard-steps.php:358
-msgid "Precio senior"
-msgstr "Precio senior"
-
-#: includes/class-tour-wizard-steps.php:359
-msgid "Precio estudiante"
-msgstr "Precio estudiante"
 
 #: includes/class-tour-wizard-steps.php:367
 msgid "Grupo y tour privado"
@@ -19421,44 +19409,34 @@ msgstr ""
 "Controla cuántas personas entran por salida y ofrece una versión privada."
 
 #: includes/class-tour-wizard-steps.php:374
-msgid "Depósito"
-msgstr "Depósito"
+msgid "Sobreventa permitida (%)"
+msgstr "Sobreventa permitida (%)"
 
 #: includes/class-tour-wizard-steps.php:374
-msgid "Porcentaje del total que se cobra al reservar. 0 = pago completo."
-msgstr "Porcentaje del total que se cobra al reservar. 0 = pago completo."
+msgid "0 = sin sobreventa. Máximo recomendado 20%."
+msgstr "0 = sin sobreventa. Máximo recomendado 20%."
 
-#: includes/class-tour-wizard-steps.php:375
-msgid "Cierre de reservas"
-msgstr "Cierre de reservas"
-
-#: includes/class-tour-wizard-steps.php:375
-msgid ""
-"Horas antes del inicio en que se dejan de aceptar reservas. 0 = sin límite."
-msgstr ""
-"Horas antes del inicio en que se dejan de aceptar reservas. 0 = sin límite."
-
-#: includes/class-tour-wizard-steps.php:377
+#: includes/class-tour-wizard-steps.php:376
 msgid "Precio tour privado"
 msgstr "Precio tour privado"
 
-#: includes/class-tour-wizard-steps.php:377
+#: includes/class-tour-wizard-steps.php:376
 msgid "Precio total del grupo privado, no por persona."
 msgstr "Precio total del grupo privado, no por persona."
 
-#: includes/class-tour-wizard-steps.php:386
+#: includes/class-tour-wizard-steps.php:385
 msgid "Se muestra en la ficha y se aplica a los reembolsos."
 msgstr "Se muestra en la ficha y se aplica a los reembolsos."
 
-#: includes/class-tour-wizard-steps.php:391
+#: includes/class-tour-wizard-steps.php:390
 msgid "Condiciones"
 msgstr "Condiciones"
 
-#: includes/class-tour-wizard-steps.php:407
+#: includes/class-tour-wizard-steps.php:406
 msgid "Salidas y disponibilidad"
 msgstr "Salidas y disponibilidad"
 
-#: includes/class-tour-wizard-steps.php:408
+#: includes/class-tour-wizard-steps.php:407
 msgid ""
 "Genera los horarios recurrentes de la temporada. Puedes bloquear o eliminar "
 "salidas concretas."
@@ -19466,60 +19444,61 @@ msgstr ""
 "Genera los horarios recurrentes de la temporada. Puedes bloquear o eliminar "
 "salidas concretas."
 
-#: includes/class-tour-wizard-steps.php:424
+#: includes/class-tour-wizard-steps.php:423
 msgid "Horarios"
 msgstr "Horarios"
 
-#: includes/class-tour-wizard-steps.php:426
+#: includes/class-tour-wizard-steps.php:425
 msgid "Separa varios horarios con comas."
 msgstr "Separa varios horarios con comas."
 
-#: includes/class-tour-wizard-steps.php:429
+#: includes/class-tour-wizard-steps.php:428
+#: includes/class-tour-wizard-steps.php:683
 msgid "Capacidad por salida"
 msgstr "Capacidad por salida"
 
-#: includes/class-tour-wizard-steps.php:433
+#: includes/class-tour-wizard-steps.php:432
 msgid "Precio por salida (opcional)"
 msgstr "Precio por salida (opcional)"
 
-#: includes/class-tour-wizard-steps.php:434
+#: includes/class-tour-wizard-steps.php:433
 msgid "Vacío = precio base"
 msgstr "Vacío = precio base"
 
-#: includes/class-tour-wizard-steps.php:437
+#: includes/class-tour-wizard-steps.php:436
 msgid "Etiqueta (opcional)"
 msgstr "Etiqueta (opcional)"
 
-#: includes/class-tour-wizard-steps.php:438
+#: includes/class-tour-wizard-steps.php:437
 msgid "Ej.: Temporada alta"
 msgstr "Ej.: Temporada alta"
 
-#: includes/class-tour-wizard-steps.php:443
+#: includes/class-tour-wizard-steps.php:442
 msgid "Días de la semana"
 msgstr "Días de la semana"
 
-#: includes/class-tour-wizard-steps.php:464
+#: includes/class-tour-wizard-steps.php:463
 msgid "Generar horarios"
 msgstr "Generar horarios"
 
-#: includes/class-tour-wizard-steps.php:471
+#: includes/class-tour-wizard-steps.php:470
 msgid "seleccionados"
 msgstr "seleccionados"
 
-#: includes/class-tour-wizard-steps.php:473
-#: includes/class-tour-wizard-steps.php:998 includes/class-tour-wizard.php:71
+#: includes/class-tour-wizard-steps.php:472
+#: includes/class-tour-wizard-steps.php:1018 includes/class-tour-wizard.php:71
 msgid "Desbloquear"
 msgstr "Desbloquear"
 
-#: includes/class-tour-wizard-steps.php:477
+#: includes/class-tour-wizard-steps.php:476
 msgid "Próximas salidas"
 msgstr "Próximas salidas"
 
-#: includes/class-tour-wizard-steps.php:488 includes/class-tour-wizard.php:67
+#: includes/class-tour-wizard-steps.php:487 includes/class-tour-wizard.php:67
 msgid "Todavía no hay salidas. Genera la primera temporada arriba."
 msgstr "Todavía no hay salidas. Genera la primera temporada arriba."
 
-#: includes/class-tour-wizard-steps.php:493
+#: includes/class-tour-wizard-steps.php:492
 msgid ""
 "Guarda la información básica del tour para generar las salidas y la "
 "disponibilidad."
@@ -19527,7 +19506,7 @@ msgstr ""
 "Guarda la información básica del tour para generar las salidas y la "
 "disponibilidad."
 
-#: includes/class-tour-wizard-steps.php:509
+#: includes/class-tour-wizard-steps.php:508
 msgid ""
 "Aquí se definen las condiciones que protegen al viajero y a tu operación. "
 "Cuanto más claras, menos incidencias."
@@ -19535,137 +19514,147 @@ msgstr ""
 "Aquí se definen las condiciones que protegen al viajero y a tu operación. "
 "Cuanto más claras, menos incidencias."
 
-#: includes/class-tour-wizard-steps.php:514
+#: includes/class-tour-wizard-steps.php:513
 msgid "Requisitos y accesibilidad"
 msgstr "Requisitos y accesibilidad"
 
-#: includes/class-tour-wizard-steps.php:515
+#: includes/class-tour-wizard-steps.php:514
 msgid "Ayuda al viajero a saber si este tour es para él."
 msgstr "Ayuda al viajero a saber si este tour es para él."
 
-#: includes/class-tour-wizard-steps.php:520
+#: includes/class-tour-wizard-steps.php:519
 msgid "Condición física, edad, documentación, experiencia previa…"
 msgstr "Condición física, edad, documentación, experiencia previa…"
 
-#: includes/class-tour-wizard-steps.php:521
+#: includes/class-tour-wizard-steps.php:520
 msgid "Indica si es apto para movilidad reducida, sillas de ruedas, etc."
 msgstr "Indica si es apto para movilidad reducida, sillas de ruedas, etc."
 
-#: includes/class-tour-wizard-steps.php:529
+#: includes/class-tour-wizard-steps.php:528
 msgid "Ecoturismo"
 msgstr "Ecoturismo"
 
-#: includes/class-tour-wizard-steps.php:530
+#: includes/class-tour-wizard-steps.php:529
 msgid "Destaca las prácticas sostenibles de tu operación."
 msgstr "Destaca las prácticas sostenibles de tu operación."
 
-#: includes/class-tour-wizard-steps.php:537
+#: includes/class-tour-wizard-steps.php:536
 msgid "Beneficia a la comunidad local"
 msgstr "Beneficia a la comunidad local"
 
-#: includes/class-tour-wizard-steps.php:548
+#: includes/class-tour-wizard-steps.php:547
 msgid "Waiver y datos legales"
 msgstr "Waiver y datos legales"
 
-#: includes/class-tour-wizard-steps.php:549
+#: includes/class-tour-wizard-steps.php:548
 msgid ""
 "El waiver se muestra antes de confirmar la reserva cuando es obligatorio."
 msgstr ""
 "El waiver se muestra antes de confirmar la reserva cuando es obligatorio."
 
-#: includes/class-tour-wizard-steps.php:554
+#: includes/class-tour-wizard-steps.php:553
 msgid "Texto que el viajero acepta antes de reservar."
 msgstr "Texto que el viajero acepta antes de reservar."
 
-#: includes/class-tour-wizard-steps.php:556
+#: includes/class-tour-wizard-steps.php:555
 msgid "Edad mínima para firmar el waiver"
 msgstr "Edad mínima para firmar el waiver"
 
-#: includes/class-tour-wizard-steps.php:569
+#: includes/class-tour-wizard-steps.php:568
 msgid "Add-ons que el viajero puede sumar al reservar."
 msgstr "Add-ons que el viajero puede sumar al reservar."
 
-#: includes/class-tour-wizard-steps.php:590
+#: includes/class-tour-wizard-steps.php:589
 msgid "Aún no hay extras. Añade el primero abajo."
 msgstr "Aún no hay extras. Añade el primero abajo."
 
-#: includes/class-tour-wizard-steps.php:597
+#: includes/class-tour-wizard-steps.php:596
 msgid "Nombre del extra"
 msgstr "Nombre del extra"
 
-#: includes/class-tour-wizard-steps.php:601
+#: includes/class-tour-wizard-steps.php:600
 msgid "Añadir extra"
 msgstr "Añadir extra"
 
-#: includes/class-tour-wizard-steps.php:616
+#: includes/class-tour-wizard-steps.php:615
 msgid "Guarda primero la información del tour."
 msgstr "Guarda primero la información del tour."
 
-#: includes/class-tour-wizard-steps.php:639
+#: includes/class-tour-wizard-steps.php:642
 msgid ""
 "Revisa cómo se verá tu tour, completa el SEO y publica cuando esté listo."
 msgstr ""
 "Revisa cómo se verá tu tour, completa el SEO y publica cuando esté listo."
 
-#: includes/class-tour-wizard-steps.php:645
+#: includes/class-tour-wizard-steps.php:648
 msgid "Así lo verá el viajero en la ficha pública."
 msgstr "Así lo verá el viajero en la ficha pública."
 
-#: includes/class-tour-wizard-steps.php:668
+#: includes/class-tour-wizard-steps.php:671
 msgid "Duración"
 msgstr "Duración"
 
-#: includes/class-tour-wizard-steps.php:676
+#. translators: %d: porcentaje
+#: includes/class-tour-wizard-steps.php:687
+#, php-format
+msgid "+ %d%% sobreventa"
+msgstr "+ %d%% sobreventa"
+
+#: includes/class-tour-wizard-steps.php:692
+msgid "Extras"
+msgstr "Extras"
+
+#: includes/class-tour-wizard-steps.php:696
 msgid "Idiomas"
 msgstr "Idiomas"
 
-#: includes/class-tour-wizard-steps.php:691
+#: includes/class-tour-wizard-steps.php:711
 msgid "Próxima salida"
 msgstr "Próxima salida"
 
-#: includes/class-tour-wizard-steps.php:718
+#: includes/class-tour-wizard-steps.php:738
 msgid "Editar itinerario"
 msgstr "Editar itinerario"
 
-#: includes/class-tour-wizard-steps.php:731
+#: includes/class-tour-wizard-steps.php:751
 msgid "Un tour completo convierte mejor y genera menos consultas."
 msgstr "Un tour completo convierte mejor y genera menos consultas."
 
-#: includes/class-tour-wizard-steps.php:752
+#: includes/class-tour-wizard-steps.php:772
 msgid "Publicación y SEO"
 msgstr "Publicación y SEO"
 
-#: includes/class-tour-wizard-steps.php:753
+#: includes/class-tour-wizard-steps.php:773
 msgid "Dónde se muestra y cómo aparece en Google."
 msgstr "Dónde se muestra y cómo aparece en Google."
 
-#: includes/class-tour-wizard-steps.php:775
+#: includes/class-tour-wizard-steps.php:795
 msgid "El destino conecta el tour con el buscador y la ficha de destino."
 msgstr "El destino conecta el tour con el buscador y la ficha de destino."
 
-#: includes/class-tour-wizard-steps.php:778
+#: includes/class-tour-wizard-steps.php:798
 msgid "Máximo 60 caracteres. Si lo dejas vacío se usa el nombre del tour."
 msgstr "Máximo 60 caracteres. Si lo dejas vacío se usa el nombre del tour."
 
-#: includes/class-tour-wizard-steps.php:779
+#: includes/class-tour-wizard-steps.php:799
 msgid "Máximo 155 caracteres. Resume el tour y el lugar."
 msgstr "Máximo 155 caracteres. Resume el tour y el lugar."
 
-#: includes/class-tour-wizard-steps.php:795
+#: includes/class-tour-wizard-steps.php:815
 msgid "Tu tour está publicado"
 msgstr "Tu tour está publicado"
 
-#: includes/class-tour-wizard-steps.php:795
+#: includes/class-tour-wizard-steps.php:815
 msgid "Publica tu tour"
 msgstr "Publica tu tour"
 
-#: includes/class-tour-wizard-steps.php:801
+#: includes/class-tour-wizard-steps.php:821
 msgid ""
 "Tu tour se enviará a revisión y el equipo lo aprobará antes de publicarlo."
 msgstr ""
 "Tu tour se enviará a revisión y el equipo lo aprobará antes de publicarlo."
 
-#: includes/class-tour-wizard-steps.php:803
+#: includes/class-tour-wizard-steps.php:823
 msgid ""
 "Cuando lo publiques aparecerá en el buscador. Asegúrate de tener precios y "
 "salidas configuradas."
@@ -19673,35 +19662,35 @@ msgstr ""
 "Cuando lo publiques aparecerá en el buscador. Asegúrate de tener precios y "
 "salidas configuradas."
 
-#: includes/class-tour-wizard-steps.php:809
+#: includes/class-tour-wizard-steps.php:829
 msgid "Publicar tour"
 msgstr "Publicar tour"
 
-#: includes/class-tour-wizard-steps.php:886
+#: includes/class-tour-wizard-steps.php:906
 msgid "Selecciona…"
 msgstr "Selecciona…"
 
-#: includes/class-tour-wizard-steps.php:924
+#: includes/class-tour-wizard-steps.php:944
 msgid "Idiomas disponibles"
 msgstr "Idiomas disponibles"
 
-#: includes/class-tour-wizard-steps.php:934
+#: includes/class-tour-wizard-steps.php:954
 msgid "Marca los idiomas en los que puedes guiar el tour."
 msgstr "Marca los idiomas en los que puedes guiar el tour."
 
-#: includes/class-tour-wizard-steps.php:952 includes/class-tour-wizard.php:74
+#: includes/class-tour-wizard-steps.php:972 includes/class-tour-wizard.php:74
 msgid "Hora"
 msgstr "Hora"
 
-#: includes/class-tour-wizard-steps.php:953 includes/class-tour-wizard.php:75
+#: includes/class-tour-wizard-steps.php:973 includes/class-tour-wizard.php:75
 msgid "Parada"
 msgstr "Parada"
 
-#: includes/class-tour-wizard-steps.php:958
+#: includes/class-tour-wizard-steps.php:978
 msgid "Añadir parada"
 msgstr "Añadir parada"
 
-#: includes/class-tour-wizard-steps.php:960
+#: includes/class-tour-wizard-steps.php:980
 msgid ""
 "Ejemplo: Día 1 · 09:00 | Bienvenida | Nos reunimos en la oficina y "
 "repartimos el equipo."
@@ -19709,16 +19698,16 @@ msgstr ""
 "Ejemplo: Día 1 · 09:00 | Bienvenida | Nos reunimos en la oficina y "
 "repartimos el equipo."
 
-#: includes/class-tour-wizard-steps.php:981
+#: includes/class-tour-wizard-steps.php:1001
 msgid "Seleccionar horario"
 msgstr "Seleccionar horario"
 
-#: includes/class-tour-wizard-steps.php:983 includes/class-tour-wizard.php:68
+#: includes/class-tour-wizard-steps.php:1003 includes/class-tour-wizard.php:68
 msgid "Todo el día"
 msgstr "Todo el día"
 
 #. translators: 1: booked places, 2: capacity
-#: includes/class-tour-wizard-steps.php:988 includes/class-tour-wizard.php:69
+#: includes/class-tour-wizard-steps.php:1008 includes/class-tour-wizard.php:69
 #, php-format
 msgid "%1$s/%2$s reservados"
 msgstr "%1$s/%2$s reservados"
@@ -19754,10 +19743,6 @@ msgstr "Nombre, fotos, duración e idiomas"
 #: includes/class-tour-wizard.php:106
 msgid "Punto de encuentro, paradas e inclusiones"
 msgstr "Punto de encuentro, paradas e inclusiones"
-
-#: includes/class-tour-wizard.php:107
-msgid "Precios y fechas"
-msgstr "Precios y fechas"
 
 #: includes/class-tour-wizard.php:107
 msgid "Tarifas, grupo, cancelación y salidas"
@@ -21019,6 +21004,47 @@ msgstr "Pensando…"
 #: travel-agency-platform.php:482
 msgid "Hubo un problema. Inténtalo de nuevo."
 msgstr "Hubo un problema. Inténtalo de nuevo."
+
+msgid "Precio Senior ($)"
+msgstr "Precio Senior ($)"
+
+msgid "Precio Estudiante ($)"
+msgstr "Precio Estudiante ($)"
+
+msgid "Depósito (%)"
+msgstr "Depósito (%)"
+
+msgid "Cierre de reservas (horas antes)"
+msgstr "Cierre de reservas (horas antes)"
+
+msgid "Itinerario y logística"
+msgstr "Itinerario y logística"
+
+msgid "Precios y disponibilidad"
+msgstr "Precios y disponibilidad"
+
+msgid "Políticas y detalles"
+msgstr "Políticas y detalles"
+
+msgid "Precio senior"
+msgstr "Precio senior"
+
+msgid "Precio estudiante"
+msgstr "Precio estudiante"
+
+msgid "Depósito"
+msgstr "Depósito"
+
+msgid "Porcentaje del total que se cobra al reservar. 0 = pago completo."
+msgstr "Porcentaje del total que se cobra al reservar. 0 = pago completo."
+
+msgid "Cierre de reservas"
+msgstr "Cierre de reservas"
+
+msgid ""
+"Horas antes del inicio en que se dejan de aceptar reservas. 0 = sin límite."
+msgstr ""
+"Horas antes del inicio en que se dejan de aceptar reservas. 0 = sin límite."
 
 msgid "Confirmadas"
 msgstr "Confirmadas"

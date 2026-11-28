@@ -67,6 +67,15 @@ $params[] = $to; }
         return (int) $wpdb->insert_id;
     }
 
+    /** A slot can never be edited below the seats already sold. */
+    public static function validate_capacity($slot_id, $capacity) {
+        $slot = self::get_slot($slot_id);
+        if (!$slot) { return false; }
+        $capacity = (int) $capacity;
+        if ($capacity <= 0) { return false; }
+        return $capacity >= (int) ($slot->booked ?? 0);
+    }
+
     /** Update a slot. */
     public static function update_slot($id, $data) {
         global $wpdb;
@@ -112,8 +121,11 @@ $formats[] = '%f'; }
 $formats[] = '%d'; }
         if (isset($data['label'])) { $fields['label'] = sanitize_text_field($data['label']);
 $formats[] = '%s'; }
-        if (isset($data['capacity'])) { $fields['capacity'] = (int) $data['capacity'];
-$formats[] = '%d'; }
+        if (isset($data['capacity'])) {
+            if (!self::validate_capacity($id, (int) $data['capacity'])) { return false; }
+            $fields['capacity'] = (int) $data['capacity'];
+            $formats[] = '%d';
+        }
         if (empty($fields)) return false;
         $wpdb->update($t, $fields, ['id' => $id], $formats, ['%d']);
         return true;

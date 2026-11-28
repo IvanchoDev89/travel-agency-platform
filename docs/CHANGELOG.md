@@ -6,6 +6,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/) and the proje
 
 ---
 
+## [1.38.0] — 2026-11-28
+
+### Changed (agency/tour quality)
+- Removed price senior/student, deposit and cutoff fields from the agency
+  wizard and metaboxes: they were stored but never used in pricing or payment.
+- Capacity is now coherent: overbooking is configurable from the wizard, the
+  legacy count applies it, and a slot cannot shrink below its booked seats.
+- Wizard progress now has 5 real steps (including Publish) with matching labels;
+  the publish preview shows child price, capacity and extras.
+- Mandatory extras are enforced server-side in quote and checkout, and shown
+  as checked/disabled in the selector.
+
+### Added
+- FUNCTIONAL `suite_tour_quality.php`; full suite green.
+
 ## [1.37.0] — 2026-11-28
 
 ### Changed (request policy)

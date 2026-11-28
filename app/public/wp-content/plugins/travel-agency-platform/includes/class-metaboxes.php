@@ -409,10 +409,6 @@ class TAP_Metaboxes {
             '_tap_tour_private'     => ['type' => 'checkbox', 'label' => __('Disponible como tour privado', 'travel-agency-platform')],
             '_tap_tour_private_price' => ['type' => 'number', 'label' => __('Precio tour privado ($)', 'travel-agency-platform'), 'step' => '0.01'],
             /* ---- tarifas ---- */
-            '_tap_tour_price_senior' => ['type' => 'number', 'label' => __('Precio Senior ($)', 'travel-agency-platform'), 'step' => '0.01'],
-            '_tap_tour_price_student' => ['type' => 'number', 'label' => __('Precio Estudiante ($)', 'travel-agency-platform'), 'step' => '0.01'],
-            '_tap_tour_deposit_pct' => ['type' => 'number', 'label' => __('Depósito (%)', 'travel-agency-platform')],
-            '_tap_tour_booking_cutoff' => ['type' => 'number', 'label' => __('Cierre de reservas (horas antes)', 'travel-agency-platform')],
             '_tap_tour_child_age'   => ['type' => 'text', 'label' => __('Rango de edad niño', 'travel-agency-platform'), 'placeholder' => 'e.g. 5-12'],
             /* ---- inclusiones ---- */
             '_tap_tour_equipment'   => ['type' => 'textarea', 'label' => __('Equipo provisto', 'travel-agency-platform')],
@@ -492,8 +488,6 @@ class TAP_Metaboxes {
             '_tap_exp_private'       => ['type' => 'checkbox', 'label' => __('Disponible como experiencia privada', 'travel-agency-platform')],
             '_tap_exp_private_price' => ['type' => 'number', 'label' => __('Precio privado ($)', 'travel-agency-platform'), 'step' => '0.01'],
             /* ---- tarifas ---- */
-            '_tap_exp_price_senior'  => ['type' => 'number', 'label' => __('Precio Senior ($)', 'travel-agency-platform'), 'step' => '0.01'],
-            '_tap_exp_price_student' => ['type' => 'number', 'label' => __('Precio Estudiante ($)', 'travel-agency-platform'), 'step' => '0.01'],
             '_tap_exp_child_age'     => ['type' => 'text', 'label' => __('Rango de edad niño', 'travel-agency-platform'), 'placeholder' => 'e.g. 5-12'],
             /* ---- inclusiones ---- */
             '_tap_exp_equipment'     => ['type' => 'textarea', 'label' => __('Equipo provisto', 'travel-agency-platform')],
@@ -740,7 +734,7 @@ class TAP_Metaboxes {
             $steps = [
                 ['label' => __('1. Información básica', 'travel-agency-platform'), 'fields' => ['_tap_tour_agency_id', '_tap_tour_category', '_tap_tour_type', '_tap_tour_tags', '_tap_tour_duration', '_tap_tour_difficulty', '_tap_tour_fitness', '_tap_tour_min_age', '_tap_tour_max_age', '_tap_tour_is_active']],
                 ['label' => __('2. Logística', 'travel-agency-platform'), 'fields' => ['_tap_tour_start_time', '_tap_tour_end_time', '_tap_tour_meeting_point', '_tap_tour_lat', '_tap_tour_lng', '_tap_tour_pickup', '_tap_tour_pickup_locations']],
-                ['label' => __('3. Tarifas y capacidad', 'travel-agency-platform'), 'fields' => ['_tap_tour_price_adult', '_tap_tour_price_child', '_tap_tour_price_senior', '_tap_tour_price_student', '_tap_tour_currency', '_tap_tour_child_age', '_tap_tour_capacity', '_tap_tour_overbooking_pct', '_tap_tour_min_people', '_tap_tour_max_people', '_tap_tour_max_per_booking', '_tap_tour_private', '_tap_tour_private_price']],
+                ['label' => __('3. Tarifas y capacidad', 'travel-agency-platform'), 'fields' => ['_tap_tour_price_adult', '_tap_tour_price_child', '_tap_tour_currency', '_tap_tour_child_age', '_tap_tour_capacity', '_tap_tour_overbooking_pct', '_tap_tour_min_people', '_tap_tour_max_people', '_tap_tour_max_per_booking', '_tap_tour_private', '_tap_tour_private_price']],
                 ['label' => __('4. Inclusiones y ecoturismo', 'travel-agency-platform'), 'fields' => ['_tap_tour_includes', '_tap_tour_excludes', '_tap_tour_what_bring', '_tap_tour_equipment', '_tap_tour_equipment_rental', '_tap_tour_leave_no_trace', '_tap_tour_carbon_offset', '_tap_tour_local_community', '_tap_tour_wildlife', '_tap_tour_trail', '_tap_tour_elevation']],
                 ['label' => __('5. Legales', 'travel-agency-platform'), 'fields' => ['_tap_tour_terms', '_tap_tour_privacy', '_tap_tour_waiver', '_tap_tour_waiver_required', '_tap_tour_waiver_min_age']],
                 ['label' => __('6. SEO', 'travel-agency-platform'), 'fields' => ['_tap_seo_title', '_tap_seo_description']],
@@ -749,7 +743,7 @@ class TAP_Metaboxes {
         $steps = [
             ['label' => __('1. Información básica', 'travel-agency-platform'), 'fields' => ['_tap_exp_agency_id', '_tap_exp_category', '_tap_exp_type', '_tap_exp_tags', '_tap_exp_duration', '_tap_exp_fitness', '_tap_exp_min_age', '_tap_exp_max_age', '_tap_exp_is_active']],
             ['label' => __('2. Logística', 'travel-agency-platform'), 'fields' => ['_tap_exp_start_time', '_tap_exp_end_time', '_tap_exp_meeting_point', '_tap_exp_lat', '_tap_exp_lng', '_tap_exp_pickup', '_tap_exp_pickup_locations']],
-            ['label' => __('3. Tarifas y capacidad', 'travel-agency-platform'), 'fields' => ['_tap_exp_price_adult', '_tap_exp_price_child', '_tap_exp_price_senior', '_tap_exp_price_student', '_tap_exp_currency', '_tap_exp_child_age', '_tap_exp_capacity', '_tap_exp_min_people', '_tap_exp_max_people', '_tap_exp_max_per_booking', '_tap_exp_private', '_tap_exp_private_price']],
+            ['label' => __('3. Tarifas y capacidad', 'travel-agency-platform'), 'fields' => ['_tap_exp_price_adult', '_tap_exp_price_child', '_tap_exp_currency', '_tap_exp_child_age', '_tap_exp_capacity', '_tap_exp_min_people', '_tap_exp_max_people', '_tap_exp_max_per_booking', '_tap_exp_private', '_tap_exp_private_price']],
             ['label' => __('4. Inclusiones y ecoturismo', 'travel-agency-platform'), 'fields' => ['_tap_exp_includes', '_tap_exp_excludes', '_tap_exp_what_bring', '_tap_exp_equipment', '_tap_exp_equipment_rental', '_tap_exp_leave_no_trace', '_tap_exp_carbon_offset', '_tap_exp_local_community', '_tap_exp_wildlife']],
             ['label' => __('5. Legales', 'travel-agency-platform'), 'fields' => ['_tap_exp_terms', '_tap_exp_privacy', '_tap_exp_waiver', '_tap_exp_waiver_required', '_tap_exp_waiver_min_age']],
             ['label' => __('6. SEO', 'travel-agency-platform'), 'fields' => ['_tap_seo_title', '_tap_seo_description']],

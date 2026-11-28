@@ -246,11 +246,18 @@ class TAP_Booking {
 
         // Extras (upsells) selected by the client. Added to the subtotal so
         // the agency earns commission on them too.
+        $service_type = sanitize_text_field($data['service_type']);
+        $service_id   = intval($data['service_id']);
         $extras_total = 0.0;
-        if (!empty($data['extras']) && is_array($data['extras']) && class_exists('TAP_Service_Extras')) {
-            $adults_for_extras = $adults;
-            $children_for_extras = $children;
-            $extras_total = TAP_Service_Extras::total_for(array_map('intval', (array) $data['extras']), $adults_for_extras, $children_for_extras, sanitize_text_field($data['service_type']), (int) $data['service_id']);
+        if (class_exists('TAP_Service_Extras')) {
+            // Mandatory extras are injected even when the client sends none.
+            $effective_extras = TAP_Service_Extras::effective_ids($data['extras'] ?? [], $service_type, $service_id);
+            if ($effective_extras) {
+                $extras_total = TAP_Service_Extras::total_for(
+                    $effective_extras, $adults, $children, $service_type, $service_id
+                );
+                $data['extras'] = $effective_extras;
+            }
         }
         $subtotal = round($total + $extras_total, 2);
 
@@ -692,6 +699,12 @@ class TAP_Booking {
     public static function tour_slots($service_id, $date = '') {
         global $wpdb;
         $cap = max(1, intval(get_post_meta($service_id, '_tap_tour_capacity', true)));
+        // Match TAP_Tour_Availability::get_effective_capacity() so the legacy
+        // path and the slot ledger apply the same overbooking rule.
+        $over_pct = max(0, (int) get_post_meta((int) $service_id, '_tap_tour_overbooking_pct', true));
+        if ($over_pct > 0) {
+            $cap = (int) ceil($cap * (1 + $over_pct / 100));
+        }
         $booked = 0;
         if ($date) {
             $booked = intval($wpdb->get_var($wpdb->prepare(

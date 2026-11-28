@@ -269,10 +269,13 @@ class TAP_Ajax_Public {
         }
 
         $extras_total = 0;
-        if (!empty($_POST['extras']) && is_array($_POST['extras']) && class_exists('TAP_Service_Extras')) {
-            $extras_total = TAP_Service_Extras::total_for(
-                array_map('intval', (array) $_POST['extras']), $adults, $children, $service_type, $service_id
-            );
+        if (class_exists('TAP_Service_Extras')) {
+            $effective_extras = TAP_Service_Extras::effective_ids($_POST['extras'] ?? [], $service_type, $service_id);
+            if ($effective_extras) {
+                $extras_total = TAP_Service_Extras::total_for(
+                    $effective_extras, $adults, $children, $service_type, $service_id
+                );
+            }
         }
 
         // Same base-price authority as TAP_Booking::create(): both paths go

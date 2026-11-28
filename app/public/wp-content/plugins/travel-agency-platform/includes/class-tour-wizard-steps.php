@@ -26,7 +26,6 @@ class TAP_Tour_Wizard_Steps {
 
         $title      = $listing_id ? (string) get_the_title($listing_id) : '';
         $content    = $listing_id ? (string) get_post_field('post_content', $listing_id) : '';
-        $thumb      = $listing_id ? (int) get_post_thumbnail_id($listing_id) : 0;
         $done1      = '' !== trim($title) && 'Auto Draft' !== $title && '' !== trim(wp_strip_all_tags($content));
         $items[1]   = [
             'step'   => 1,
@@ -34,9 +33,7 @@ class TAP_Tour_Wizard_Steps {
             'done'   => $done1,
             'detail' => $done1 ? __('Ficha completa', 'travel-agency-platform') : __('Añade nombre y descripción', 'travel-agency-platform'),
         ];
-        if ($done1) {
-            ++$completed;
-        }
+        if ($done1) { ++$completed; }
 
         $days       = $listing_id ? (int) get_post_meta($listing_id, '_tap_tour_duration_days', true) : 0;
         $hours      = $listing_id ? (int) get_post_meta($listing_id, '_tap_tour_duration_hours', true) : 0;
@@ -45,7 +42,7 @@ class TAP_Tour_Wizard_Steps {
         $done2      = ($days > 0 || $hours > 0 || '' !== (string) get_post_meta($listing_id, '_tap_tour_duration', true)) && '' !== trim($meeting) && !empty($itinerary);
         $items[2]   = [
             'step'   => 2,
-            'label'  => __('Itinerario y logística', 'travel-agency-platform'),
+            'label'  => __('Itinerario', 'travel-agency-platform'),
             'done'   => $done2,
             'detail' => $done2 ? sprintf(
                 /* translators: %d: number of itinerary stops */
@@ -53,41 +50,46 @@ class TAP_Tour_Wizard_Steps {
                 count($itinerary)
             ) : __('Define duración, punto de encuentro e itinerario', 'travel-agency-platform'),
         ];
-        if ($done2) {
-            ++$completed;
-        }
+        if ($done2) { ++$completed; }
 
         $price      = $listing_id ? TAP_Tour_Info::adult_price($listing_id) : 0.0;
         $capacity   = $listing_id ? (int) get_post_meta($listing_id, '_tap_tour_capacity', true) : 0;
-        $next_slot  = $listing_id ? TAP_Tour_Info::next_slot($listing_id) : null;
         $has_slots  = $listing_id ? !empty(TAP_Tour_Availability::slots_for('tap_tour', $listing_id, gmdate('Y-m-d'))) : false;
         $done3      = $price > 0 && $capacity > 0 && $has_slots;
         $items[3]   = [
             'step'   => 3,
-            'label'  => __('Precios y disponibilidad', 'travel-agency-platform'),
+            'label'  => __('Precios y fechas', 'travel-agency-platform'),
             'done'   => $done3,
             'detail' => $done3 ? __('Listo para recibir reservas', 'travel-agency-platform') : __('Falta precio, capacidad o fechas', 'travel-agency-platform'),
         ];
-        if ($done3) {
-            ++$completed;
-        }
+        if ($done3) { ++$completed; }
 
         $includes   = $listing_id ? (string) get_post_meta($listing_id, '_tap_tour_includes', true) : '';
         $policy     = $listing_id ? (string) get_post_meta($listing_id, '_tap_cancellation_policy', true) : '';
         $done4      = '' !== trim($includes) && '' !== trim($policy);
         $items[4]   = [
             'step'   => 4,
-            'label'  => __('Políticas y detalles', 'travel-agency-platform'),
+            'label'  => __('Políticas', 'travel-agency-platform'),
             'done'   => $done4,
             'detail' => $done4 ? __('Condiciones definidas', 'travel-agency-platform') : __('Añade inclusiones y cancelación', 'travel-agency-platform'),
         ];
-        if ($done4) {
-            ++$completed;
-        }
+        if ($done4) { ++$completed; }
+
+        // Step 5 is real work: SEO and an explicit publish decision.
+        $seo_title  = $listing_id ? (string) get_post_meta($listing_id, '_tap_seo_title', true) : '';
+        $published  = $listing_id && 'publish' === get_post_status($listing_id);
+        $done5      = $published && '' !== trim($seo_title);
+        $items[5]   = [
+            'step'   => 5,
+            'label'  => __('Publicar', 'travel-agency-platform'),
+            'done'   => $done5,
+            'detail' => $done5 ? __('Publicado con SEO configurado', 'travel-agency-platform') : __('Añade SEO y publica el tour', 'travel-agency-platform'),
+        ];
+        if ($done5) { ++$completed; }
 
         return [
             'completed' => $completed,
-            'percent'   => (int) round(($completed / 4) * 100),
+            'percent'   => (int) round(($completed / 5) * 100),
             'items'     => $items,
             'steps'     => $items,
         ];
@@ -355,8 +357,6 @@ class TAP_Tour_Wizard_Steps {
                         echo self::field('_tap_tour_price_adult', $listing_id, ['label' => __('Precio adulto', 'travel-agency-platform'), 'required' => true, 'min' => '0.01', 'step' => '0.01']);
                         echo self::field('_tap_tour_price_child', $listing_id, ['label' => __('Precio niño', 'travel-agency-platform'), 'min' => '0', 'step' => '0.01']);
                         echo self::field('_tap_tour_child_age', $listing_id, ['label' => __('Rango de edad niño', 'travel-agency-platform'), 'hint' => __('Ej.: 5-12 años.', 'travel-agency-platform')]);
-                        echo self::field('_tap_tour_price_senior', $listing_id, ['label' => __('Precio senior', 'travel-agency-platform'), 'min' => '0', 'step' => '0.01']);
-                        echo self::field('_tap_tour_price_student', $listing_id, ['label' => __('Precio estudiante', 'travel-agency-platform'), 'min' => '0', 'step' => '0.01']);
                         ?>
                     </div>
                 </section>
@@ -371,8 +371,7 @@ class TAP_Tour_Wizard_Steps {
                     <div class="tap-form-grid">
                         <?php
                         echo self::field('_tap_tour_capacity', $listing_id, ['label' => __('Capacidad por horario', 'travel-agency-platform'), 'required' => true, 'min' => '1']);
-                        echo self::field('_tap_tour_deposit_pct', $listing_id, ['label' => __('Depósito', 'travel-agency-platform'), 'min' => '0', 'max' => '100', 'hint' => __('Porcentaje del total que se cobra al reservar. 0 = pago completo.', 'travel-agency-platform')]);
-                        echo self::field('_tap_tour_booking_cutoff', $listing_id, ['label' => __('Cierre de reservas', 'travel-agency-platform'), 'min' => '0', 'hint' => __('Horas antes del inicio en que se dejan de aceptar reservas. 0 = sin límite.', 'travel-agency-platform')]);
+                        echo self::field('_tap_tour_overbooking_pct', $listing_id, ['label' => __('Sobreventa permitida (%)', 'travel-agency-platform'), 'min' => '0', 'max' => '20', 'hint' => __('0 = sin sobreventa. Máximo recomendado 20%.', 'travel-agency-platform')]);
                         echo self::field('_tap_tour_private', $listing_id, ['label' => __('Disponible como tour privado', 'travel-agency-platform')]);
                         echo self::field('_tap_tour_private_price', $listing_id, ['label' => __('Precio tour privado', 'travel-agency-platform'), 'min' => '0', 'step' => '0.01', 'hint' => __('Precio total del grupo privado, no por persona.', 'travel-agency-platform')]);
                         ?>
@@ -630,6 +629,10 @@ class TAP_Tour_Wizard_Steps {
         $policies    = TAP_Refunds::cancellation_policies();
         $mode        = TAP_Booking::booking_mode('tap_tour', $listing_id);
         $edit_base   = home_url('/manage-listing/?id=' . $listing_id);
+        $child_price = (float) get_post_meta($listing_id, '_tap_tour_price_child', true);
+        $capacity    = (int) get_post_meta($listing_id, '_tap_tour_capacity', true);
+        $over_pct    = (int) get_post_meta($listing_id, '_tap_tour_overbooking_pct', true);
+        $extras      = class_exists('TAP_Service_Extras') ? TAP_Service_Extras::for_service('tap_tour', $listing_id) : [];
 
         ob_start();
         ?>
@@ -671,6 +674,23 @@ class TAP_Tour_Wizard_Steps {
                             <div class="tap-review-row">
                                 <span><?php esc_html_e('Precio adulto', 'travel-agency-platform'); ?></span>
                                 <strong><?php echo $price > 0 ? esc_html(TAP_Currency::fmt($price)) : '—'; ?></strong>
+                            </div>
+                            <div class="tap-review-row">
+                                <span><?php esc_html_e('Precio niño', 'travel-agency-platform'); ?></span>
+                                <strong><?php echo $child_price > 0 ? esc_html(TAP_Currency::fmt($child_price)) : '—'; ?></strong>
+                            </div>
+                            <div class="tap-review-row">
+                                <span><?php esc_html_e('Capacidad por salida', 'travel-agency-platform'); ?></span>
+                                <strong>
+                                    <?php echo $capacity > 0 ? (int) $capacity : '—'; ?>
+                                    <?php if ($over_pct > 0): ?>
+                                        <small><?php echo esc_html(sprintf(/* translators: %d: porcentaje */ __('+ %d%% sobreventa', 'travel-agency-platform'), $over_pct)); ?></small>
+                                    <?php endif; ?>
+                                </strong>
+                            </div>
+                            <div class="tap-review-row">
+                                <span><?php esc_html_e('Extras', 'travel-agency-platform'); ?></span>
+                                <strong><?php echo count($extras) ? (int) count($extras) : '—'; ?></strong>
                             </div>
                             <div class="tap-review-row">
                                 <span><?php esc_html_e('Idiomas', 'travel-agency-platform'); ?></span>

@@ -77,6 +77,24 @@ class TAP_Service_Extras {
         return $wpdb->get_results($wpdb->prepare("SELECT * FROM {$t} {$where} ORDER BY sort_order ASC, id ASC", $service_type, $service_id)) ?: [];
     }
 
+    /** IDs that must always be charged, even if the client omits them. */
+    public static function required_ids($service_type, $service_id) {
+        $out = [];
+        foreach (self::for_service($service_type, $service_id) as $extra) {
+            if (!empty($extra->is_required)) { $out[] = (int) $extra->id; }
+        }
+        return $out;
+    }
+
+    /** Merge client selection with mandatory extras (deduped, stable). */
+    public static function effective_ids($supplied, $service_type, $service_id) {
+        $ids = array_map('intval', (array) $supplied);
+        foreach (self::required_ids($service_type, $service_id) as $required) {
+            if (!in_array($required, $ids, true)) { $ids[] = $required; }
+        }
+        return array_values(array_unique($ids));
+    }
+
     /** Get a single extra. */
     public static function get($id) {
         global $wpdb;
@@ -181,7 +199,12 @@ $formats[] = '%d'; }
             <h4><?php esc_html_e('Servicios extra', 'travel-agency-platform'); ?></h4>
             <?php foreach ($extras as $ex): ?>
                 <label class="tap-extra-item">
-                    <input type="checkbox" name="extras[]" value="<?php echo (int) $ex->id; ?>" data-per-person="<?php echo $ex->is_per_person ? '1' : '0'; ?>" data-price="<?php echo esc_attr($ex->price); ?>">
+                    <?php if ($ex->is_required): ?>
+                        <input type="checkbox" checked disabled aria-label="<?php esc_attr_e('Extra obligatorio incluido', 'travel-agency-platform'); ?>">
+                        <input type="hidden" name="extras[]" value="<?php echo (int) $ex->id; ?>" data-per-person="<?php echo $ex->is_per_person ? '1' : '0'; ?>" data-price="<?php echo esc_attr($ex->price); ?>">
+                    <?php else: ?>
+                        <input type="checkbox" name="extras[]" value="<?php echo (int) $ex->id; ?>" data-per-person="<?php echo $ex->is_per_person ? '1' : '0'; ?>" data-price="<?php echo esc_attr($ex->price); ?>">
+                    <?php endif; ?>
                     <span class="tap-extra-name"><?php echo esc_html($ex->name); ?></span>
                     <?php if ($ex->description): ?><small class="tap-extra-desc"><?php echo esc_html($ex->description); ?></small><?php endif; ?>
                     <span class="tap-extra-price">
