@@ -6,6 +6,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/) and the proje
 
 ---
 
+## [1.38.1] — 2026-11-28
+
+### Added
+- FUNCTIONAL `suite_traveler_journey.php`: full simulated traveler on a real
+  tour (agency setup, quote, booking via AJAX, legal acceptance, PayPal order
+  and capture via AJAX handlers, voucher, cancellation with refund and cleanup).
+- Verifies the charged total matches the quote and that a mandatory extra is
+  included; no functional errors were found in the end-to-end path.
+
 ## [1.38.0] — 2026-11-28
 
 ### Changed (agency/tour quality)
