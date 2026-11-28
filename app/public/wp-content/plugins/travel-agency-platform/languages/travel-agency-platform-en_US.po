@@ -3,7 +3,7 @@ msgstr ""
 "Project-Id-Version: travel-agency-platform 1.4.2\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/travel-agency-"
 "platform\n"
-"POT-Creation-Date: 2026-11-28T03:49:55+00:00\n"
+"POT-Creation-Date: 2026-11-28T14:54:11+00:00\n"
 "PO-Revision-Date: 2026-09-06 00:00+0000\n"
 "Last-Translator: Travel Agency Platform\n"
 "Language-Team: TAP\n"
@@ -372,7 +372,7 @@ msgstr "No main photo"
 #: includes/class-front-dash-client.php:730 includes/class-front-dash.php:1564
 #: includes/class-front-dash.php:2195 includes/class-leads.php:273
 #: includes/class-metaboxes.php:90 includes/class-privacy.php:599
-#: includes/class-privacy.php:787 includes/class-privacy.php:859
+#: includes/class-privacy.php:797 includes/class-privacy.php:869
 #: includes/class-tour-wizard-steps.php:664
 msgid "Nombre"
 msgstr "Name"
@@ -469,7 +469,7 @@ msgstr "Ready"
 #: includes/class-dashboard-content.php:430
 #: includes/class-dashboard-content.php:523 includes/class-labels.php:15
 #: includes/class-labels.php:32 includes/class-payouts.php:25
-#: includes/class-privacy.php:792 includes/class-privacy.php:881
+#: includes/class-privacy.php:802 includes/class-privacy.php:891
 #: includes/class-shortcode-booking.php:1076
 #: includes/class-tour-wizard-steps.php:743
 msgid "Pendiente"
@@ -1093,6 +1093,7 @@ msgid "Destino y coordenadas para el mapa."
 msgstr "Destination and coordinates for the map."
 
 #: includes/class-acc-wizard-steps.php:596
+#: includes/class-endpoint-inventory.php:109
 #: includes/class-transport-admin.php:144
 #: includes/class-transport-admin.php:172
 msgid "Capacidad"
@@ -1777,6 +1778,7 @@ msgstr "You must log in."
 #: includes/class-email-campaigns.php:234
 #: includes/class-email-campaigns.php:251
 #: includes/class-email-campaigns.php:288
+#: includes/class-endpoint-inventory.php:95
 #: includes/class-finance-exceptions.php:122 includes/class-front-dash.php:2506
 #: includes/class-front-dash.php:2548 includes/class-invoices.php:589
 #: includes/class-kyc-docs.php:194 includes/class-leads.php:213
@@ -1892,8 +1894,8 @@ msgstr "Commission"
 #: includes/class-front-dash.php:1147 includes/class-front-dash.php:1242
 #: includes/class-front-dash.php:1659 includes/class-front-dash.php:2157
 #: includes/class-invoices.php:646 includes/class-ops-log.php:80
-#: includes/class-privacy.php:573 includes/class-privacy.php:792
-#: includes/class-privacy.php:862 includes/class-transport-admin.php:145
+#: includes/class-privacy.php:573 includes/class-privacy.php:802
+#: includes/class-privacy.php:872 includes/class-transport-admin.php:145
 #: includes/class-transport-admin.php:173
 #: includes/class-transport-admin.php:241
 #: includes/class-transport-admin.php:260
@@ -1920,7 +1922,7 @@ msgstr "Status"
 #: includes/class-legal.php:471 includes/class-ops-log.php:80
 #: includes/class-ops-log.php:88 includes/class-privacy.php:603
 #: includes/class-privacy.php:625 includes/class-privacy.php:650
-#: includes/class-privacy.php:857 includes/class-privacy.php:913
+#: includes/class-privacy.php:867 includes/class-privacy.php:923
 #: includes/class-referral-reports.php:187
 msgid "Fecha"
 msgstr "Date"
@@ -2456,7 +2458,7 @@ msgstr "Not authenticated."
 #: includes/class-ajax.php:261 includes/class-ajax.php:524
 #: includes/class-booking.php:718 includes/class-booking.php:732
 #: includes/class-booking.php:738 includes/class-booking.php:885
-#: includes/class-booking.php:1346 includes/class-booking.php:1377
+#: includes/class-booking.php:1372 includes/class-booking.php:1403
 #: includes/class-dashboard-bookings.php:226 includes/class-invoices.php:41
 #: includes/class-money-state.php:41 includes/class-money-state.php:72
 #: includes/class-refunds.php:40 includes/class-travel-insurance.php:37
@@ -3212,7 +3214,8 @@ msgstr "The check-out date must be after the check-in date."
 msgid "Debes indicar un correo electrónico válido para completar la reserva."
 msgstr "You must provide a valid email to complete the booking."
 
-#: includes/class-booking.php:342 includes/class-booking.php:1127
+#: includes/class-booking.php:342 includes/class-booking.php:1129
+#: includes/class-booking.php:1153
 msgid ""
 "No pudimos procesar la reserva en este momento. Intenta nuevamente en unos "
 "segundos."
@@ -3220,7 +3223,7 @@ msgstr ""
 "selectedWe could not process the booking right now. Please try again in a "
 "few seconds."
 
-#: includes/class-booking.php:365
+#: includes/class-booking.php:365 includes/class-booking.php:1145
 msgid "The room is not available for the selected dates."
 msgstr "The room is not available for the selected dates."
 
@@ -3342,7 +3345,7 @@ msgstr "Invalid status"
 
 #: includes/class-booking.php:921 includes/class-booking.php:944
 #: includes/class-booking.php:962 includes/class-booking.php:979
-#: includes/class-booking.php:1340
+#: includes/class-booking.php:1366
 msgid "Invalid payment status"
 msgstr "Invalid payment status"
 
@@ -3397,7 +3400,7 @@ msgstr ""
 "(status \"refunded\")."
 
 #. translators: 1: cupos ocupados, 2: capacidad del tour
-#: includes/class-booking.php:1136
+#: includes/class-booking.php:1162
 #, php-format
 msgid ""
 "El tour ya no tiene cupos disponibles para la fecha seleccionada (%1$d de "
@@ -3406,15 +3409,15 @@ msgstr ""
 "The tour no longer has seats available for the selected date (%1$d of %2$d "
 "booked)."
 
-#: includes/class-booking.php:1157
+#: includes/class-booking.php:1183
 msgid "La reserva cambió en otra petición."
 msgstr "The booking changed in another request."
 
-#: includes/class-booking.php:1355
+#: includes/class-booking.php:1381
 msgid "No se pudo actualizar el estado del pago."
 msgstr "The payment status could not be updated."
 
-#: includes/class-booking.php:1388
+#: includes/class-booking.php:1414
 msgid ""
 "La reserva fue cancelada antes de procesar la captura; el pago fue "
 "reembolsado automáticamente."
@@ -3422,15 +3425,15 @@ msgstr ""
 "The booking was cancelled before processing the capture; the payment was "
 "refunded automatically."
 
-#: includes/class-booking.php:1391
+#: includes/class-booking.php:1417
 msgid "La reserva ya no existe: el pago fue reembolsado automáticamente."
 msgstr "The booking no longer exists: the payment was refunded automatically."
 
-#: includes/class-booking.php:1395
+#: includes/class-booking.php:1421
 msgid "Esta reserva ya tiene un pago registrado."
 msgstr "This booking already has a recorded payment."
 
-#: includes/class-booking.php:1416
+#: includes/class-booking.php:1442
 msgid ""
 "La moneda del pago capturado no coincide con la moneda configurada; el pago "
 "fue reembolsado automáticamente."
@@ -3438,17 +3441,17 @@ msgstr ""
 "The captured payment currency does not match the configured currency; the "
 "payment was refunded automatically."
 
-#: includes/class-booking.php:1420
+#: includes/class-booking.php:1446
 msgid ""
 "La moneda del pago no coincide; el pago fue reembolsado automáticamente."
 msgstr ""
 "The payment currency does not match; the payment was refunded automatically."
 
-#: includes/class-booking.php:1435 includes/class-booking.php:1492
+#: includes/class-booking.php:1461 includes/class-booking.php:1518
 msgid "El pago se registró en otra petición."
 msgstr "The payment was recorded in another request."
 
-#: includes/class-booking.php:1466
+#: includes/class-booking.php:1492
 msgid "Pago parcial recibido; la reserva aún no está pagada por completo."
 msgstr "Partial payment received; the booking is not fully paid yet."
 
@@ -4042,15 +4045,15 @@ msgstr "Activity log"
 #: includes/class-dashboard-content.php:653
 #: includes/class-dashboard-content.php:693 includes/class-front-dash.php:1388
 #: includes/class-metaboxes.php:244 includes/class-ops-log.php:88
-#: includes/class-privacy.php:863
+#: includes/class-privacy.php:873
 msgid "Acción"
 msgstr "Action"
 
 #: includes/class-dashboard-bookings.php:304
 #: includes/class-dashboard-content.php:693
 #: includes/class-finance-exceptions.php:130
-#: includes/class-launch-check.php:143 includes/class-ops-log.php:88
-#: includes/class-privacy.php:883
+#: includes/class-launch-check.php:162 includes/class-ops-log.php:88
+#: includes/class-privacy.php:893
 msgid "Detalle"
 msgstr "Detail"
 
@@ -4092,7 +4095,7 @@ msgstr "All agencies"
 #: includes/class-dashboard-content.php:339
 #: includes/class-dashboard-insights.php:299
 #: includes/class-dashboard-money.php:719 includes/class-ops-log.php:75
-#: includes/class-privacy.php:907 includes/class-referral-reports.php:137
+#: includes/class-privacy.php:917 includes/class-referral-reports.php:137
 #: includes/class-shortcode-search.php:855 includes/class-user-admin.php:113
 msgid "Filtrar"
 msgstr "Filter"
@@ -4233,7 +4236,7 @@ msgstr "All"
 
 #: includes/class-dashboard-content.php:83
 #: includes/class-dashboard-content.php:325
-#: includes/class-dashboard-money.php:400 includes/class-privacy.php:847
+#: includes/class-dashboard-money.php:400 includes/class-privacy.php:857
 #: includes/class-shortcode-booking.php:283
 msgid "Pendientes"
 msgstr "Pending"
@@ -4623,7 +4626,7 @@ msgstr "Document"
 msgid "Archivo"
 msgstr "File"
 
-#: includes/class-dashboard-content.php:610 includes/class-launch-check.php:143
+#: includes/class-dashboard-content.php:610 includes/class-launch-check.php:162
 msgid "Revisión"
 msgstr "Check"
 
@@ -4783,8 +4786,8 @@ msgid "No tienes permiso para agregar destinos."
 msgstr "You do not have permission to add destinations."
 
 #: includes/class-dashboard-insights.php:13
-#: includes/class-dashboard-insights.php:189 includes/class-privacy.php:772
-#: includes/class-privacy.php:819
+#: includes/class-dashboard-insights.php:189 includes/class-privacy.php:782
+#: includes/class-privacy.php:829
 msgid "No tienes permisos para acceder."
 msgstr "You do not have permission to access this page."
 
@@ -4840,8 +4843,8 @@ msgstr "Conversion rate"
 #: includes/class-dashboard-insights.php:105
 #: includes/class-dashboard-money.php:597 includes/class-invoices.php:123
 #: includes/class-invoices.php:422 includes/class-leads.php:275
-#: includes/class-privacy.php:600 includes/class-privacy.php:786
-#: includes/class-privacy.php:858 includes/class-privacy.php:914
+#: includes/class-privacy.php:600 includes/class-privacy.php:796
+#: includes/class-privacy.php:868 includes/class-privacy.php:924
 msgid "Correo"
 msgstr "Email"
 
@@ -5266,8 +5269,8 @@ msgstr ""
 "%d settlement(s) marked as failed: the payment did not complete. Review and "
 "process them again."
 
-#: includes/class-dashboard-money.php:421 includes/class-privacy.php:856
-#: includes/class-privacy.php:912 includes/class-transport-admin.php:167
+#: includes/class-dashboard-money.php:421 includes/class-privacy.php:866
+#: includes/class-privacy.php:922 includes/class-transport-admin.php:167
 #: includes/class-transport-admin.php:255
 #: includes/class-transport-admin.php:326
 #: includes/class-transport-admin.php:385
@@ -5353,7 +5356,7 @@ msgstr "Dispute #%d — %s"
 
 #: includes/class-dashboard-money.php:599 includes/class-front-dash.php:1390
 #: includes/class-listing-editor.php:325 includes/class-listing-editor.php:371
-#: includes/class-privacy.php:789 includes/class-privacy.php:861
+#: includes/class-privacy.php:799 includes/class-privacy.php:871
 #: includes/class-shortcode-booking.php:1293
 msgid "Detalles"
 msgstr "Details"
@@ -5445,8 +5448,8 @@ msgstr "Against the agency (commission not paid)"
 msgid "Retirar disputa"
 msgstr "Withdraw dispute"
 
-#: includes/class-dashboard-money.php:766 includes/class-privacy.php:795
-#: includes/class-privacy.php:888
+#: includes/class-dashboard-money.php:766 includes/class-privacy.php:805
+#: includes/class-privacy.php:898
 msgid "Nota de resolución"
 msgstr "Resolution note"
 
@@ -11718,6 +11721,35 @@ msgstr ""
 "its payment in the <a href=\"%s\" style=\"color:#0d9488;\">promotions panel</"
 "a>."
 
+#: includes/class-endpoint-inventory.php:61
+msgid "El endpoint declarado no está registrado."
+msgstr "The declared endpoint is not registered."
+
+#: includes/class-endpoint-inventory.php:87
+msgid "Endpoint AJAX sin declarar en el inventario de seguridad."
+msgstr "AJAX endpoint not declared in the security inventory."
+
+#: includes/class-endpoint-inventory.php:98 includes/class-privacy.php:753
+#: includes/class-privacy.php:754
+msgid "Inventario de endpoints"
+msgstr "Endpoint inventory"
+
+#: includes/class-endpoint-inventory.php:100
+msgid "Revisa estos endpoints:"
+msgstr "Review these endpoints:"
+
+#: includes/class-endpoint-inventory.php:107
+msgid "Endpoint"
+msgstr "Endpoint"
+
+#: includes/class-endpoint-inventory.php:108
+msgid "Nonce / firma"
+msgstr "Nonce / signature"
+
+#: includes/class-endpoint-inventory.php:110
+msgid "Propiedad"
+msgstr "Ownership"
+
 #: includes/class-finance-exceptions.php:18
 #: includes/class-finance-exceptions.php:19
 #: includes/class-finance-exceptions.php:125
@@ -14031,17 +14063,27 @@ msgid ""
 msgstr ""
 "This field contains a URL instead of a secret key/ID. Fix it before launch."
 
-#: includes/class-launch-check.php:123 includes/class-launch-check.php:124
-#: includes/class-launch-check.php:134
+#: includes/class-launch-check.php:109
+msgid "Limpieza de huérfanos desactivada"
+msgstr "Orphan cleanup disabled"
+
+#. translators: %d: filas huérfanas
+#: includes/class-launch-check.php:110
+#, php-format
+msgid "Hay %d facturas huérfanas. La limpieza automática está desactivada; revísala antes de migrar."
+msgstr "There are %d orphan invoices. Automatic cleanup is disabled; review it before migrating."
+
+#: includes/class-launch-check.php:142 includes/class-launch-check.php:143
+#: includes/class-launch-check.php:153
 msgid "Launch Check"
 msgstr "Launch Check"
 
-#: includes/class-launch-check.php:136
+#: includes/class-launch-check.php:155
 msgid "Todo listo para producción."
 msgstr "Everything is ready for production."
 
 #. translators: %d: number of pending tasks
-#: includes/class-launch-check.php:140
+#: includes/class-launch-check.php:159
 #, php-format
 msgid "%d tarea pendiente antes del lanzamiento."
 msgid_plural "%d tareas pendientes antes del lanzamiento."
@@ -14219,7 +14261,7 @@ msgid "Aún no has firmado contratos."
 msgstr "You have not signed any contracts yet."
 
 #: includes/class-legal.php:387 includes/class-legal.php:464
-#: includes/class-privacy.php:916
+#: includes/class-privacy.php:926
 msgid "Versión"
 msgstr "Version"
 
@@ -15452,7 +15494,7 @@ msgstr "Template"
 msgid "Destinatario"
 msgstr "Recipient"
 
-#: includes/class-ops-log.php:88 includes/class-privacy.php:917
+#: includes/class-ops-log.php:88 includes/class-privacy.php:927
 msgid "IP"
 msgstr "IP"
 
@@ -16254,7 +16296,7 @@ msgstr "Briefly describe your request."
 msgid "No se pudo guardar la solicitud."
 msgstr "The request could not be saved."
 
-#: includes/class-privacy.php:394 includes/class-privacy.php:776
+#: includes/class-privacy.php:394 includes/class-privacy.php:786
 msgid "Solicitud no encontrada."
 msgstr "Request not found."
 
@@ -16312,110 +16354,110 @@ msgstr "Rating"
 msgid "Privacidad"
 msgstr "Privacy"
 
-#: includes/class-privacy.php:753 includes/class-privacy.php:754
+#: includes/class-privacy.php:763 includes/class-privacy.php:764
 msgid "Inventario de datos"
 msgstr "Data inventory"
 
-#: includes/class-privacy.php:782
+#: includes/class-privacy.php:792
 msgid "Volver a solicitudes"
 msgstr "Back to requests"
 
-#: includes/class-privacy.php:783
+#: includes/class-privacy.php:793
 #, php-format
 msgid "Solicitud de datos #%d"
 msgstr "Data request #%d"
 
-#: includes/class-privacy.php:788
+#: includes/class-privacy.php:798
 msgid "Derechos solicitados"
 msgstr "Rights requested"
 
-#: includes/class-privacy.php:790
+#: includes/class-privacy.php:800
 msgid "Recibida"
 msgstr "Received"
 
-#: includes/class-privacy.php:791
+#: includes/class-privacy.php:801
 msgid "Dirección IP"
 msgstr "IP address"
 
-#: includes/class-privacy.php:792 includes/class-privacy.php:881
+#: includes/class-privacy.php:802 includes/class-privacy.php:891
 msgid "Atendida"
 msgstr "Handled"
 
-#: includes/class-privacy.php:793
+#: includes/class-privacy.php:803
 msgid "Atendida por"
 msgstr "Handled by"
 
-#: includes/class-privacy.php:794
+#: includes/class-privacy.php:804
 msgid "Fecha de resolución"
 msgstr "Resolution date"
 
-#: includes/class-privacy.php:796
+#: includes/class-privacy.php:806
 msgid "Datos exportados"
 msgstr "Data exported"
 
-#: includes/class-privacy.php:802
+#: includes/class-privacy.php:812
 msgid "Exportar datos personales (JSON)"
 msgstr "Export personal data (JSON)"
 
-#: includes/class-privacy.php:803
+#: includes/class-privacy.php:813
 msgid ""
 "La exportación queda registrada en la auditoría y en la fecha de esta "
 "solicitud."
 msgstr "The export is recorded in the audit log and in this request."
 
-#: includes/class-privacy.php:809
+#: includes/class-privacy.php:819
 msgid "Describe cómo se resolvió la solicitud"
 msgstr "Describe how the request was resolved"
 
-#: includes/class-privacy.php:810 includes/class-privacy.php:889
+#: includes/class-privacy.php:820 includes/class-privacy.php:899
 msgid "Marcar atendida"
 msgstr "Mark handled"
 
-#: includes/class-privacy.php:844
+#: includes/class-privacy.php:854
 msgid "Privacidad y Datos Personales (Ley 8968)"
 msgstr "Privacy and Personal Data (Law 8968)"
 
-#: includes/class-privacy.php:847
+#: includes/class-privacy.php:857
 msgid "Atendidas"
 msgstr "Handled"
 
-#: includes/class-privacy.php:852
+#: includes/class-privacy.php:862
 msgid "Solicitudes de derechos de datos"
 msgstr "Data rights requests"
 
-#: includes/class-privacy.php:860
+#: includes/class-privacy.php:870
 msgid "Derechos"
 msgstr "Rights"
 
-#: includes/class-privacy.php:868
+#: includes/class-privacy.php:878
 msgid "No hay solicitudes."
 msgstr "There are no requests."
 
-#: includes/class-privacy.php:902
+#: includes/class-privacy.php:912
 msgid "Registro de consentimientos"
 msgstr "Consents log"
 
-#: includes/class-privacy.php:906
+#: includes/class-privacy.php:916
 msgid "Correo o ámbito"
 msgstr "Email or scope"
 
-#: includes/class-privacy.php:915
+#: includes/class-privacy.php:925
 msgid "Ámbito"
 msgstr "Scope"
 
-#: includes/class-privacy.php:923
+#: includes/class-privacy.php:933
 msgid "No hay consentimientos registrados."
 msgstr "There are no recorded consents."
 
-#: includes/class-privacy.php:941
+#: includes/class-privacy.php:951
 msgid "Configuración de contacto"
 msgstr "Contact settings"
 
-#: includes/class-privacy.php:946
+#: includes/class-privacy.php:956
 msgid "Correo de contacto para datos personales"
 msgstr "Contact email for personal data"
 
-#: includes/class-privacy.php:949
+#: includes/class-privacy.php:959
 msgid "Si se deja vacío se usa el correo del administrador del sitio."
 msgstr "If left empty, the site administrator's email is used."
 

@@ -97,6 +97,25 @@ class TAP_Launch_Check {
             }
         }
 
+        // Orphan reconciliation is opt-in by design. Show its state without
+        // changing it so an operator knows whether cleanup is enabled.
+        if (get_option('tap_orphan_pruning', '0') !== '1') {
+            global $wpdb;
+            $orphans = (int) $wpdb->get_var(
+                "SELECT COUNT(*) FROM {$wpdb->prefix}tap_invoices
+                  WHERE booking_id NOT IN (SELECT id FROM {$wpdb->prefix}tap_bookings)"
+            );
+            $issues[] = [
+                'label'  => __('Limpieza de huérfanos desactivada', 'travel-agency-platform'),
+                'detail' => sprintf(/* translators: %d: filas huérfanas */ __('Hay %d facturas huérfanas. La limpieza automática está desactivada; revísala antes de migrar.', 'travel-agency-platform'), $orphans),
+            ];
+        }
+
+        if (class_exists('TAP_Endpoint_Inventory')) {
+            foreach (TAP_Endpoint_Inventory::issues() as $issue) {
+                $issues[] = $issue;
+            }
+        }
         if (class_exists('TAP_Perf_Budget')) {
             foreach (TAP_Perf_Budget::issues() as $issue) {
                 $issues[] = $issue;

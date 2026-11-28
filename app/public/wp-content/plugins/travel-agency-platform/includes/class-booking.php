@@ -353,7 +353,7 @@ class TAP_Booking {
                 $overlap = $wpdb->get_var($wpdb->prepare(
                     "SELECT COUNT(*) FROM $table
                      WHERE room_id = %d
-                       AND status NOT IN ('cancelled', 'refunded')
+                       AND status NOT IN ('cancelled', 'refunded', 'request')
                        AND check_in < %s AND check_out > %s",
                     intval($data['room_id']),
                     $room_check_out,
@@ -1119,6 +1119,32 @@ class TAP_Booking {
         // three accepted requests oversell a four-seat tour. The same
         // per-tour lock as create() serialises concurrent accepts.
         $tour_lock = null;
+        if ('request' === $prev && in_array($status, ['pending', 'confirmed'], true)
+            && 'tap_accommodation' === $booking->service_type && (int) ($booking->room_id ?? 0)
+            && $booking->check_in && $booking->check_out) {
+            // Requests do not hold rooms either. Recount under the same room
+            // lock used at creation before this request becomes a real booking.
+            $lock = 'tap_room_' . (int) $booking->room_id;
+            if (1 !== (int) $wpdb->get_var($wpdb->prepare('SELECT GET_LOCK(%s, 5)', $lock))) {
+                return new WP_Error('booking_busy', __('No pudimos procesar la reserva en este momento. Intenta nuevamente en unos segundos.', 'travel-agency-platform'));
+            }
+            $tour_lock = $lock;
+            $overlap = (int) $wpdb->get_var($wpdb->prepare(
+                "SELECT COUNT(*) FROM {$wpdb->prefix}tap_bookings
+                  WHERE room_id = %d
+                    AND status NOT IN ('cancelled', 'refunded', 'request')
+                    AND check_in < %s AND check_out > %s",
+                (int) $booking->room_id,
+                (string) $booking->check_out,
+                (string) $booking->check_in
+            ));
+            $inventory = intval(get_post_meta((int) $booking->room_id, '_tap_room_inventory', true)) ?: 1;
+            if ($overlap >= $inventory) {
+                $wpdb->get_var($wpdb->prepare('SELECT RELEASE_LOCK(%s)', $tour_lock));
+                $tour_lock = null;
+                return new WP_Error('room_unavailable', __('The room is not available for the selected dates.', 'travel-agency-platform'));
+            }
+        }
         if ('request' === $prev && in_array($status, ['pending', 'confirmed'], true)
             && 'tap_tour' === $booking->service_type && $booking->check_in) {
             $guests  = (int) $booking->adults + (int) $booking->children;

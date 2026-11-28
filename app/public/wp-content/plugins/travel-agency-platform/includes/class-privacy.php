@@ -747,6 +747,16 @@ class TAP_Privacy {
             'tap-privacy',
             [__CLASS__, 'privacy_page']
         );
+        if (class_exists('TAP_Endpoint_Inventory')) {
+            add_submenu_page(
+                'travel-platform',
+                __('Inventario de endpoints', 'travel-agency-platform'),
+                __('Inventario de endpoints', 'travel-agency-platform'),
+                'manage_options',
+                'tap-endpoint-inventory',
+                ['TAP_Endpoint_Inventory', 'render']
+            );
+        }
         if (class_exists('TAP_PII_Inventory')) {
             add_submenu_page(
                 'travel-platform',

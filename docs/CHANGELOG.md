@@ -6,6 +6,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/) and the proje
 
 ---
 
+## [1.37.0] — 2026-11-28
+
+### Changed (request policy)
+- Pending `request` bookings no longer hold room inventory, matching the
+  existing tour behaviour. Accepting a request re-counts room availability
+  under the same per-room lock used at creation, so two simultaneous accepts
+  cannot oversell.
+
+### Added
+- Read-only endpoint inventory: declares nonce/capability/ownership for every
+  sensitive AJAX endpoint, flags undeclared handlers and is wired to the Launch Check.
+- Launch Check now surfaces whether orphan cleanup is enabled and how many
+  orphan invoices exist, without changing any data.
+- FUNCTIONAL `suite_request_policy.php`; 94/94 suites green.
+
 ## [1.36.0] — 2026-11-28
 
 ### Fixed (algorithm audit)
