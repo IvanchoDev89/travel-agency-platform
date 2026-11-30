@@ -6,6 +6,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/) and the proje
 
 ---
 
+## [1.38.2] — 2026-11-30
+
+### Added
+- FUNCTIONAL `suite_booking_browser.php`: reproduces exactly the POST a browser
+  sends from `[tap_booking_form]` (quote via AJAX, then booking with
+  form.serialize() fields: tour_date, tour_slot, slot_id, hidden dates, nonce
+  and consent). Verifies total matches the quote and guest data is stored.
+- No functional errors found in the browser-style booking path.
+
+### Note
+- During this review the local MySQL service was found stopped and was
+  restarted; the site and all suites then responded normally.
+
 ## [1.38.1] — 2026-11-28
 
 ### Added
