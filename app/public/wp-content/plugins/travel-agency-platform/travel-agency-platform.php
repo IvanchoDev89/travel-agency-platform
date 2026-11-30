@@ -7,7 +7,7 @@
  * Plugin Name: Travel Agency Platform
  * Plugin URI: https://ivanchodev.com
  * Description: Multi-agency travel platform B2B & B2C. Manage accommodations, tours, transports, car rentals, boats and packages.
- * Version:           1.38.2
+ * Version:           1.39.0
  * Requires at least: 6.4
  * Requires PHP:      8.2.35
  * Author: IvanchoDev
@@ -23,7 +23,7 @@ require_once __DIR__ . '/includes/support-email.php';
 require_once __DIR__ . '/includes/class-llms.php';
 require_once __DIR__ . '/includes/class-simple-pdf.php';
 
-define('TAP_VERSION', '1.38.2');
+define('TAP_VERSION', '1.39.0');
 define('TAP_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('TAP_PLUGIN_URL', plugin_dir_url(__FILE__));
 
@@ -114,18 +114,14 @@ final class TravelAgencyPlatform {
         add_action('init', ['TAP_Post_Types', 'register'], 5);
         add_action('init', ['TAP_Destination_Spots', 'register'], 5);
         add_action('init', ['TAP_Taxonomies', 'register'], 6);
-        add_action('init', ['TAP_Taxonomies', 'seed'], 7);
-        add_action('init', ['TAP_Destination_Spots', 'seed_types'], 7);
-        add_action('init', ['TAP_Destination_Spots', 'seed'], 8);
-        add_action('init', ['TAP_Destination_Spots', 'sync_extra_spots'], 9);
-        add_action('init', ['TAP_Destination_Spots', 'enrich_existing'], 10);
-        add_action('init', ['TAP_Destination_Spots', 'apply_content_corrections'], 11);
-        add_action('init', ['TAP_Destination_Spots', 'link_locations'], 12);
+        // Seed/migration one-shots run once per version via a single guard,
+        // instead of checking six options on every front-end request.
+        add_action('init', [$this, 'run_one_time_seeds'], 7);
         add_action('init', ['TAP_Destination_Spots', 'ensure_page'], 30);
         add_action('template_redirect', ['TAP_Destination_Spots', 'redirect_linked_terms']);
         add_action('wp', [$this, 'enqueue_wizard_assets']);
         add_action('init', ['TAP_Destinations', 'init'], 7);
-        add_action('init', ['TAP_Taxonomies', 'migrate_tour_difficulty'], 8);
+
         add_action('init', ['TAP_Roles', 'setup'], 9);
         add_action('init', ['TAP_Shortcodes', 'init'], 8);
         add_action('init', ['TAP_Shortcode_Support', 'init'], 8);
@@ -146,7 +142,7 @@ final class TravelAgencyPlatform {
         add_action('admin_post_tap_sign_waiver', ['TAP_Waiver', 'handle_sign']);
         add_action('admin_post_nopriv_tap_sign_waiver', ['TAP_Waiver', 'handle_sign']);
         add_action('init', ['TAP_Email_Campaigns', 'init'], 14);
-        add_action('init', ['TAP_Installer', 'migrate_experiences_to_tours'], 25);
+
         // One-time backfill of service index (after post types are registered).
         add_action('init', function () {
             if (get_option('tap_service_index_backfilled') === '1') return;
@@ -337,6 +333,31 @@ final class TravelAgencyPlatform {
     }
 
     /**
+     * Run seed/migration one-shots once per plugin version.
+     *
+     * Each underlying method is idempotent and guarded by its own option, but
+     * calling six of them on every init meant six option reads (and several
+     * `post_type_exists()`/taxonomy checks) on every public request. One
+     * versioned flag collapses that to a single check once the work is done.
+     */
+    public function run_one_time_seeds() {
+        $done = (string) get_option('tap_seeds_version', '');
+        if ($done === TAP_VERSION) {
+            return;
+        }
+        TAP_Taxonomies::seed();
+        TAP_Taxonomies::migrate_tour_difficulty();
+        TAP_Destination_Spots::seed_types();
+        TAP_Destination_Spots::seed();
+        TAP_Destination_Spots::sync_extra_spots();
+        TAP_Destination_Spots::enrich_existing();
+        TAP_Destination_Spots::apply_content_corrections();
+        TAP_Destination_Spots::link_locations();
+        TAP_Installer::migrate_experiences_to_tours();
+        update_option('tap_seeds_version', TAP_VERSION, false);
+    }
+
+    /**
      * Enqueue wizard CSS in the head (not during shortcode rendering).
      */
     public function enqueue_wizard_assets() {
@@ -401,15 +422,27 @@ final class TravelAgencyPlatform {
         wp_register_script('tap-chart', TAP_PLUGIN_URL . 'assets/js/chart.umd.min.js', [], '4.4.1', true);
         wp_enqueue_style('tap-tokens', TAP_PLUGIN_URL . 'assets/css/tokens.css', [], TAP_VERSION);
         wp_enqueue_style('tap-public', TAP_PLUGIN_URL . 'assets/css/public.css', ['tap-tokens'], TAP_VERSION);
-        wp_enqueue_style('tap-legal', TAP_PLUGIN_URL . 'assets/css/legal.css', ['tap-tokens'], TAP_VERSION);
-        wp_enqueue_style('tap-affiliate', TAP_PLUGIN_URL . 'assets/css/affiliate.css', ['tap-tokens'], TAP_VERSION);
+        // Contextual stylesheets: only pages that actually render these
+        // components download them (was: 3 CSS files on every public page).
+        global $post;
+        $page_content = ($post && is_singular()) ? (string) $post->post_content : '';
+        $needs_legal = false !== strpos($page_content, 'tap_privacy')
+            || false !== strpos($page_content, 'tap_legal_doc')
+            || false !== strpos($page_content, 'tap_waiver');
+        if ($needs_legal) {
+            wp_enqueue_style('tap-legal', TAP_PLUGIN_URL . 'assets/css/legal.css', ['tap-tokens'], TAP_VERSION);
+        }
+        $needs_affiliate = false !== strpos($page_content, 'tap_affiliate_portal')
+            || false !== strpos($page_content, 'tap_referral_dashboard');
+        if ($needs_affiliate) {
+            wp_enqueue_style('tap-affiliate', TAP_PLUGIN_URL . 'assets/css/affiliate.css', ['tap-tokens'], TAP_VERSION);
+        }
         wp_enqueue_script('tap-public', TAP_PLUGIN_URL . 'assets/js/public.js', ['jquery'], TAP_VERSION, true);
         if (is_singular('tap_accommodation')) {
             wp_enqueue_script('tap-calendar', TAP_PLUGIN_URL . 'assets/js/public-calendar.js', ['jquery'], TAP_VERSION, true);
         }
         // The destinations map used to enqueue its CSS inside the shortcode,
         // i.e. after wp_head() had already printed: register it early instead.
-        global $post;
         if (is_singular() && $post && false !== strpos((string) $post->post_content, 'tap_destinations_map')) {
             wp_enqueue_style('tap-leaflet', TAP_PLUGIN_URL . 'assets/leaflet/leaflet.css', [], '1.9.4');
             wp_enqueue_style('tap-leaflet-cluster', TAP_PLUGIN_URL . 'assets/leaflet/leaflet.markercluster.css', [], '1.5.3');

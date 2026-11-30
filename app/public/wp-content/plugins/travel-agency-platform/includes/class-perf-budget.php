@@ -27,15 +27,37 @@ class TAP_Perf_Budget {
         return is_page('mi-cuenta') || is_page('dashboard');
     }
 
+    /** Stable label for the current public/dashboard context. */
+    public static function context() {
+        if (self::is_dashboard_request()) {
+            return 'dash:' . sanitize_key(isset($_GET['seccion']) ? wp_unslash($_GET['seccion']) : 'overview'); // phpcs:ignore WordPress.Security.NonceVerification
+        }
+        if (is_admin() || wp_doing_ajax() || wp_doing_cron()) { return ''; }
+        if (is_page()) {
+            $page = get_queried_object();
+            return 'page:' . ($page && isset($page->post_name) ? sanitize_key($page->post_name) : 'unknown');
+        }
+        if (is_singular()) {
+            return 'single:' . get_post_type();
+        }
+        if (is_post_type_archive() || is_tax() || is_category() || is_home()) {
+            return 'archive:' . (get_post_type() ?: 'posts');
+        }
+        if (is_search()) { return 'search'; }
+        return '';
+    }
+
     public static function start() {
-        if (!self::is_dashboard_request()) { return; }
+        if ('' === self::context()) { return; }
         global $wpdb;
         self::$start = microtime(true);
         self::$queries = (int) $wpdb->num_queries;
     }
 
     public static function finish() {
-        if (0 === self::$start || !self::is_dashboard_request()) { return; }
+        if (0 === self::$start) { return; }
+        $context = self::context();
+        if ('' === $context) { return; }
         global $wpdb;
         $elapsed = microtime(true) - self::$start;
         $queries = (int) $wpdb->num_queries - self::$queries;
@@ -43,10 +65,26 @@ class TAP_Perf_Budget {
             'queries'  => $queries,
             'seconds'  => round($elapsed, 3),
             'peak_mb'  => round(memory_get_peak_usage(true) / 1048576, 1),
-            'section'  => sanitize_key(isset($_GET['seccion']) ? wp_unslash($_GET['seccion']) : 'overview'), // phpcs:ignore WordPress.Security.NonceVerification
+            'section'  => $context,
             'recorded_at' => current_time('mysql'),
         ];
-        set_transient('tap_dash_perf', $snapshot, DAY_IN_SECONDS);
+        if (self::is_dashboard_request()) {
+            set_transient('tap_dash_perf', $snapshot, DAY_IN_SECONDS);
+            return;
+        }
+        // Keep a small ring of public snapshots (bounded, on one option).
+        $ring = get_option('tap_public_perf', []);
+        if (!is_array($ring)) { $ring = []; }
+        $ring[$context] = $snapshot;
+        if (count($ring) > 12) {
+            array_shift($ring);
+        }
+        update_option('tap_public_perf', $ring, false);
+    }
+
+    public static function public_snapshots() {
+        $value = get_option('tap_public_perf', []);
+        return is_array($value) ? $value : [];
     }
 
     public static function snapshot() {

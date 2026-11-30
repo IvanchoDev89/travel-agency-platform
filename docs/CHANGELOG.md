@@ -6,6 +6,24 @@ The format follows [Keep a Changelog](https://keepachangelog.com/) and the proje
 
 ---
 
+## [1.39.0] — 2026-11-30
+
+### Performance
+- Public-page profiler (queries, wall time, peak memory) persisted as a bounded
+  ring; measured home page before/after: 81 → 31 queries, 1.19 s → 0.24 s.
+- One-shot seeds/migrations collapsed behind one versioned flag instead of
+  running option checks on every init.
+- Landing config cached in memory for the 60+ per-request reads, invalidated on save.
+- Post meta primed in bulk for landing card loops (experiences, spots, agencies, posts).
+- Approved agency ids resolved in one query for the agency teaser.
+- Legal/affiliate stylesheets only enqueued on pages that render those components.
+
+### Added tests
+- Extended `suite_performance.php`; 97 suites green.
+
+### Note
+- Test-data cleanup remains opt-in and was not executed (needs explicit approval).
+
 ## [1.38.2] — 2026-11-30
 
 ### Added

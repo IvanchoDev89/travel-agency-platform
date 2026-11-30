@@ -190,6 +190,21 @@ class TAP_Approval {
         return $aid === null ? true : self::is_approved($aid);
     }
 
+    /** All approved agency ids in one query (cached per request). */
+    public static function approved_ids() {
+        static $tap_approved_ids = null;
+        if (null !== $tap_approved_ids) { return $tap_approved_ids; }
+        global $wpdb;
+        $ids = $wpdb->get_col($wpdb->prepare(
+            "SELECT p.ID FROM {$wpdb->posts} p
+             INNER JOIN {$wpdb->postmeta} s ON s.post_id = p.ID AND s.meta_key = %s AND s.meta_value = %s
+             WHERE p.post_type = %s AND p.post_status = %s",
+            self::STATUS_META, self::APPROVED, 'tap_agency', 'publish'
+        ));
+        $tap_approved_ids = array_map('intval', (array) $ids);
+        return $tap_approved_ids;
+    }
+
     /**
      * Listing post ids owned by agencies that are NOT approved. Cached per
      * request since it is used from multiple listing queries.

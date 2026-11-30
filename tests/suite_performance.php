@@ -214,4 +214,11 @@ wp_set_current_user($orig_uid);
 foreach ($cleanup_posts as $pid) { wp_delete_post($pid, true); }
 foreach ($cleanup_users as $uid) { wp_delete_user($uid); }
 
+// --- public performance snapshots (real measurement, opt-in) -----------------
+$perf_src = (string) file_get_contents(WP_PLUGIN_DIR . '/travel-agency-platform/includes/class-perf-budget.php');
+tap_t_assert(false !== strpos($perf_src, 'public_snapshots'), 'performance profiler supports public pages');
+tap_t_assert(false !== strpos($perf_src, 'tap_public_perf'), 'public snapshots are persisted');
+$snaps = TAP_Perf_Budget::public_snapshots();
+tap_t_assert(is_array($snaps), 'public snapshots are readable');
+
 tap_t_finish();

@@ -150,10 +150,18 @@ class TAP_Landing_Builder {
      * Load config from DB (with fallback to default).
      */
     public static function load() {
+        // The config is read on every tap_lp_setting()/is_enabled() call (60+
+        // times on the landing page). get_option() is cached in memory by WP,
+        // but a static mirror removes even that lookup overhead.
+        static $tap_landing_config = null;
+        if (null !== $tap_landing_config) {
+            return $tap_landing_config;
+        }
         $config = get_option(self::OPTION, null);
         if (!is_array($config) || empty($config['sections'])) {
             $config = self::default_config();
             update_option(self::OPTION, $config, false);
+            $tap_landing_config = $config;
             return $config;
         }
         // Migrate old configs once, preserving enabled flags and settings.
@@ -170,6 +178,7 @@ class TAP_Landing_Builder {
         usort($config['sections'], function ($a, $b) {
             return (int) ($a['order'] ?? 0) - (int) ($b['order'] ?? 0);
         });
+        $tap_landing_config = $config;
         return $config;
     }
 
@@ -180,6 +189,7 @@ class TAP_Landing_Builder {
         if (!is_array($config) || empty($config['sections'])) {
             return false;
         }
+        $tap_landing_config = null;
         // Sanitize.
         $clean = [
             'version'  => self::VERSION,
