@@ -401,7 +401,7 @@ class TAP_Destination_Spots {
         $query = [
             'post_type'      => $types,
             'post_status'    => 'publish',
-            'posts_per_page' => isset($args['limit']) ? (int) $args['limit'] : 300,
+            'posts_per_page' => isset($args['limit']) && (int) $args['limit'] > 0 ? (int) $args['limit'] : -1,
             'orderby'        => 'date',
             'order'          => 'DESC',
             'no_found_rows'  => true,
@@ -434,6 +434,16 @@ class TAP_Destination_Spots {
                 'centroid' => null,
             ];
         }
+
+        // Prefer candidates that can be positioned (own coords or have location terms).
+        usort($candidates, function ($a, $b) {
+            $a_ok = (null !== $a['lat'] && null !== $a['lng']) || !empty($a['terms']);
+            $b_ok = (null !== $b['lat'] && null !== $b['lng']) || !empty($b['terms']);
+            if ($a_ok === $b_ok) {
+                return 0;
+            }
+            return $a_ok ? -1 : 1;
+        });
 
         $centroids = self::computed_centroids($candidates);
 
@@ -2947,3 +2957,25 @@ class TAP_Destination_Spots {
         return count((array) $names) + max(0, $deleted);
     }
 }
+
+/**
+ * Bust destinations/services map cache when a service listing is saved or deleted.
+ */
+add_action('save_post', function ($post_id, $post) {
+    if (! ($post instanceof WP_Post)) {
+        $post = get_post($post_id);
+    }
+    if (! $post) {
+        return;
+    }
+    $types = ['tap_accommodation', 'tap_tour', 'tap_experience', 'tap_transport', 'tap_car_rental', 'tap_boat', 'tap_package'];
+    if (in_array($post->post_type, $types, true)) {
+        TAP_Destination_Spots::clear_map_cache();
+    }
+}, 20, 2);
+add_action('delete_post', function ($post_id) {
+    $post = get_post($post_id);
+    if ($post && in_array($post->post_type, ['tap_accommodation', 'tap_tour', 'tap_experience', 'tap_transport', 'tap_car_rental', 'tap_boat', 'tap_package'], true)) {
+        TAP_Destination_Spots::clear_map_cache();
+    }
+});

@@ -13,6 +13,8 @@ jQuery(function($) {
     map: null,
     cluster: null,
     markers: [],
+    lastBounds: [],
+    previousView: 'grid',
 
     init: function() {
       var self = this;
@@ -23,23 +25,39 @@ jQuery(function($) {
         self.setView('map');
       });
 
-      // Also allow clicking from grid/list
-      $('#tap-map').on('click', '.tap-map-close', function() {
-        self.setView($('input[name="view"]').val() === 'list' ? 'list' : 'grid');
+      // Also allow closing from the panel header, not only from inside the map.
+      $('#tap-map-wrap').on('click', '.tap-map-close', function() {
+        self.setView(self.previousView === 'list' ? 'list' : 'grid');
       });
     },
 
     setView: function(view) {
       if (view === 'map') {
-        $('.tap-view-btn').removeClass('active');
+        var self = this;
+        // Remember whether the visitor was on grid or list, so closing the
+        // map restores the same layout instead of always going back to grid.
+        if (!$('#tap-map-wrap').is(':visible')) {
+          this.previousView = $('input[name="view"]').val() === 'list' ? 'list' : 'grid';
+        }
+        $('.tap-view-btn').removeClass('active').attr('aria-pressed', 'false');
+        $('.tap-view-btn[data-view="map"]').addClass('active').attr('aria-pressed', 'true');
         $('#tap-map-wrap').show();
         $('.tap-acc-archive-grid').hide();
         this.render();
+        // The map container was hidden when Leaflet initialized, so tell it
+        // to recalculate its size once it is visible.
+        window.setTimeout(function() {
+          if (!self.map) return;
+          self.map.invalidateSize();
+          if (self.lastBounds && self.lastBounds.length) {
+            self.map.fitBounds(self.lastBounds, { padding: [30, 30], maxZoom: 14 });
+          }
+        }, 80);
         // Map is a transient view; don't persist it to the filter form
         $('input[name="view"]').val('grid');
       } else {
-        $('.tap-view-btn').removeClass('active');
-        $('.tap-view-btn[data-view="' + view + '"]').addClass('active');
+        $('.tap-view-btn').removeClass('active').attr('aria-pressed', 'false');
+        $('.tap-view-btn[data-view="' + view + '"]').addClass('active').attr('aria-pressed', 'true');
         $('input[name="view"]').val(view);
         $('.tap-acc-archive-grid').toggleClass('tap-archive-list', view === 'list');
         $('#tap-map-wrap').hide();
@@ -57,10 +75,11 @@ jQuery(function($) {
       var self = this;
       var items = this.getData();
       var hasCoords = items.some(function(i) { return i.lat && i.lng; });
-      var center = [ -16.5, -68.15 ];
+      // Costa Rica fallback; archives are country-scoped.
+      var center = [9.7489, -83.7534];
 
       if (!this.map) {
-        this.map = L.map('tap-map').setView(center, hasCoords ? 13 : 6);
+        this.map = L.map('tap-map').setView(center, hasCoords ? 7 : 6);
         L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
           attribution: '&copy; OpenStreetMap contributors'
         }).addTo(this.map);
@@ -72,11 +91,14 @@ jQuery(function($) {
         });
         this.map.addLayer(this.cluster);
 
-        // Ensure markers referenced by default icon images resolve
+        // Leaflet prepends its detected imagePath to these file names. Keep
+        // them relative and point imagePath at our bundled assets, otherwise
+        // absolute URLs get prefixed twice and the pins fail to load.
+        L.Icon.Default.imagePath = tapMapData.pluginUrl + 'assets/leaflet/';
         L.Icon.Default.mergeOptions({
-          iconUrl: tapMapData.pluginUrl + 'assets/leaflet/marker-icon.png',
-          iconRetinaUrl: tapMapData.pluginUrl + 'assets/leaflet/marker-icon-2x.png',
-          shadowUrl: tapMapData.pluginUrl + 'assets/leaflet/marker-shadow.png'
+          iconUrl: 'marker-icon.png',
+          iconRetinaUrl: 'marker-icon-2x.png',
+          shadowUrl: 'marker-shadow.png'
         });
       } else {
         this.cluster.clearLayers();
@@ -93,13 +115,19 @@ jQuery(function($) {
         bounds.push([lat, lng]);
 
         var marker = L.marker([lat, lng]);
+        var placeholder = item.type === 'tap_tour' ? '🗺️' : (item.type === 'tap_accommodation' ? '🏨' : '📍');
+        var priceHtml = '';
+        if (item.price) {
+          priceHtml = '<span class="tap-map-popup-price">$' + tapMapEsc(item.price) +
+            ' <small>' + tapMapEsc(item.price_suffix || '/ noche') + '</small></span>';
+        }
         var popup =
           '<div class="tap-map-popup">' +
-            (item.img ? '<img class="tap-map-popup-img" src="' + tapMapEsc(item.img) + '" alt="" loading="lazy" decoding="async">' : '<div class="tap-map-popup-img-placeholder">🏨</div>') +
+            (item.img ? '<img class="tap-map-popup-img" src="' + tapMapEsc(item.img) + '" alt="" loading="lazy" decoding="async">' : '<div class="tap-map-popup-img-placeholder">' + placeholder + '</div>') +
             '<div class="tap-map-popup-info">' +
               '<a class="tap-map-popup-title" href="' + tapMapEsc(item.url) + '">' + tapMapEsc(item.title) + '</a>' +
               (item.city ? '<span class="tap-map-popup-city">' + tapMapEsc(item.city) + '</span>' : '') +
-              '<span class="tap-map-popup-price">$' + tapMapEsc(item.price) + ' <small>/ noche</small></span>' +
+              priceHtml +
               '<a class="tap-map-popup-cta" href="' + tapMapEsc(item.url) + '">Ver</a>' +
             '</div>' +
           '</div>';
@@ -107,6 +135,7 @@ jQuery(function($) {
         self.cluster.addLayer(marker);
       });
 
+      this.lastBounds = bounds;
       if (hasAny && bounds.length) {
         this.map.fitBounds(bounds, { padding: [30, 30], maxZoom: 14 });
       } else {

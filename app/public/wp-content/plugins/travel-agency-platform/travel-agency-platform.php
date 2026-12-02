@@ -183,6 +183,7 @@ final class TravelAgencyPlatform {
         add_action('pre_get_posts', ['TAP_Archive_Query', 'filter_archive_query'], 10);
         add_filter('posts_clauses', ['TAP_Archive_Query', 'rating_sort_clauses'], 10, 2);
         add_filter('posts_clauses', ['TAP_Archive_Query', 'featured_sort_clauses'], 11, 2);
+        add_filter('posts_where', ['TAP_Archive_Query', 'exclude_test_listings_where'], 10, 2);
         add_filter('cron_schedules', ['TAP_Automations', 'add_intervals']);
         add_action('init', function () {
             if (!wp_next_scheduled('tap_maintenance_hook')) {
@@ -448,13 +449,14 @@ final class TravelAgencyPlatform {
             wp_enqueue_style('tap-leaflet-cluster', TAP_PLUGIN_URL . 'assets/leaflet/leaflet.markercluster.css', [], '1.5.3');
             wp_enqueue_style('tap-leaflet-cluster-default', TAP_PLUGIN_URL . 'assets/leaflet/leaflet.markercluster.default.css', [], '1.5.3');
         }
-        if (is_post_type_archive('tap_accommodation') || is_tax(['tap_property_type', 'tap_amenity'])) {
+        if (is_post_type_archive('tap_accommodation') || is_post_type_archive('tap_tour') || is_page('tours') || is_tax(['tap_property_type', 'tap_amenity'])) {
             wp_enqueue_style('tap-leaflet', TAP_PLUGIN_URL . 'assets/leaflet/leaflet.css', [], '1.9.4');
             wp_enqueue_style('tap-leaflet-cluster', TAP_PLUGIN_URL . 'assets/leaflet/leaflet.markercluster.css', [], '1.5.3');
             wp_enqueue_style('tap-leaflet-cluster-default', TAP_PLUGIN_URL . 'assets/leaflet/leaflet.markercluster.default.css', [], '1.5.3');
             wp_enqueue_script('tap-leaflet', TAP_PLUGIN_URL . 'assets/leaflet/leaflet.js', [], '1.9.4', false);
             wp_enqueue_script('tap-leaflet-cluster', TAP_PLUGIN_URL . 'assets/leaflet/leaflet.markercluster.js', ['tap-leaflet'], '1.5.3', false);
-            wp_enqueue_script('tap-map', TAP_PLUGIN_URL . 'assets/js/public-map.js', ['jquery', 'tap-leaflet', 'tap-leaflet-cluster'], TAP_VERSION, true);
+            $map_asset_version = TAP_VERSION . '.' . (int) @filemtime(plugin_dir_path(__FILE__) . 'assets/js/public-map.js');
+            wp_enqueue_script('tap-map', TAP_PLUGIN_URL . 'assets/js/public-map.js', ['jquery', 'tap-leaflet', 'tap-leaflet-cluster'], $map_asset_version, true);
             wp_localize_script('tap-map', 'tapMapData', [
                 'pluginUrl' => TAP_PLUGIN_URL,
                 'nonce'     => wp_create_nonce('tap_nonce'),

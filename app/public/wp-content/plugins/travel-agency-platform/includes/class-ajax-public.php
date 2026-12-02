@@ -300,7 +300,7 @@ class TAP_Ajax_Public {
             }
             $min_stay = TAP_Pricing::get_max_min_stay_for_range($room_id, $check_in, $check_out);
         } elseif (in_array($service_type, ['tap_tour', 'tap_experience'], true) && $slot_id && class_exists('TAP_Tour_Availability')) {
-            $slot = TAP_Tour_Availability::get_slot($slot_id);
+            $slot = TAP_Tour_Availability::get_valid_slot_for_service($service_type, $service_id, $check_in, $slot_id, false);
             if ($slot) {
                 $unit = TAP_Tour_Availability::slot_price($slot);
                 $prefix = $service_type === 'tap_experience' ? '_tap_exp' : '_tap_tour';

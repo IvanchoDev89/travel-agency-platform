@@ -38,6 +38,40 @@ $params[] = $to; }
         return $wpdb->get_row($wpdb->prepare("SELECT * FROM {$t} WHERE id = %d", (int) $id));
     }
 
+    /**
+     * Resolve a slot that belongs to the given service and (optionally) date.
+     * Prevents cross-tour/experience slot injection and stale date mismatches.
+     *
+     * @param string $service_type 'tap_tour' or 'tap_experience'.
+     * @param int    $service_id
+     * @param string $date         Y-m-d (optional). When non-empty, slot->date must match.
+     * @param int    $slot_id
+     * @param bool   $allow_blocked If false (default), blocked slots are rejected.
+     * @return object|null
+     */
+    public static function get_valid_slot_for_service($service_type, $service_id, $date, $slot_id, $allow_blocked = false) {
+        $slot_id = (int) $slot_id;
+        if ($slot_id <= 0) {
+            return null;
+        }
+        $slot = self::get_slot($slot_id);
+        if (!$slot) {
+            return null;
+        }
+        $service_type = sanitize_key((string) $service_type);
+        if ((string) $slot->service_type !== $service_type || (int) $slot->service_id !== (int) $service_id) {
+            return null;
+        }
+        $date = is_string($date) ? sanitize_text_field($date) : '';
+        if ('' !== $date && (string) $slot->date !== $date) {
+            return null;
+        }
+        if (!$allow_blocked && (int) $slot->is_blocked === 1) {
+            return null;
+        }
+        return $slot;
+    }
+
     /** Create a slot. Returns insert id or 0. */
     public static function create_slot($data) {
         global $wpdb;
@@ -293,9 +327,13 @@ $formats[] = '%s'; }
      * @return array<int,array<string,mixed>>
      */
     public static function slots_payload($service_id, $limit = 60) {
-        $slots = self::slots_for('tap_tour', (int) $service_id, gmdate('Y-m-d'));
+        $today = gmdate('Y-m-d');
+        $slots = self::slots_for('tap_tour', (int) $service_id, $today);
         $out   = [];
         foreach (array_slice($slots, 0, max(1, (int) $limit)) as $slot) {
+            if ((string) $slot->date < $today) {
+                continue;
+            }
             $out[] = self::slot_payload($slot);
         }
         return $out;
@@ -308,21 +346,29 @@ $formats[] = '%s'; }
      * @return array<string,mixed>
      */
     public static function slot_payload($slot) {
-        $capacity = (int) $slot->capacity;
-        $booked   = (int) $slot->booked;
+        $capacity_raw     = (int) $slot->capacity;
+        $effective_capacity = self::get_effective_capacity($slot);
+        $booked           = (int) $slot->booked;
+        $full             = $effective_capacity > 0 && $booked >= $effective_capacity;
+        if ($effective_capacity >= 999 && $capacity_raw <= 0) {
+            // Unlimited in practice: do not mark as full by large number.
+            $full = false;
+        }
         return [
-            'id'          => (int) $slot->id,
-            'date'        => (string) $slot->date,
-            'date_label'  => date_i18n(get_option('date_format'), strtotime((string) $slot->date)),
-            'time_slot'   => (string) ($slot->time_slot ?? ''),
-            'time_end'    => (string) ($slot->time_end ?? ''),
-            'capacity'    => $capacity,
-            'booked'      => $booked,
-            'price'       => null !== $slot->price ? (float) $slot->price : null,
-            'price_label' => null !== $slot->price ? TAP_Currency::fmt((float) $slot->price) : '',
-            'is_blocked'  => (int) $slot->is_blocked,
-            'label'       => (string) ($slot->label ?? ''),
-            'full'        => $capacity > 0 && $booked >= $capacity,
+            'id'                 => (int) $slot->id,
+            'date'               => (string) $slot->date,
+            'date_label'         => date_i18n(get_option('date_format'), strtotime((string) $slot->date)),
+            'time_slot'          => (string) ($slot->time_slot ?? ''),
+            'time_end'           => (string) ($slot->time_end ?? ''),
+            'capacity'           => $effective_capacity,
+            'capacity_raw'       => $capacity_raw,
+            'effective_capacity' => $effective_capacity,
+            'booked'             => $booked,
+            'price'              => null !== $slot->price ? (float) $slot->price : null,
+            'price_label'        => null !== $slot->price ? TAP_Currency::fmt((float) $slot->price) : '',
+            'is_blocked'         => (int) $slot->is_blocked,
+            'label'              => (string) ($slot->label ?? ''),
+            'full'               => $full,
         ];
     }
 

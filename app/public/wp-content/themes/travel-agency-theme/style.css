@@ -3,7 +3,7 @@ Theme Name: Travel Agency Theme
 Theme URI: https://ivanchodev.com
 Author: IvanchoDev
 Description: Modern travel multi-agency B2B & B2C theme. Designed for Travel Agency Platform plugin.
-Version: 2.0.53
+Version: 2.0.54
 License: GPL v2 or later
 Text Domain: travel-agency-theme
 */
@@ -711,6 +711,7 @@ img { max-width: 100%; height: auto; }
 
 .nav-search-input {
   flex: 1;
+  min-width: 0;
   border: none;
   background: none;
   font-size: var(--tap-text-base);
@@ -2418,6 +2419,7 @@ html.dark .tap-support-article-list-excerpt { color: var(--tap-neutral-600, #94a
   .header-center {
     position: fixed;
     inset: 0;
+    display: none;
     width: 100%;
     max-width: 100vw;
     height: 100vh;
@@ -2436,7 +2438,7 @@ html.dark .tap-support-article-list-excerpt { color: var(--tap-neutral-600, #94a
     gap: 0;
     z-index: 1110;
   }
-  .header-center.open { transform: translateX(0); }
+  .header-center.open { display: flex; transform: translateX(0); }
   body.tap-menu-open { overflow: hidden; }
 
   .mobile-drawer-head {
@@ -3077,4 +3079,10 @@ html.dark .tap-support-article-list-excerpt { color: var(--tap-neutral-600, #94a
   .tap-acc-amenities { grid-template-columns: 1fr; }
   .site-footer .footer-inner { padding: 0 16px; }
   .tap-itin { padding-left: 12px; padding-right: 12px; }
+}
+
+/* The long brand name is the only unbreakable word in the footer and it
+   widens 320px viewports by ~4px. Shrink it slightly on very narrow phones. */
+@media (max-width: 340px) {
+  .site-footer .footer-brand h3 { font-size: 1.2rem; }
 }

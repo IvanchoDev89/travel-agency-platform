@@ -146,7 +146,7 @@ class TAP_Booking_Pricing {
 
         // Slot-based price override for tours/experiences.
         if ($slot_id && class_exists('TAP_Tour_Availability') && in_array($service_type, ['tap_tour', 'tap_experience'], true)) {
-            $slot = TAP_Tour_Availability::get_slot($slot_id);
+            $slot = TAP_Tour_Availability::get_valid_slot_for_service($service_type, $service_id, $check_in, $slot_id, false);
             if ($slot && $slot->price !== null) {
                 $unit_price = (float) $slot->price;
             }

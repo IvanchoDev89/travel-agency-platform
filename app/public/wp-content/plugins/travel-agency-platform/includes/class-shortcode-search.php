@@ -377,6 +377,7 @@ class TAP_Shortcode_Search {
         ], $atts);
 
         $types = $atts['type'] ? (array) $atts['type'] : ['tap_accommodation', 'tap_tour', 'tap_experience', 'tap_transport', 'tap_car_rental', 'tap_boat', 'tap_package'];
+        $single_type = (count($types) === 1) ? $types[0] : '';
 
         // Destination archive filter: the unified ficha links to
         // "/tour/?destino=la-fortuna", and the archive grid is rendered by this
@@ -388,35 +389,35 @@ class TAP_Shortcode_Search {
             $destination = $dest_slug ? get_term_by('slug', $dest_slug, 'tap_location') : null;
         }
 
-        // Archive search boxes submit `s`, but this shortcode (not the main
-        // query) renders the grid, so the term must be applied here.
         $archive_search = sanitize_text_field(wp_unslash($_GET['s'] ?? ''));
+        $paged = max(1, (int) (get_query_var('paged') ?: ($_GET['paged'] ?? 1)));
+
         $all_posts = [];
+        $found_posts_total = 0;
+        $max_pages_total = 0;
         foreach ($types as $pt) {
             $pt_args = [
                 'post_type'      => $pt,
                 'posts_per_page' => intval($atts['limit']),
                 'post_status'    => 'publish',
-                'no_found_rows'  => true,
+                'no_found_rows'  => ($single_type === '') ? true : false,
             ];
+            if ($single_type !== '') {
+                $pt_args['paged'] = $paged;
+            }
             if ('' !== $archive_search) {
                 $pt_args['s'] = $archive_search;
             }
-            // A deactivated listing must vanish from archives as it already
-            // does from search.
             $active_key = class_exists('TAP_Promotions') ? (TAP_Promotions::keys_for_type($pt)['active_key'] ?? '') : '';
             if ('' !== $active_key) {
                 if (!isset($pt_args['meta_query'])) { $pt_args['meta_query'] = []; }
                 $pt_args['meta_query'][] = ['key' => $active_key, 'value' => '1'];
             }
-
             if ($atts['agency']) {
                 $prefix = '_tap_' . TAP_Post_Types::meta_prefix($pt) . '_agency_id';
-                $pt_args['meta_query'] = [
-                    ['key' => $prefix, 'value' => intval($atts['agency'])],
-                ];
+                if (!isset($pt_args['meta_query'])) { $pt_args['meta_query'] = []; }
+                $pt_args['meta_query'][] = ['key' => $prefix, 'value' => intval($atts['agency'])];
             }
-
             if ($atts['location']) {
                 $pt_args['tax_query'] = [
                     ['taxonomy' => 'tap_location', 'field' => 'term_id', 'terms' => intval($atts['location'])],
@@ -429,17 +430,20 @@ class TAP_Shortcode_Search {
                     'include_children' => true,
                 ],];
             }
-
             if ($atts['featured'] === 'yes') {
                 $prefix = '_tap_' . TAP_Post_Types::meta_prefix($pt);
+                if (!isset($pt_args['meta_query'])) { $pt_args['meta_query'] = []; }
                 $pt_args['meta_query'][] = ['key' => $prefix . '_is_featured', 'value' => '1'];
             }
-
             $pt_args = TAP_Approval::exclude_from_query($pt_args, [$pt]);
 
             $q = new WP_Query($pt_args);
             foreach ($q->posts as $p) {
                 $all_posts[] = $p;
+            }
+            if ($single_type !== '') {
+                $found_posts_total = (int) $q->found_posts;
+                $max_pages_total = (int) $q->max_num_pages;
             }
         }
 
@@ -450,56 +454,123 @@ class TAP_Shortcode_Search {
         ob_start();
         $tap_prev_post = $GLOBALS['post'] ?? null;
         ?>
-        <div class="tap-services-grid" style="display: grid; grid-template-columns: repeat(<?php echo intval($atts['columns']); ?>, 1fr); gap: 20px;">
+        <div class="tap-services-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 24px;">
             <?php
             foreach ($all_posts as $post):
                 setup_postdata($post);
-				$GLOBALS['post'] = $post;
+                $GLOBALS['post'] = $post;
+                $pt = $post->post_type;
+                $prefix = '_tap_' . TAP_Post_Types::meta_prefix($pt);
+                $gallery_raw = (string) get_post_meta($post->ID, $prefix . '_gallery', true);
+                $card_imgs = [];
+                if (has_post_thumbnail($post->ID)) {
+                    $card_imgs[] = get_post_thumbnail_id($post->ID);
+                }
+                foreach (array_filter(array_map('absint', explode(',', $gallery_raw))) as $gid) {
+                    if (!in_array($gid, $card_imgs, true)) {
+                        $card_imgs[] = $gid;
+                    }
+                }
+                $price_key = class_exists('TAP_API') ? TAP_API::get_price_key($pt) : null;
+                $price = $price_key ? (float) get_post_meta($post->ID, $price_key, true) : 0.0;
+                $is_featured = class_exists('TAP_Promotions') ? TAP_Promotions::is_featured((int) $post->ID) : false;
+                $location_name = '';
+                $terms_loc = get_the_terms($post->ID, 'tap_location');
+                if (is_array($terms_loc) && $terms_loc) {
+                    $location_name = $terms_loc[0]->name;
+                } else {
+                    $loc_meta = get_post_meta($post->ID, $prefix . '_city', true);
+                    if ($loc_meta) { $location_name = (string) $loc_meta; }
+                }
+                $rating = ['avg' => 0, 'count' => 0];
+                if (class_exists('TAP_API')) {
+                    $r = TAP_API::get_rating_stats($pt, (int) $post->ID);
+                    if (is_array($r)) { $rating = $r; }
+                }
+                $duration = '';
+                $difficulty_label = '';
+                if ($pt === 'tap_tour') {
+                    $dur_txt = (string) get_post_meta($post->ID, '_tap_tour_duration', true);
+                    $dur_days = (int) get_post_meta($post->ID, '_tap_tour_duration_days', true);
+                    $dur_hours = (int) get_post_meta($post->ID, '_tap_tour_duration_hours', true);
+                    if ($dur_txt !== '') { $duration = $dur_txt; }
+                    elseif ($dur_days > 0 || $dur_hours > 0) {
+                        $parts = [];
+                        if ($dur_days > 0) { $parts[] = $dur_days . ' ' . ($dur_days === 1 ? __('día', 'travel-agency-platform') : __('días', 'travel-agency-platform')); }
+                        if ($dur_hours > 0) { $parts[] = $dur_hours . 'h'; }
+                        $duration = implode(' ', $parts);
+                    }
+                    $terms_diff = get_the_terms($post->ID, 'tap_tour_difficulty');
+                    if (is_array($terms_diff) && $terms_diff) {
+                        $difficulty_label = $terms_diff[0]->name;
+                    }
+                }
                 ?>
-                <div class="tap-service-card">
-                    <?php
-                    $card_prefix = '_tap_' . TAP_Post_Types::meta_prefix($post->post_type);
-                    $gallery_raw = (string) get_post_meta($post->ID, $card_prefix . '_gallery', true);
-                    $card_imgs = [];
-                    if (has_post_thumbnail()) {
-                        $card_imgs[] = get_post_thumbnail_id($post->ID);
-                    }
-                    foreach (array_filter(array_map('absint', explode(',', $gallery_raw))) as $gid) {
-                        if (!in_array($gid, $card_imgs, true)) {
-                            $card_imgs[] = $gid;
-                        }
-                    }
-                    if ($card_imgs):
-						?>
-                        <div class="tap-card-carousel">
-                            <div class="tap-card-carousel-track">
-                                <?php foreach ($card_imgs as $ci): ?>
-                                    <?php
-                                    $cu = wp_get_attachment_image_url($ci, 'medium');
-									if (!$cu) continue;
-									?>
-                                    <a href="<?php the_permalink(); ?>" class="tap-card-carousel-slide" aria-label="<?php echo esc_attr(get_the_title()); ?>">
-                                        <img src="<?php echo esc_url($cu); ?>" alt="" loading="lazy" decoding="async">
-                                    </a>
-                                <?php endforeach; ?>
+                <div class="tap-card tap-service-card tap-tour-card">
+                    <div class="tap-card-img-wrapper">
+                        <?php if (!empty($card_imgs)): ?>
+                            <div class="tap-card-carousel">
+                                <div class="tap-card-carousel-track">
+                                    <?php foreach ($card_imgs as $ci): $cu = wp_get_attachment_image_url($ci, 'large'); if (!$cu) continue; ?>
+                                        <a href="<?php the_permalink(); ?>" class="tap-card-carousel-slide" aria-label="<?php echo esc_attr(get_the_title()); ?>">
+                                            <img src="<?php echo esc_url($cu); ?>" alt="" loading="lazy" decoding="async" style="width:100%;height:220px;object-fit:cover;display:block;">
+                                        </a>
+                                    <?php endforeach; ?>
+                                </div>
+                                <?php if (count($card_imgs) > 1): ?>
+                                    <span class="tap-card-carousel-count" style="position:absolute;bottom:8px;right:8px;background:rgba(0,0,0,0.6);color:#fff;padding:2px 8px;border-radius:12px;font-size:12px;"><?php echo (int) count($card_imgs); ?> 📷</span>
+                                <?php endif; ?>
                             </div>
-                            <?php if (count($card_imgs) > 1): ?>
-                                <span class="tap-card-carousel-count"><?php echo count($card_imgs); ?> 📷</span>
-                            <?php endif; ?>
+                        <?php else: ?>
+                            <a href="<?php the_permalink(); ?>" class="tap-card-img-link" aria-label="<?php echo esc_attr(get_the_title()); ?>">
+                                <div class="tap-card-img" style="background:linear-gradient(135deg,var(--tap-neutral-200),var(--tap-neutral-300)); min-height:220px; display:flex; align-items:center; justify-content:center; color:var(--tap-neutral-400); font-size:3rem;">🗺️</div>
+                            </a>
+                        <?php endif; ?>
+                        <?php if ($is_featured): ?>
+                            <span class="tap-badge tap-badge-warning top-right" style="position:absolute;top:10px;right:10px;"><?php esc_html_e('Destacado', 'travel-agency-platform'); ?></span>
+                        <?php endif; ?>
+                        <?php if ($difficulty_label && $pt === 'tap_tour'): ?>
+                            <span class="tap-badge" style="position:absolute;top:10px;left:10px;background:rgba(255,255,255,0.95);color:var(--tap-neutral-800);font-weight:600;"><?php echo esc_html($difficulty_label); ?></span>
+                        <?php endif; ?>
+                        <?php if ($price > 0): ?>
+                            <div class="tap-card-price"><span class="tap-card-price-amount"><?php echo esc_html(TAP_Currency::fmt0($price)); ?></span> <span class="tap-card-price-label"><?php esc_html_e('desde', 'travel-agency-platform'); ?></span></div>
+                        <?php endif; ?>
+                    </div>
+                    <div class="tap-card-body" style="padding:16px;">
+                        <div class="tap-card-meta" style="font-size:13px;color:var(--tap-neutral-500);margin-bottom:8px;display:flex;flex-wrap:wrap;gap:6px;">
+                            <?php if ($location_name): ?><span>📍 <?php echo esc_html($location_name); ?></span><?php endif; ?>
+                            <?php if ($duration): ?><span>⏱ <?php echo esc_html($duration); ?></span><?php endif; ?>
                         </div>
-                    <?php endif; ?>
-                    <div class="tap-service-card-body">
-                        <h3><a href="<?php the_permalink(); ?>"><?php the_title(); ?></a></h3>
-                        <p class="tap-service-excerpt"><?php echo wp_trim_words(get_the_excerpt(), 20); ?></p>
-                        <a href="<?php the_permalink(); ?>" class="tap-btn tap-btn-outline"><?php esc_html_e('View Details', 'travel-agency-platform'); ?></a>
+                        <h3 class="tap-card-title" style="font-size:1.1rem;margin:0 0 8px;line-height:1.3;"><a href="<?php the_permalink(); ?>" style="color:inherit;text-decoration:none;"><?php echo esc_html(get_the_title()); ?></a></h3>
+                        <?php if (!empty($rating['count'])): ?>
+                            <div style="font-size:13px;color:var(--tap-neutral-600);margin-bottom:8px;">★ <?php echo esc_html(number_format((float) $rating['avg'], 1)); ?> <span style="color:var(--tap-neutral-400);">(<?php echo (int) $rating['count']; ?>)</span></div>
+                        <?php endif; ?>
+                        <p class="tap-card-text" style="color:var(--tap-neutral-600);font-size:14px;line-height:1.5;margin-bottom:12px;"><?php echo esc_html(wp_trim_words(get_the_excerpt(), 16)); ?></p>
+                        <a href="<?php the_permalink(); ?>" class="tap-btn tap-btn-outline tap-btn-block" style="width:100%;text-align:center;"><?php esc_html_e('Ver detalles', 'travel-agency-platform'); ?></a>
                     </div>
                 </div>
-				<?php
+                <?php
             endforeach;
-			wp_reset_postdata();
-			$GLOBALS['post'] = $tap_prev_post;
-			?>
+            wp_reset_postdata();
+            $GLOBALS['post'] = $tap_prev_post;
+            ?>
         </div>
+        <?php
+        if ($single_type !== '' && $max_pages_total > 1) {
+            $base = get_pagenum_link(1);
+            $base = remove_query_arg('paged', $base);
+            echo '<nav class="tap-pagination" style="margin-top:32px; display:flex; gap:8px; flex-wrap:wrap; justify-content:center;">';
+            echo paginate_links([
+                'base'      => add_query_arg('paged', '%#%', $base),
+                'format'    => '',
+                'current'   => $paged,
+                'total'     => $max_pages_total,
+                'prev_text' => '&laquo;',
+                'next_text' => '&raquo;',
+            ]);
+            echo '</nav>';
+        }
+        ?>
         <?php
         return ob_get_clean();
     }

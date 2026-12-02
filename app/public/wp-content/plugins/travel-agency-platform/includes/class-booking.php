@@ -439,6 +439,14 @@ class TAP_Booking {
                     }
                 }
 
+                // Validate slot belongs to this service/date and is not blocked.
+                if ($tour_slot_id && class_exists('TAP_Tour_Availability')) {
+                    $slot_ok = TAP_Tour_Availability::get_valid_slot_for_service($service_type, $service_id, $check_date, $tour_slot_id, false);
+                    if (!$slot_ok) {
+                        $create_error = new WP_Error('slot_invalid', __('El horario seleccionado no es válido para este tour o fecha.', 'travel-agency-platform'));
+                    }
+                }
+
                 // Validate min_people / max_per_booking / min_age.
                 $min_people = (int) get_post_meta($service_id, $service_type === 'tap_experience' ? '_tap_exp_min_people' : '_tap_tour_min_people', true);
                 $max_per_booking = (int) get_post_meta($service_id, $service_type === 'tap_experience' ? '_tap_exp_max_per_booking' : '_tap_tour_max_per_booking', true);

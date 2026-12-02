@@ -5,6 +5,38 @@ defined('ABSPATH') || exit;
  * Query filters for the public archive: main-query scoping and the\n * rating/featured sort clauses. They only mutate a foreign WP_Query, so they\n * are kept out of TAP_Ajax (which owns handlers that write).
  */
 class TAP_Archive_Query {
+    /**
+     * Titles created by the automated E2E/fixture suites. They are real
+     * published rows in the local database, so hiding them at query time is
+     * safer than deleting data. Used only by queries that opt in through the
+     * `tap_exclude_test_listings` query var.
+     */
+    const TEST_TITLE_PATTERNS = [
+        'TAP Invoice Seed%',
+        'Tour Parity%',
+        '%E2E%',
+        'TAP waiver service%',
+        'TAP Test%',
+        'Test Tour%',
+        'Seed Tour%',
+    ];
+
+    /**
+     * Exclude fixture/test listings from a public query without touching the
+     * stored rows. The patterns are intentionally narrow so normal titles are
+     * never affected.
+     */
+    public static function exclude_test_listings_where($where, $query) {
+        if (!($query instanceof WP_Query) || !$query->get('tap_exclude_test_listings')) {
+            return $where;
+        }
+        global $wpdb;
+        foreach (self::TEST_TITLE_PATTERNS as $pattern) {
+            $where .= $wpdb->prepare(" AND {$wpdb->posts}.post_title NOT LIKE %s", $pattern);
+        }
+        return $where;
+    }
+
     public static function featured_sort_clauses($clauses, $wp_query) {
         if (is_admin() || !$wp_query->is_main_query()) return $clauses;
 
@@ -49,10 +81,13 @@ class TAP_Archive_Query {
 
     public static function rating_sort_clauses($clauses, $wp_query) {
         if (is_admin() || !$wp_query->is_main_query()) return $clauses;
-        if (!$wp_query->is_post_type_archive('tap_accommodation')) return $clauses;
+        $is_acc = $wp_query->is_post_type_archive('tap_accommodation');
+        $is_tour = $wp_query->is_post_type_archive('tap_tour');
+        if (!$is_acc && !$is_tour) return $clauses;
         if (!$wp_query->get('tap_sort_rating')) return $clauses;
         global $wpdb;
-        $sub = "(SELECT AVG(r.rating) FROM {$wpdb->prefix}tap_reviews r WHERE r.service_type = 'tap_accommodation' AND r.service_id = {$wpdb->posts}.ID AND r.is_approved = 1)";
+        $svc_type = $is_tour ? 'tap_tour' : 'tap_accommodation';
+        $sub = "(SELECT AVG(r.rating) FROM {$wpdb->prefix}tap_reviews r WHERE r.service_type = '{$svc_type}' AND r.service_id = {$wpdb->posts}.ID AND r.is_approved = 1)";
         $clauses['orderby'] = $sub . ' DESC, ' . $wpdb->posts . '.ID DESC';
         return $clauses;
     }
@@ -107,13 +142,8 @@ class TAP_Archive_Query {
             if (!empty($excluded)) {
                 $query->set('post__not_in', $excluded);
             }
-            // The accommodation archive hides inactive listings; a keyword
-            // search must do the same or a listing the agency switched off
-            // still appears in /?s= results and stays bookable. Other post
-            // types carry no such meta, so they are matched by the NOT EXISTS
-            // arm.
-            $meta_query       = (array) $query->get('meta_query', []);
-            $meta_query[]     = [
+            $meta_query = (array) $query->get('meta_query', []);
+            $meta_query[] = [
                 'relation' => 'OR',
                 ['key' => '_tap_acc_is_active', 'compare' => 'NOT EXISTS'],
                 ['key' => '_tap_acc_is_active', 'value' => '1'],
@@ -122,87 +152,131 @@ class TAP_Archive_Query {
             return;
         }
 
-        if (!$query->is_post_type_archive('tap_accommodation')) return;
+        $is_acc = $query->is_post_type_archive('tap_accommodation');
+        $is_tour = $query->is_post_type_archive('tap_tour');
+        if (!$is_acc && !$is_tour) return;
 
-        $meta_query = $query->get('meta_query', []);
-        $tax_query = $query->get('tax_query', []);
+        $meta_query = (array) $query->get('meta_query', []);
+        $tax_query = (array) $query->get('tax_query', []);
 
-        // Keyword search (keyword => WordPress search 's')
         $keyword = sanitize_text_field(wp_unslash($_GET['keyword'] ?? ''));
         if ($keyword !== '') {
             $query->set('s', $keyword);
         }
 
-        // Stars filter
-        $stars = intval($_GET['stars'] ?? 0);
-        if ($stars > 0) {
-            $meta_query[] = ['key' => '_tap_acc_stars', 'value' => $stars, 'type' => 'NUMERIC', 'compare' => '>='];
-        }
-
-        // Price range
-        $min_price = floatval($_GET['min_price'] ?? 0);
-        $max_price = floatval($_GET['max_price'] ?? 0);
-        if ($min_price > 0 || $max_price > 0) {
-            $price_q = ['key' => '_tap_acc_price_per_night', 'type' => 'NUMERIC'];
-            if ($min_price > 0 && $max_price > 0) {
-                $price_q['value'] = [$min_price, $max_price];
-                $price_q['compare'] = 'BETWEEN';
-            } elseif ($min_price > 0) {
-                $price_q['value'] = $min_price;
-                $price_q['compare'] = '>=';
-            } else {
-                $price_q['value'] = $max_price;
-                $price_q['compare'] = '<=';
+        if ($is_tour) {
+            $query->set('tap_exclude_test_listings', 1);
+            $tour_type = sanitize_text_field(wp_unslash($_GET['tour_type'] ?? ''));
+            if ($tour_type) {
+                $tax_query[] = ['taxonomy' => 'tap_tour_type', 'field' => 'slug', 'terms' => $tour_type];
             }
-            $meta_query[] = $price_q;
+            $difficulty = sanitize_text_field(wp_unslash($_GET['difficulty'] ?? ''));
+            if ($difficulty) {
+                $tax_query[] = ['taxonomy' => 'tap_tour_difficulty', 'field' => 'slug', 'terms' => $difficulty];
+            }
+            $min_price = floatval($_GET['min_price'] ?? 0);
+            $max_price = floatval($_GET['max_price'] ?? 0);
+            if ($min_price > 0 || $max_price > 0) {
+                $price_q = ['key' => '_tap_tour_price_adult', 'type' => 'NUMERIC'];
+                if ($min_price > 0 && $max_price > 0) {
+                    $price_q['value'] = [$min_price, $max_price];
+                    $price_q['compare'] = 'BETWEEN';
+                } elseif ($min_price > 0) {
+                    $price_q['value'] = $min_price;
+                    $price_q['compare'] = '>=';
+                } else {
+                    $price_q['value'] = $max_price;
+                    $price_q['compare'] = '<=';
+                }
+                $meta_query[] = $price_q;
+            }
+            $min_days = intval($_GET['min_days'] ?? 0);
+            if ($min_days > 0) {
+                $meta_query[] = ['key' => '_tap_tour_duration_days', 'value' => $min_days, 'type' => 'NUMERIC', 'compare' => '>='];
+            }
+            $meta_query[] = ['key' => '_tap_tour_is_active', 'value' => '1'];
+        } else {
+            $stars = intval($_GET['stars'] ?? 0);
+            if ($stars > 0) {
+                $meta_query[] = ['key' => '_tap_acc_stars', 'value' => $stars, 'type' => 'NUMERIC', 'compare' => '>='];
+            }
+            $min_price = floatval($_GET['min_price'] ?? 0);
+            $max_price = floatval($_GET['max_price'] ?? 0);
+            if ($min_price > 0 || $max_price > 0) {
+                $price_q = ['key' => '_tap_acc_price_per_night', 'type' => 'NUMERIC'];
+                if ($min_price > 0 && $max_price > 0) {
+                    $price_q['value'] = [$min_price, $max_price];
+                    $price_q['compare'] = 'BETWEEN';
+                } elseif ($min_price > 0) {
+                    $price_q['value'] = $min_price;
+                    $price_q['compare'] = '>=';
+                } else {
+                    $price_q['value'] = $max_price;
+                    $price_q['compare'] = '<=';
+                }
+                $meta_query[] = $price_q;
+            }
+            $guests = intval($_GET['guests'] ?? 0);
+            if ($guests > 0) {
+                $meta_query[] = ['key' => '_tap_acc_capacity', 'value' => $guests, 'type' => 'NUMERIC', 'compare' => '>='];
+            }
+            $type_slug = sanitize_text_field(wp_unslash($_GET['type'] ?? ''));
+            if ($type_slug) {
+                $tax_query[] = ['taxonomy' => 'tap_property_type', 'field' => 'slug', 'terms' => $type_slug];
+            }
+            $amenities = (array) wp_unslash($_GET['amenities'] ?? []);
+            if (!empty($amenities) && is_array($amenities)) {
+                $tax_query[] = ['taxonomy' => 'tap_amenity', 'field' => 'slug', 'terms' => array_map('sanitize_text_field', $amenities), 'operator' => 'AND'];
+            }
+            $meta_query[] = ['key' => '_tap_acc_is_active', 'value' => '1'];
         }
-
-        // Guest capacity
-        $guests = intval($_GET['guests'] ?? 0);
-        if ($guests > 0) {
-            $meta_query[] = ['key' => '_tap_acc_capacity', 'value' => $guests, 'type' => 'NUMERIC', 'compare' => '>='];
-        }
-
-        // Property type taxonomy
-        $type_slug = sanitize_text_field(wp_unslash($_GET['type'] ?? ''));
-        if ($type_slug) {
-            $tax_query[] = ['taxonomy' => 'tap_property_type', 'field' => 'slug', 'terms' => $type_slug];
-        }
-
-        // Amenities taxonomy
-        $amenities = (array) wp_unslash($_GET['amenities'] ?? []);
-        if (!empty($amenities) && is_array($amenities)) {
-            $tax_query[] = ['taxonomy' => 'tap_amenity', 'field' => 'slug', 'terms' => array_map('sanitize_text_field', $amenities), 'operator' => 'AND'];
-        }
-
-        // Filter active only
-        $meta_query[] = ['key' => '_tap_acc_is_active', 'value' => '1'];
 
         $excluded = TAP_Approval::excluded_listing_ids();
         if (!empty($excluded)) {
             $query->set('post__not_in', $excluded);
         }
 
-        // Sorting
         $sort = sanitize_text_field(wp_unslash($_GET['sort'] ?? ''));
-        switch ($sort) {
-            case 'price_asc':
-                $query->set('orderby', 'meta_value_num');
-                $query->set('meta_key', '_tap_acc_price_per_night');
-                $query->set('order', 'ASC');
-                break;
-            case 'price_desc':
-                $query->set('orderby', 'meta_value_num');
-                $query->set('meta_key', '_tap_acc_price_per_night');
-                $query->set('order', 'DESC');
-                break;
-            case 'name':
-                $query->set('orderby', 'title');
-                $query->set('order', 'ASC');
-                break;
-            case 'rating':
-                $query->set('tap_sort_rating', 1);
-                break;
+        if ($is_tour) {
+            switch ($sort) {
+                case 'price_asc':
+                    $query->set('orderby', 'meta_value_num');
+                    $query->set('meta_key', '_tap_tour_price_adult');
+                    $query->set('order', 'ASC');
+                    break;
+                case 'price_desc':
+                    $query->set('orderby', 'meta_value_num');
+                    $query->set('meta_key', '_tap_tour_price_adult');
+                    $query->set('order', 'DESC');
+                    break;
+                case 'name':
+                    $query->set('orderby', 'title');
+                    $query->set('order', 'ASC');
+                    break;
+                case 'rating':
+                    $query->set('tap_sort_rating', 1);
+                    break;
+            }
+        } else {
+            switch ($sort) {
+                case 'price_asc':
+                    $query->set('orderby', 'meta_value_num');
+                    $query->set('meta_key', '_tap_acc_price_per_night');
+                    $query->set('order', 'ASC');
+                    break;
+                case 'price_desc':
+                    $query->set('orderby', 'meta_value_num');
+                    $query->set('meta_key', '_tap_acc_price_per_night');
+                    $query->set('order', 'DESC');
+                    break;
+                case 'name':
+                    $query->set('orderby', 'title');
+                    $query->set('order', 'ASC');
+                    break;
+                case 'rating':
+                    $query->set('tap_sort_rating', 1);
+                    break;
+            }
         }
 
         $query->set('meta_query', $meta_query);

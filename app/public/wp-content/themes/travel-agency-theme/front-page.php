@@ -58,7 +58,7 @@ if (class_exists('TAP_API') && $xpQuery->have_posts()) {
     TAP_API::prime_rating_stats($rating_pairs);
 }
 if ($xpQuery->have_posts()) {
-    update_post_meta_cache(array_map('intval', wp_list_pluck($xpQuery->posts, 'ID')));
+    update_postmeta_cache(array_map('intval', wp_list_pluck($xpQuery->posts, 'ID')));
     foreach ($xpQuery->posts as $xp) {
         if (count($experiences) >= $featured_limit) break;
         if ($featured_only && !in_array((int) $xp->ID, $featured_only, true)) continue;
@@ -134,7 +134,7 @@ $agenciesRaw = get_posts([
     'order'          => 'ASC',
     'no_found_rows'  => true,
 ]);
-update_post_meta_cache(array_map('intval', wp_list_pluck($agenciesRaw, 'ID')));
+update_postmeta_cache(array_map('intval', wp_list_pluck($agenciesRaw, 'ID')));
 $agenciesClean = [];
 $approved_agencies = TAP_Approval::approved_ids();
 foreach ($agenciesRaw as $ag) {
@@ -184,7 +184,7 @@ $postsQuery = new WP_Query([
     'ignore_sticky_posts' => true,
     'no_found_rows'  => true,
 ]);
-update_post_meta_cache(array_map('intval', wp_list_pluck($postsQuery->posts, 'ID')));
+update_postmeta_cache(array_map('intval', wp_list_pluck($postsQuery->posts, 'ID')));
 $articles = $postsQuery->have_posts() ? array_map(function ($p) {
     $cats = get_the_category($p->ID);
     return [
@@ -218,7 +218,7 @@ $spotsQuery = new WP_Query([
 if ($spotsQuery->have_posts()) {
     // Prime meta cache for all spots in one query (get_post_meta per card
     // would otherwise issue one SQL per spot).
-    update_post_meta_cache(array_map('intval', wp_list_pluck($spotsQuery->posts, 'ID')));
+    update_postmeta_cache(array_map('intval', wp_list_pluck($spotsQuery->posts, 'ID')));
     $withImage = [];
     $phOnly    = [];
     foreach ($spotsQuery->posts as $spot) {
