@@ -47,7 +47,10 @@ foreach (['Precio niño', 'Capacidad por salida', 'Extras'] as $label) {
 /* --- 3) capacity coherence ---------------------------------------------------- */
 tap_t_assert(false !== strpos($wizard, '_tap_tour_overbooking_pct'), 'overbooking is configurable in the wizard');
 tap_t_assert(false !== strpos($avail, 'validate_capacity'), 'slot capacity cannot drop below booked seats');
-tap_t_assert(false !== strpos($booking, '$over_pct > 0'), 'legacy capacity count applies overbooking');
+update_post_meta($service, '_tap_tour_overbooking_pct', 20);
+$legacy = TAP_Booking::tour_slots((int) $service);
+tap_t_assert(6 === $legacy['capacity'], 'legacy capacity count applies overbooking (5 + 20% = 6)');
+delete_post_meta($service, '_tap_tour_overbooking_pct');
 $slot = TAP_Tour_Availability::create_slot([
     'service_type' => 'tap_tour', 'service_id' => (int) $service,
     'date' => gmdate('Y-m-d', strtotime('+40 days')), 'price' => 100, 'capacity' => 2,

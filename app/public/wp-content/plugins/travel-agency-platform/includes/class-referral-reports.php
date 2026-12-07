@@ -238,10 +238,10 @@ class TAP_Referral_Reports {
         header('Content-Type: text/csv; charset=utf-8');
         header('Content-Disposition: attachment; filename=referrals-' . $from . '-' . $to . '.csv');
         $out = fopen('php://output', 'w');
-        fputcsv($out, ['user_id', 'display_name', 'tier', 'referrals', 'rewarded', 'revenue', 'points']);
+        TAP_Csv::row($out, ['user_id', 'display_name', 'tier', 'referrals', 'rewarded', 'revenue', 'points']);
         foreach ($rows as $row) {
             $u = get_userdata((int) $row->referrer_user_id);
-            fputcsv($out, [
+            TAP_Csv::row($out, [
                 (int) $row->referrer_user_id,
                 $u ? $u->display_name : '',
                 TAP_Customer_Referrals::tiers()[TAP_Customer_Referrals::tier((int) $row->referrer_user_id)]['label'],

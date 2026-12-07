@@ -39,6 +39,49 @@ $params[] = $to; }
     }
 
     /**
+     * Whether the service has at least one slot row (any date).
+     *
+     * Tours created before the slot ledger existed have no rows at all; those
+     * must stay bookable through the legacy date+capacity path instead of
+     * showing an empty, permanently disabled calendar.
+     */
+    public static function has_slots($service_type, $service_id) {
+        global $wpdb;
+        $t = self::table();
+        return (bool) $wpdb->get_var($wpdb->prepare(
+            "SELECT 1 FROM {$t} WHERE service_type = %s AND service_id = %d LIMIT 1",
+            sanitize_key((string) $service_type),
+            (int) $service_id
+        ));
+    }
+
+    /**
+     * Service-level capacity for a date/slot.
+     *
+     * `_tap_*_capacity` is the real per-date capacity. Legacy listings only
+     * have the group size (`_tap_*_max_people`) or no capacity at all; using
+     * max(1, missing_meta) made every one of those tours sell a single seat.
+     * The default is filterable so an operator can change it without editing
+     * every listing.
+     */
+    public static function service_capacity($service_id, $service_type = 'tap_tour') {
+        $service_id = (int) $service_id;
+        $prefix = 'tap_experience' === $service_type ? '_tap_exp_' : '_tap_tour_';
+        $capacity = (int) get_post_meta($service_id, $prefix . 'capacity', true);
+        if ($capacity <= 0) {
+            $capacity = (int) get_post_meta($service_id, $prefix . 'max_people', true);
+        }
+        if ($capacity <= 0) {
+            $capacity = (int) apply_filters('tap_default_service_capacity', 20, $service_id, $service_type);
+        }
+        $over_pct = max(0, (int) get_post_meta($service_id, '_tap_tour_overbooking_pct', true));
+        if ($over_pct > 0) {
+            $capacity = (int) ceil($capacity * (1 + $over_pct / 100));
+        }
+        return max(1, $capacity);
+    }
+
+    /**
      * Resolve a slot that belongs to the given service and (optionally) date.
      * Prevents cross-tour/experience slot injection and stale date mismatches.
      *
@@ -178,26 +221,26 @@ $formats[] = '%s'; }
     }
 
     /**
-     * Compute the effective capacity for a slot, applying service-level
-     * fallback and overbooking percentage.
+     * Compute the effective capacity for a slot.
+     *
+     * A slot with capacity 0 inherits the service capacity (capacity meta,
+     * group size, then the filterable default). Overbooking is applied to
+     * both slot-specific and inherited capacities.
      *
      * @param object $slot Row from tap_daily_pricing.
-     * @return int Effective capacity (0 means unlimited/999).
+     * @return int Effective capacity (always >= 1).
      */
     public static function get_effective_capacity($slot) {
         if (!$slot) return 0;
         $capacity = (int) $slot->capacity;
         if ($capacity <= 0) {
-            // Fall back to service capacity.
-            $meta_key = $slot->service_type === 'tap_experience' ? '_tap_exp_capacity' : '_tap_tour_capacity';
-            $capacity = (int) get_post_meta((int) $slot->service_id, $meta_key, true);
-            if ($capacity <= 0) $capacity = 999;
+            return self::service_capacity((int) $slot->service_id, (string) $slot->service_type);
         }
-        $over_pct = (int) get_post_meta((int) $slot->service_id, '_tap_tour_overbooking_pct', true);
+        $over_pct = max(0, (int) get_post_meta((int) $slot->service_id, '_tap_tour_overbooking_pct', true));
         if ($over_pct > 0) {
             $capacity = (int) ceil($capacity * (1 + $over_pct / 100));
         }
-        return $capacity;
+        return max(1, $capacity);
     }
 
     /** Check if a slot has enough capacity. */
@@ -327,7 +370,7 @@ $formats[] = '%s'; }
      * @return array<int,array<string,mixed>>
      */
     public static function slots_payload($service_id, $limit = 60) {
-        $today = gmdate('Y-m-d');
+        $today = current_time('Y-m-d');
         $slots = self::slots_for('tap_tour', (int) $service_id, $today);
         $out   = [];
         foreach (array_slice($slots, 0, max(1, (int) $limit)) as $slot) {
@@ -437,7 +480,7 @@ $formats[] = '%s'; }
                 ? sprintf(__('Se crearon %d horarios.', 'travel-agency-platform'), $created)
                 : __('No había horarios nuevos que crear.', 'travel-agency-platform'),
             'created' => $created,
-            'total'   => count(self::slots_for('tap_tour', (int) $service_id, gmdate('Y-m-d'))),
+            'total'   => count(self::slots_for('tap_tour', (int) $service_id, current_time('Y-m-d'))),
             'slots'   => self::slots_payload($service_id),
         ]);
     }

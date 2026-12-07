@@ -387,9 +387,15 @@ final class TravelAgencyPlatform {
             }
         }
         // Flush rewrite rules when the rewrite version changes (new CPTs, slugs).
+        // This must run AFTER init registers the post types: flushing here on
+        // plugins_loaded generated core-only rules and stamped the version, so
+        // every CPT archive (tours, accommodations, destinations…) 404'd
+        // forever with no retry.
         if (get_option('tap_rewrite_version') !== TAP_VERSION) {
-            flush_rewrite_rules();
-            update_option('tap_rewrite_version', TAP_VERSION);
+            add_action('init', static function () {
+                flush_rewrite_rules();
+                update_option('tap_rewrite_version', TAP_VERSION);
+            }, 100);
         }
     }
 

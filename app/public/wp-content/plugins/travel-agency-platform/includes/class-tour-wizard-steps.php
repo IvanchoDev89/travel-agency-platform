@@ -54,7 +54,7 @@ class TAP_Tour_Wizard_Steps {
 
         $price      = $listing_id ? TAP_Tour_Info::adult_price($listing_id) : 0.0;
         $capacity   = $listing_id ? (int) get_post_meta($listing_id, '_tap_tour_capacity', true) : 0;
-        $has_slots  = $listing_id ? !empty(TAP_Tour_Availability::slots_for('tap_tour', $listing_id, gmdate('Y-m-d'))) : false;
+        $has_slots  = $listing_id ? !empty(TAP_Tour_Availability::slots_for('tap_tour', $listing_id, current_time('Y-m-d'))) : false;
         $done3      = $price > 0 && $capacity > 0 && $has_slots;
         $items[3]   = [
             'step'   => 3,
@@ -413,7 +413,7 @@ class TAP_Tour_Wizard_Steps {
                     <div class="tap-sched-grid">
                         <label class="tap-sched-field">
                             <span><?php esc_html_e('Desde', 'travel-agency-platform'); ?></span>
-                            <input type="date" class="tap-sched-start" value="<?php echo esc_attr(gmdate('Y-m-d')); ?>">
+                            <input type="date" class="tap-sched-start" value="<?php echo esc_attr(current_time('Y-m-d')); ?>">
                         </label>
                         <label class="tap-sched-field">
                             <span><?php esc_html_e('Hasta', 'travel-agency-platform'); ?></span>

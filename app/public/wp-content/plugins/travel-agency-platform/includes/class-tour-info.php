@@ -200,7 +200,7 @@ class TAP_Tour_Info {
         if (!class_exists('TAP_Tour_Availability')) {
             return null;
         }
-        $slots = TAP_Tour_Availability::slots_for('tap_tour', (int) $listing_id, gmdate('Y-m-d'));
+        $slots = TAP_Tour_Availability::slots_for('tap_tour', (int) $listing_id, current_time('Y-m-d'));
         foreach ($slots as $slot) {
             if ((int) $slot->is_blocked === 1) {
                 continue;

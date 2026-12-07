@@ -93,6 +93,24 @@ class TAP_Booking {
     }
 
     /**
+     * Effective payment-hold window in minutes.
+     *
+     * An empty option (the default install) used to cast to 0 and disable the
+     * expiry entirely while the checkout still showed a countdown. Empty now
+     * means "use the 30-minute default"; an explicit 0 keeps the documented
+     * ability to disable the hold via the filter.
+     */
+    public static function payment_hold_minutes() {
+        $raw = get_option('tap_payment_hold_minutes', '');
+        if ('' === $raw || null === $raw || false === $raw) {
+            $minutes = 30;
+        } else {
+            $minutes = max(0, (int) $raw);
+        }
+        return (int) apply_filters('tap_payment_hold_minutes', $minutes);
+    }
+
+    /**
      * A booking is payable once the agency has accepted it (status 'pending'
      * after a request, or a direct instant booking) and no payment was made.
      */
@@ -105,7 +123,7 @@ class TAP_Booking {
         // cron will cancel the booking shortly after).
         $created = strtotime((string) ($booking->created_at ?? ''));
         if ($created) {
-            $hold = (int) apply_filters('tap_payment_hold_minutes', get_option('tap_payment_hold_minutes', 30));
+            $hold = self::payment_hold_minutes();
             if ($hold > 0 && current_time('timestamp') > $created + $hold * MINUTE_IN_SECONDS) {
                 return false;
             }
@@ -136,12 +154,24 @@ class TAP_Booking {
         // Client-supplied idempotency key: a replayed submit (double click,
         // network retry) returns the booking created the first time instead of
         // creating a duplicate. The key is scoped to the caller (user id or
-        // guest email) so one client's key can never surface another's voucher.
+        // guest email) AND to the payload, so reusing the same key after
+        // changing dates/guests can never surface the previous booking.
         $idem = isset($data['idempotency_key']) ? trim((string) $data['idempotency_key']) : '';
         $idem_scope = get_current_user_id()
             ? 'u:' . get_current_user_id()
             : 'g:' . strtolower(sanitize_email((string) ($data['guest_email'] ?? '')));
-        $idem_hash = $idem !== '' ? hash('sha256', $idem . '|' . $idem_scope) : '';
+        $idem_payload = wp_json_encode([
+            'service_type' => sanitize_text_field((string) ($data['service_type'] ?? '')),
+            'service_id'   => (int) ($data['service_id'] ?? 0),
+            'room_id'      => (int) ($data['room_id'] ?? 0),
+            'slot_id'      => (int) ($data['slot_id'] ?? 0),
+            'check_in'     => sanitize_text_field((string) ($data['check_in'] ?? '')),
+            'check_out'    => sanitize_text_field((string) ($data['check_out'] ?? '')),
+            'adults'       => (int) ($data['adults'] ?? 1),
+            'children'     => (int) ($data['children'] ?? 0),
+            'guest_email'  => strtolower(sanitize_email((string) ($data['guest_email'] ?? ''))),
+        ]);
+        $idem_hash = $idem !== '' ? hash('sha256', $idem . '|' . $idem_scope . '|' . $idem_payload) : '';
         $idem_transient = $idem_hash !== '' ? 'tap_idem_' . $idem_hash : '';
         if ($idem_hash !== '') {
             // Persistent check first: a transient can be evicted or expire, and
@@ -294,7 +324,11 @@ class TAP_Booking {
         $d1 = self::parse_date($data['check_in'] ?? '');
         $d2 = self::parse_date($data['check_out'] ?? '');
         if ($d1 && $d2) {
-            $nights = max(1, $d1->diff($d2)->days);
+            $night_count = (int) $d1->diff($d2)->days;
+            // A same-day tour/experience is not a one-night stay: storing 0
+            // keeps vouchers, invoices and emails from showing "Noches: 1".
+            $single_day = in_array(sanitize_text_field($data['service_type'] ?? ''), ['tap_tour', 'tap_experience'], true);
+            $nights = $night_count > 0 ? $night_count : ($single_day ? 0 : 1);
         }
 
         $room_check_in = !empty($data['check_in']) ? sanitize_text_field($data['check_in']) : '';
@@ -329,7 +363,7 @@ class TAP_Booking {
         if (!empty($data['room_id']) && $room_check_in && $room_check_out) {
             $locks[] = 'tap_room_' . intval($data['room_id']);
         }
-        if (sanitize_text_field($data['service_type']) === 'tap_tour' && !empty($data['check_in'])) {
+        if (in_array(sanitize_text_field($data['service_type']), ['tap_tour', 'tap_experience'], true) && !empty($data['check_in'])) {
             $locks[] = 'tap_tour_' . intval($data['service_id']) . '_' . sanitize_text_field($data['check_in']);
         }
 
@@ -422,64 +456,78 @@ class TAP_Booking {
 
             $is_tour = in_array(sanitize_text_field($data['service_type']), ['tap_tour', 'tap_experience'], true);
             $is_request_mode = (self::booking_mode($data['service_type'], $data['service_id']) === 'request');
-            if (!$create_error && $is_tour && !$is_request_mode) {
+            if (!$create_error && $is_tour) {
                 $service_type = sanitize_text_field($data['service_type']);
                 $service_id = intval($data['service_id']);
                 $check_date = !empty($data['check_in']) ? sanitize_text_field($data['check_in']) : '';
-                // Resolve slot: prefer client-supplied slot_id, else first slot of the date.
-                if (!empty($data['slot_id'])) {
-                    $tour_slot_id = (int) $data['slot_id'];
-                } elseif ($check_date && class_exists('TAP_Tour_Availability')) {
-                    $day_slots = TAP_Tour_Availability::slots_for($service_type, $service_id, $check_date, $check_date);
-                    foreach ($day_slots as $sl) {
-                        if (!(int) $sl->is_blocked) {
-                            $tour_slot_id = (int) $sl->id;
-                            break;
+
+                if ('tap_tour' === $service_type && '' === $check_date) {
+                    $create_error = new WP_Error('date_required', __('Selecciona una fecha para el tour.', 'travel-agency-platform'));
+                }
+
+                // Resolve the slot for instant AND request bookings: a request
+                // must remember the chosen departure so acceptance can reserve
+                // the exact seat instead of validating a date aggregate only.
+                if (!$create_error) {
+                    if (!empty($data['slot_id'])) {
+                        $tour_slot_id = (int) $data['slot_id'];
+                    } elseif ($check_date && class_exists('TAP_Tour_Availability')) {
+                        $day_slots = TAP_Tour_Availability::slots_for($service_type, $service_id, $check_date, $check_date);
+                        foreach ($day_slots as $sl) {
+                            if (!(int) $sl->is_blocked) {
+                                $tour_slot_id = (int) $sl->id;
+                                break;
+                            }
                         }
                     }
                 }
 
                 // Validate slot belongs to this service/date and is not blocked.
-                if ($tour_slot_id && class_exists('TAP_Tour_Availability')) {
+                if (!$create_error && $tour_slot_id && class_exists('TAP_Tour_Availability')) {
                     $slot_ok = TAP_Tour_Availability::get_valid_slot_for_service($service_type, $service_id, $check_date, $tour_slot_id, false);
                     if (!$slot_ok) {
                         $create_error = new WP_Error('slot_invalid', __('El horario seleccionado no es válido para este tour o fecha.', 'travel-agency-platform'));
                     }
                 }
 
-                // Validate min_people / max_per_booking / min_age.
-                $min_people = (int) get_post_meta($service_id, $service_type === 'tap_experience' ? '_tap_exp_min_people' : '_tap_tour_min_people', true);
-                $max_per_booking = (int) get_post_meta($service_id, $service_type === 'tap_experience' ? '_tap_exp_max_per_booking' : '_tap_tour_max_per_booking', true);
-                $min_age = (int) get_post_meta($service_id, $service_type === 'tap_experience' ? '_tap_exp_min_age' : '_tap_tour_min_age', true);
-                $max_people = (int) get_post_meta($service_id, $service_type === 'tap_experience' ? '_tap_exp_max_people' : '_tap_tour_max_people', true);
+                // Validate min_people / max_per_booking / max_people and the
+                // capacity of the chosen departure (or the legacy date pool
+                // when the tour has no slot rows at all).
+                if (!$create_error) {
+                    $min_people = (int) get_post_meta($service_id, $service_type === 'tap_experience' ? '_tap_exp_min_people' : '_tap_tour_min_people', true);
+                    $max_per_booking = (int) get_post_meta($service_id, $service_type === 'tap_experience' ? '_tap_exp_max_per_booking' : '_tap_tour_max_per_booking', true);
+                    $max_people = (int) get_post_meta($service_id, $service_type === 'tap_experience' ? '_tap_exp_max_people' : '_tap_tour_max_people', true);
 
-                if ($min_people > 0 && $adults < $min_people) {
-                    $create_error = new WP_Error('min_people', sprintf(__('Este tour requiere un mínimo de %d personas.', 'travel-agency-platform'), $min_people));
-                } elseif ($max_per_booking > 0 && ($adults + $children) > $max_per_booking) {
-                    $create_error = new WP_Error('max_per_booking', sprintf(__('Máximo %d personas por reserva.', 'travel-agency-platform'), $max_per_booking));
-                } elseif ($max_people > 0 && ($adults + $children) > $max_people) {
-                    $create_error = new WP_Error('max_people', sprintf(__('La capacidad máxima del tour es %d personas.', 'travel-agency-platform'), $max_people));
-                } elseif ($tour_slot_id && class_exists('TAP_Tour_Availability')) {
-                    if (!TAP_Tour_Availability::is_available($tour_slot_id, $adults + $children)) {
-                        $slot = TAP_Tour_Availability::get_slot($tour_slot_id);
-                        if ($slot && (int) $slot->is_blocked) {
-                            $create_error = new WP_Error('slot_blocked', __('Esta fecha está bloqueada.', 'travel-agency-platform'));
+                    if ($min_people > 0 && $adults < $min_people) {
+                        $create_error = new WP_Error('min_people', sprintf(__('Este tour requiere un mínimo de %d personas.', 'travel-agency-platform'), $min_people));
+                    } elseif ($max_per_booking > 0 && ($adults + $children) > $max_per_booking) {
+                        $create_error = new WP_Error('max_per_booking', sprintf(__('Máximo %d personas por reserva.', 'travel-agency-platform'), $max_per_booking));
+                    } elseif ($max_people > 0 && ($adults + $children) > $max_people) {
+                        $create_error = new WP_Error('max_people', sprintf(__('La capacidad máxima del tour es %d personas.', 'travel-agency-platform'), $max_people));
+                    } elseif ($tour_slot_id && class_exists('TAP_Tour_Availability')) {
+                        if (!TAP_Tour_Availability::is_available($tour_slot_id, $adults + $children)) {
+                            $slot = TAP_Tour_Availability::get_slot($tour_slot_id);
+                            if ($slot && (int) $slot->is_blocked) {
+                                $create_error = new WP_Error('slot_blocked', __('Esta fecha está bloqueada.', 'travel-agency-platform'));
+                            } else {
+                                $create_error = new WP_Error('tour_full', __('El tour está completo para esta fecha/horario. Elige otra fecha.', 'travel-agency-platform'));
+                            }
+                        }
+                    } elseif (class_exists('TAP_Tour_Availability')) {
+                        // No slot resolved: only a tour without any slot rows
+                        // may fall back to the legacy date+capacity pool. If the
+                        // tour has a slot ledger, a date without rows means the
+                        // operator did not schedule that departure.
+                        $has_ledger = TAP_Tour_Availability::has_slots($service_type, $service_id);
+                        if (!$has_ledger) {
+                            $slots = self::tour_slots($service_id, $check_date, $service_type);
+                            $guests = $adults + $children;
+                            if ($slots['booked'] + $guests > $slots['capacity']) {
+                                $create_error = new WP_Error('tour_full', sprintf(__('El tour está completo para la fecha seleccionada. Quedan %d cupos y solicitaste %d.', 'travel-agency-platform'), $slots['remaining'], $guests));
+                            }
                         } else {
-                            $create_error = new WP_Error('tour_full', __('El tour está completo para esta fecha/horario. Elige otra fecha.', 'travel-agency-platform'));
+                            $create_error = new WP_Error('no_slot', __('No hay horarios disponibles para esta fecha.', 'travel-agency-platform'));
                         }
-                    }
-                } elseif (!$tour_slot_id && class_exists('TAP_Tour_Availability')) {
-                    // No slot found: check if any slots exist for this date.
-                    $day_slots = TAP_Tour_Availability::slots_for($service_type, $service_id, $check_date, $check_date);
-                    if (empty($day_slots)) {
-                        // No availability defined: fall back to legacy tour_slots check.
-                        $slots = self::tour_slots($service_id, $check_date);
-                        $guests = $adults + $children;
-                        if ($slots['booked'] + $guests > $slots['capacity']) {
-                            $create_error = new WP_Error('tour_full', sprintf(__('El tour está completo para la fecha seleccionada. Quedan %d cupos y solicitaste %d.', 'travel-agency-platform'), $slots['remaining'], $guests));
-                        }
-                    } else {
-                        $create_error = new WP_Error('no_slot', __('No hay horarios disponibles para esta fecha.', 'travel-agency-platform'));
                     }
                 }
             }
@@ -553,13 +601,21 @@ class TAP_Booking {
                 } else {
                     $booking_id = $wpdb->insert_id;
 
-                    // Book the tour slot (increment capacity).
+                    // Reserve the departure seat for instant bookings. Request
+                    // bookings keep the slot id but consume no seat until the
+                    // agency accepts them (update_status() books it then).
                     if ($booking_id && !empty($tour_slot_id) && class_exists('TAP_Tour_Availability')) {
-                        $slot_booked = TAP_Tour_Availability::book_slot($tour_slot_id, $adults + $children);
-                        if (!$slot_booked) {
-                            // Slot filled between selection and booking — cancel the booking.
-                            $wpdb->update($wpdb->prefix . 'tap_bookings', ['status' => 'cancelled', 'cancel_reason' => __('El horario seleccionado se llenó. Por favor selecciona otro horario.', 'travel-agency-platform')], ['id' => $booking_id], ['%s', '%s'], ['%d']);
-                            $create_error = new WP_Error('slot_full', __('El horario seleccionado ya no tiene cupos disponibles. Por favor selecciona otro horario.', 'travel-agency-platform'));
+                        if ($is_request_mode) {
+                            update_post_meta($booking_id, '_tap_slot_booked', '0');
+                        } else {
+                            $slot_booked = TAP_Tour_Availability::book_slot($tour_slot_id, $adults + $children);
+                            if (!$slot_booked) {
+                                // Slot filled between selection and booking — cancel the booking.
+                                $wpdb->update($wpdb->prefix . 'tap_bookings', ['status' => 'cancelled', 'cancel_reason' => __('El horario seleccionado se llenó. Por favor selecciona otro horario.', 'travel-agency-platform')], ['id' => $booking_id], ['%s', '%s'], ['%d']);
+                                $create_error = new WP_Error('slot_full', __('El horario seleccionado ya no tiene cupos disponibles. Por favor selecciona otro horario.', 'travel-agency-platform'));
+                            } else {
+                                update_post_meta($booking_id, '_tap_slot_booked', '1');
+                            }
                         }
                     }
 
@@ -661,7 +717,7 @@ class TAP_Booking {
 
         // 1. Release payment holds: unpaid pending bookings older than the
         //    hold window (default 30 min) are cancelled and their slots freed.
-        $hold_minutes = (int) apply_filters('tap_payment_hold_minutes', get_option('tap_payment_hold_minutes', 30));
+        $hold_minutes = self::payment_hold_minutes();
         if ($hold_minutes >= 1) {
             $hold_cutoff = gmdate('Y-m-d H:i:s', current_time('timestamp') - $hold_minutes * MINUTE_IN_SECONDS);
             $hold_ids = $wpdb->get_col($wpdb->prepare(
@@ -704,20 +760,20 @@ class TAP_Booking {
         }
     }
 
-    public static function tour_slots($service_id, $date = '') {
+    public static function tour_slots($service_id, $date = '', $service_type = 'tap_tour') {
         global $wpdb;
-        $cap = max(1, intval(get_post_meta($service_id, '_tap_tour_capacity', true)));
-        // Match TAP_Tour_Availability::get_effective_capacity() so the legacy
-        // path and the slot ledger apply the same overbooking rule.
-        $over_pct = max(0, (int) get_post_meta((int) $service_id, '_tap_tour_overbooking_pct', true));
-        if ($over_pct > 0) {
-            $cap = (int) ceil($cap * (1 + $over_pct / 100));
-        }
+        $service_type = sanitize_text_field($service_type ?: 'tap_tour');
+        // Use the same capacity fallback as the slot ledger. Legacy tours with
+        // no `_tap_tour_capacity` used to collapse to one seat, so almost every
+        // booking failed with "quedan 1 cupos".
+        $cap = class_exists('TAP_Tour_Availability')
+            ? TAP_Tour_Availability::service_capacity((int) $service_id, $service_type)
+            : max(1, (int) get_post_meta($service_id, ('tap_experience' === $service_type ? '_tap_exp_' : '_tap_tour_') . 'capacity', true));
         $booked = 0;
         if ($date) {
             $booked = intval($wpdb->get_var($wpdb->prepare(
-                "SELECT COALESCE(SUM(adults + children), 0) FROM {$wpdb->prefix}tap_bookings WHERE service_type = 'tap_tour' AND service_id = %d AND check_in = %s AND status NOT IN ('cancelled', 'refunded', 'request')",
-                $service_id, $date
+                "SELECT COALESCE(SUM(adults + children), 0) FROM {$wpdb->prefix}tap_bookings WHERE service_type = %s AND service_id = %d AND check_in = %s AND status NOT IN ('cancelled', 'refunded', 'request')",
+                $service_type, $service_id, $date
             )));
         }
         return [
@@ -778,6 +834,33 @@ class TAP_Booking {
     }
 
     /**
+     * Whether a booking actually consumed a seat in the slot ledger.
+     *
+     * Request-mode bookings store the chosen slot id but do not increment
+     * `booked` until acceptance. New bookings carry `_tap_slot_booked` = 0/1;
+     * legacy bookings without the flag are assumed to have consumed a seat so
+     * cancellations keep freeing the capacity they took.
+     */
+    private static function slot_was_booked($booking_id) {
+        $flag = get_post_meta((int) $booking_id, '_tap_slot_booked', true);
+        return '' === $flag || '1' === (string) $flag;
+    }
+
+    /** Release the seat once, only when this booking actually holds it. */
+    private static function release_booking_slot($booking_id, $booking) {
+        $slot_id = (int) ($booking->slot_id ?? 0);
+        if (!$slot_id || !class_exists('TAP_Tour_Availability')) {
+            return;
+        }
+        if (!self::slot_was_booked($booking_id)) {
+            return;
+        }
+        $seats = max(1, (int) ($booking->adults ?? 1) + (int) ($booking->children ?? 0));
+        TAP_Tour_Availability::release_slot($slot_id, $seats);
+        update_post_meta((int) $booking_id, '_tap_slot_booked', '0');
+    }
+
+    /**
      * Shared cancellation side-effects used by client and agency flows:
      * applies the policy penalty, flips payment_status to refunded when a
      * refund is actually due, voids any outstanding commission and fires the
@@ -807,12 +890,9 @@ class TAP_Booking {
 
         // Only the request that won the CAS may give the seat back. Releasing
         // before the claim let two concurrent cancellations return the same
-        // slot twice and inflate available capacity.
-        $slot_id = (int) ($booking->slot_id ?? 0);
-        if ($slot_id && class_exists('TAP_Tour_Availability')) {
-            $adults = (int) ($booking->adults ?? 1) + (int) ($booking->children ?? 0);
-            TAP_Tour_Availability::release_slot($slot_id, max(1, $adults));
-        }
+        // slot twice and inflate available capacity. Request bookings that
+        // never consumed a seat are skipped by release_booking_slot().
+        self::release_booking_slot((int) $booking_id, $booking);
 
         $refund = TAP_Refunds::cancellation_refund($booking);
 
@@ -1166,22 +1246,52 @@ class TAP_Booking {
                 return new WP_Error('room_unavailable', __('The room is not available for the selected dates.', 'travel-agency-platform'));
             }
         }
+        $accepted_slot_id = 0;
+        $accepted_seats   = 0;
         if ('request' === $prev && in_array($status, ['pending', 'confirmed'], true)
-            && 'tap_tour' === $booking->service_type && $booking->check_in) {
-            $guests  = (int) $booking->adults + (int) $booking->children;
+            && in_array($booking->service_type, ['tap_tour', 'tap_experience'], true) && $booking->check_in) {
+            $guests  = max(1, (int) $booking->adults + (int) $booking->children);
             $lock    = 'tap_tour_' . (int) $booking->service_id . '_' . $booking->check_in;
             if (1 !== (int) $wpdb->get_var($wpdb->prepare('SELECT GET_LOCK(%s, 5)', $lock))) {
                 return new WP_Error('booking_busy', __('No pudimos procesar la reserva en este momento. Intenta nuevamente en unos segundos.', 'travel-agency-platform'));
             }
             $tour_lock = $lock;
-            $slots = self::tour_slots((int) $booking->service_id, (string) $booking->check_in);
-            if ($slots['booked'] + $guests > $slots['capacity']) {
-                $wpdb->get_var($wpdb->prepare('SELECT RELEASE_LOCK(%s)', $tour_lock));
-                return new WP_Error(
-                    'tour_full',
-                    /* translators: 1: cupos ocupados, 2: capacidad del tour */
-                    sprintf(__('El tour ya no tiene cupos disponibles para la fecha seleccionada (%1$d de %2$d ocupados).', 'travel-agency-platform'), $slots['booked'] + $guests, $slots['capacity'])
-                );
+            $slot_id = (int) ($booking->slot_id ?? 0);
+            if ($slot_id && class_exists('TAP_Tour_Availability')) {
+                // The request stored the exact departure: reserve that seat
+                // atomically instead of trusting a date-wide aggregate.
+                $slot = TAP_Tour_Availability::get_valid_slot_for_service((string) $booking->service_type, (int) $booking->service_id, (string) $booking->check_in, $slot_id, false);
+                if (!$slot) {
+                    $wpdb->get_var($wpdb->prepare('SELECT RELEASE_LOCK(%s)', $tour_lock));
+                    return new WP_Error('slot_invalid', __('El horario solicitado ya no está disponible para este tour o fecha.', 'travel-agency-platform'));
+                }
+                if (!TAP_Tour_Availability::is_available($slot_id, $guests)) {
+                    $wpdb->get_var($wpdb->prepare('SELECT RELEASE_LOCK(%s)', $tour_lock));
+                    $slot_row = TAP_Tour_Availability::get_slot($slot_id);
+                    if ($slot_row && (int) $slot_row->is_blocked) {
+                        return new WP_Error('slot_blocked', __('Esta fecha está bloqueada.', 'travel-agency-platform'));
+                    }
+                    return new WP_Error('tour_full', __('El horario solicitado ya no tiene cupos disponibles. Contacta al cliente para ofrecer otra fecha u horario.', 'travel-agency-platform'));
+                }
+                if (!TAP_Tour_Availability::book_slot($slot_id, $guests)) {
+                    $wpdb->get_var($wpdb->prepare('SELECT RELEASE_LOCK(%s)', $tour_lock));
+                    return new WP_Error('tour_full', __('El horario solicitado ya no tiene cupos disponibles. Contacta al cliente para ofrecer otra fecha u horario.', 'travel-agency-platform'));
+                }
+                $accepted_slot_id = $slot_id;
+                $accepted_seats   = $guests;
+            } else {
+                // Legacy request without a slot id: validate the date pool.
+                if ('tap_tour' === $booking->service_type) {
+                    $slots = self::tour_slots((int) $booking->service_id, (string) $booking->check_in, (string) $booking->service_type);
+                    if ($slots['booked'] + $guests > $slots['capacity']) {
+                        $wpdb->get_var($wpdb->prepare('SELECT RELEASE_LOCK(%s)', $tour_lock));
+                        return new WP_Error(
+                            'tour_full',
+                            /* translators: 1: cupos ocupados, 2: capacidad del tour */
+                            sprintf(__('El tour ya no tiene cupos disponibles para la fecha seleccionada (%1$d de %2$d ocupados).', 'travel-agency-platform'), $slots['booked'] + $guests, $slots['capacity'])
+                        );
+                    }
+                }
             }
         }
 
@@ -1198,19 +1308,22 @@ class TAP_Booking {
             ['id' => $booking_id, 'status' => $prev]
         );
         if (1 !== $changed) {
+            if ($accepted_slot_id && class_exists('TAP_Tour_Availability')) {
+                TAP_Tour_Availability::release_slot($accepted_slot_id, $accepted_seats);
+            }
             if (null !== $tour_lock) {
                 $wpdb->get_var($wpdb->prepare('SELECT RELEASE_LOCK(%s)', $tour_lock));
             }
             return new WP_Error('lost_race', __('La reserva cambió en otra petición.', 'travel-agency-platform'));
         }
+        // The CAS won: the request now owns the seat it just reserved.
+        if ($accepted_slot_id) {
+            update_post_meta((int) $booking_id, '_tap_slot_booked', '1');
+        }
         // Release tour slot on cancellation only after winning the CAS
         // (unpaid bookings; paid ones are released in apply_cancellation()).
         if (in_array($status, ['cancelled', 'refunded'], true) && 'paid' !== $booking->payment_status) {
-            $slot_id = (int) ($booking->slot_id ?? 0);
-            if ($slot_id && class_exists('TAP_Tour_Availability')) {
-                $adults = (int) ($booking->adults ?? 1) + (int) ($booking->children ?? 0);
-                TAP_Tour_Availability::release_slot($slot_id, max(1, $adults));
-            }
+            self::release_booking_slot((int) $booking_id, $booking);
         }
         if (null !== $tour_lock) {
             $wpdb->get_var($wpdb->prepare('SELECT RELEASE_LOCK(%s)', $tour_lock));

@@ -13,7 +13,10 @@ class TAP_Money_State {
     private static $payment_map = [
         'pending'  => ['pending', 'partial', 'paid', 'failed', 'refunded'],
         'partial'  => ['partial', 'paid', 'failed', 'refunded'],
-        'paid'     => ['paid', 'refunded', 'partial', 'failed'],
+        // A captured payment can never "fail" afterwards: a late/duplicate
+        // failure webhook must not downgrade money we already hold. The only
+        // way out of paid is refunded (or no-op).
+        'paid'     => ['paid', 'refunded'],
         'failed'   => ['failed', 'pending', 'partial', 'paid'],
         'refunded' => ['refunded'],
     ];

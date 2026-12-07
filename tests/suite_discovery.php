@@ -66,7 +66,7 @@ tap_t_assert(false === strpos($search_src, "intval(\$atts['per_page']) * count(\
 tap_t_assert(false !== strpos($search_src, 'paginate_links('), 'search renders pagination links');
 tap_t_assert(false !== strpos($search_src, '-listbox'), 'autocomplete listbox id is unique per form');
 tap_t_assert(false !== strpos($search_src, "class=\"tap-card-carousel-slide\" aria-label="), 'carousel links have an accessible name');
-tap_t_assert(false !== strpos($booking_src, "get_option('tap_payment_hold_minutes', 30)"), 'hold timer uses the configured minutes');
+tap_t_assert(false !== strpos($booking_src, 'TAP_Booking::payment_hold_minutes()'), 'hold timer uses the configured minutes');
 tap_t_assert(false !== strpos($booking_src, "get_gmt_from_date(\$booking->created_at)"), 'hold timer uses an explicit timezone');
 tap_t_assert(false !== strpos($ajax_pub_src, 'TAP_Approval::exclude_from_query($acc_args'), 'autocomplete respects agency approval');
 

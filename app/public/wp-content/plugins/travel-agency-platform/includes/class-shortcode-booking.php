@@ -42,6 +42,10 @@ class TAP_Shortcode_Booking {
             $slots_by_date[$sl->date][] = $sl;
         }
         $available_dates = array_keys($slots_by_date);
+        // Tours created before the slot ledger existed have no rows at all:
+        // they must stay bookable by date only instead of showing an empty,
+        // permanently disabled date selector.
+        $has_tour_slots = $is_tour && !empty($tour_slots);
 
         $n = ++self::$form_instance;
         $form_id = 'tap-booking-form-' . $n;
@@ -78,19 +82,25 @@ class TAP_Shortcode_Booking {
                 <div class="tap-form-row">
                     <div class="tap-form-group">
                         <label for="tap_tour_date_<?php echo (int) $n; ?>"><?php esc_html_e('Fecha del tour', 'travel-agency-platform'); ?></label>
+                        <?php if ($has_tour_slots): ?>
                         <select id="tap_tour_date_<?php echo (int) $n; ?>" name="tour_date" class="tap-input" required>
                             <option value=""><?php esc_html_e('— Selecciona fecha —', 'travel-agency-platform'); ?></option>
                             <?php foreach ($available_dates as $dt): ?>
                                 <option value="<?php echo esc_attr($dt); ?>"><?php echo esc_html($dt); ?> (<?php echo count($slots_by_date[$dt]); ?> horarios)</option>
                             <?php endforeach; ?>
                         </select>
+                        <?php else: ?>
+                        <input type="date" id="tap_tour_date_<?php echo (int) $n; ?>" name="tour_date" class="tap-input" min="<?php echo esc_attr(current_time('Y-m-d')); ?>" required>
+                        <?php endif; ?>
                     </div>
+                    <?php if ($has_tour_slots): ?>
                     <div class="tap-form-group">
                         <label for="tap_tour_slot_<?php echo (int) $n; ?>"><?php esc_html_e('Horario', 'travel-agency-platform'); ?></label>
                         <select id="tap_tour_slot_<?php echo (int) $n; ?>" name="tour_slot" class="tap-input" required disabled>
                             <option value=""><?php esc_html_e('— Selecciona fecha primero —', 'travel-agency-platform'); ?></option>
                         </select>
                     </div>
+                    <?php endif; ?>
                 </div>
                 <input type="hidden" name="check_in" id="tap_check_in_<?php echo (int) $n; ?>" value="">
                 <input type="hidden" name="check_out" id="tap_check_out_<?php echo (int) $n; ?>" value="">
@@ -156,6 +166,7 @@ class TAP_Shortcode_Booking {
             var $form = $('#<?php echo esc_js($form_id); ?>');
             <?php if ($is_tour): ?>
             // Tour slot selector logic.
+            var tourHasSlots = <?php echo $has_tour_slots ? 'true' : 'false'; ?>;
             var slotsData = {};
             try { slotsData = JSON.parse($form.find('#tap-tour-slots-data-<?php echo (int) $n; ?>').text() || '{}'); } catch(e) {}
             function populateSlots(date) {
@@ -219,7 +230,7 @@ class TAP_Shortcode_Booking {
                 var total = parseFloat($form.find('#tap-total-amount-<?php echo (int) $n; ?>').text()) || 0;
 
                 <?php if ($is_tour): ?>
-                if (!$form.find('#tap_tour_slot_<?php echo (int) $n; ?>').val()) {
+                if (tourHasSlots && !$form.find('#tap_tour_slot_<?php echo (int) $n; ?>').val()) {
                     msg.removeClass('tap-success').addClass('tap-error')
                         .html('<p><?php echo esc_js(__('Selecciona una fecha y horario disponible.', 'travel-agency-platform')); ?></p>');
                     return;
@@ -564,10 +575,11 @@ class TAP_Shortcode_Booking {
                 <table class="tap-table">
                     <tr><td><strong><?php esc_html_e('Code:', 'travel-agency-platform'); ?></strong></td><td><?php echo esc_html($booking->booking_code); ?></td></tr>
                     <tr><td><strong><?php esc_html_e('Service:', 'travel-agency-platform'); ?></strong></td><td><?php echo $service ? esc_html($service->post_title) : 'N/D'; ?></td></tr>
+                    <?php $tap_summary_is_stay = 'tap_accommodation' === (string) $booking->service_type; ?>
                     <?php if ($booking->check_in): ?>
-                    <tr><td><strong><?php esc_html_e('Check-in:', 'travel-agency-platform'); ?></strong></td><td><?php echo esc_html($booking->check_in); ?></td></tr>
+                    <tr><td><strong><?php echo $tap_summary_is_stay ? esc_html__('Check-in:', 'travel-agency-platform') : esc_html__('Fecha:', 'travel-agency-platform'); ?></strong></td><td><?php echo esc_html($booking->check_in); ?></td></tr>
                     <?php endif; ?>
-                    <?php if ($booking->check_out): ?>
+                    <?php if ($tap_summary_is_stay && $booking->check_out): ?>
                     <tr><td><strong><?php esc_html_e('Check-out:', 'travel-agency-platform'); ?></strong></td><td><?php echo esc_html($booking->check_out); ?></td></tr>
                     <?php endif; ?>
                     <tr><td><strong><?php esc_html_e('Adults:', 'travel-agency-platform'); ?></strong></td><td><?php echo esc_html($booking->adults); ?></td></tr>
@@ -634,11 +646,14 @@ class TAP_Shortcode_Booking {
                 $tap_paypal_ready = TAP_PayPal::is_ready();
                 $tap_onvo_ready   = TAP_Onvo::is_ready();
                 $tap_both_ready   = $tap_paypal_ready && $tap_onvo_ready;
+                $tap_hold_minutes = TAP_Booking::payment_hold_minutes();
                 ?>
-                <div class="tap-checkout-hold-timer" id="tap-hold-timer" data-created="<?php echo esc_attr(get_date_from_gmt(get_gmt_from_date($booking->created_at), 'c')); ?>" data-hold-minutes="<?php echo esc_attr(max(1, (int) get_option('tap_payment_hold_minutes', 30))); ?>">
+                <?php if ($tap_hold_minutes > 0): ?>
+                <div class="tap-checkout-hold-timer" id="tap-hold-timer" data-created="<?php echo esc_attr(get_date_from_gmt(get_gmt_from_date($booking->created_at), 'c')); ?>" data-hold-minutes="<?php echo esc_attr($tap_hold_minutes); ?>">
                     <span class="tap-hold-timer-icon" aria-hidden="true">&#x23F1;</span>
                     <span class="tap-hold-timer-text"><?php esc_html_e('Tu reserva expira en', 'travel-agency-platform'); ?> <strong id="tap-hold-countdown">--:--</strong></span>
                 </div>
+                <?php endif; ?>
                 <div class="tap-checkout-payment">
                     <?php $tap_remaining = TAP_Booking::remaining_amount($booking); ?>
                     <?php if (TAP_Booking::amount_already_paid($booking) > 0 && $tap_remaining > 0): ?>
@@ -1057,6 +1072,7 @@ class TAP_Shortcode_Booking {
             if ($slot && !empty($slot->time_slot)) { $slot_time = substr((string) $slot->time_slot, 0, 5); }
         }
         $is_stay = 'tap_accommodation' === (string) $booking->service_type;
+        $signed_contracts = class_exists('TAP_Legal') ? TAP_Legal::contracts_for_booking((int) $booking->id) : [];
         $nights = max(1, (int) $booking->nights);
         if ($is_stay) {
             $desc = sprintf('%s · %d %s', $service_name, $nights, _n('night', 'nights', $nights, 'travel-agency-platform'));
@@ -1162,6 +1178,7 @@ class TAP_Shortcode_Booking {
                     </div>
 
                     <div class="tap-voucher-grid">
+                        <?php if ($is_stay): ?>
                         <div class="tap-voucher-cell">
                             <span class="tap-voucher-label"><?php esc_html_e('Check-in', 'travel-agency-platform'); ?></span>
                             <strong><?php echo esc_html($booking->check_in ? date_i18n(get_option('date_format'), strtotime($booking->check_in)) : '—'); ?></strong>
@@ -1174,6 +1191,18 @@ class TAP_Shortcode_Booking {
                             <span class="tap-voucher-label"><?php esc_html_e('Noches', 'travel-agency-platform'); ?></span>
                             <strong><?php echo (int) $nights; ?></strong>
                         </div>
+                        <?php else: ?>
+                        <div class="tap-voucher-cell">
+                            <span class="tap-voucher-label"><?php esc_html_e('Fecha', 'travel-agency-platform'); ?></span>
+                            <strong><?php echo esc_html($booking->check_in ? date_i18n(get_option('date_format'), strtotime($booking->check_in)) : '—'); ?></strong>
+                        </div>
+                        <?php if ($slot_time || $start_time): ?>
+                        <div class="tap-voucher-cell">
+                            <span class="tap-voucher-label"><?php esc_html_e('Hora', 'travel-agency-platform'); ?></span>
+                            <strong><?php echo esc_html($slot_time ?: substr($start_time, 0, 5)); ?></strong>
+                        </div>
+                        <?php endif; ?>
+                        <?php endif; ?>
                         <div class="tap-voucher-cell">
                             <span class="tap-voucher-label"><?php esc_html_e('Huéspedes', 'travel-agency-platform'); ?></span>
                             <strong><?php echo (int) $booking->adults; ?> <?php esc_html_e('adultos', 'travel-agency-platform'); ?><?php echo $booking->children ? ' · ' . (int) $booking->children . ' ' . esc_html__('niños', 'travel-agency-platform') : ''; ?></strong>
@@ -1252,6 +1281,30 @@ class TAP_Shortcode_Booking {
                         </div>
                         <?php endif; ?>
                     </div>
+
+                    <?php if ($signed_contracts): ?>
+                    <div class="tap-voucher-contracts">
+                        <h4><?php esc_html_e('Contratos firmados', 'travel-agency-platform'); ?></h4>
+                        <div class="tap-table-scroll"><table class="tap-table">
+                            <thead><tr>
+                                <th><?php esc_html_e('Documento', 'travel-agency-platform'); ?></th>
+                                <th><?php esc_html_e('Versión', 'travel-agency-platform'); ?></th>
+                                <th><?php esc_html_e('Firmante', 'travel-agency-platform'); ?></th>
+                                <th><?php esc_html_e('Fecha', 'travel-agency-platform'); ?></th>
+                            </tr></thead>
+                            <tbody>
+                                <?php foreach ($signed_contracts as $contract): ?>
+                                <tr>
+                                    <td><?php echo esc_html($contract->title ?: $contract->doc_key); ?></td>
+                                    <td>v<?php echo (int) $contract->version; ?></td>
+                                    <td><?php echo esc_html($contract->signer_name); ?></td>
+                                    <td><?php echo esc_html(date_i18n(get_option('date_format') . ' H:i', strtotime($contract->accepted_at))); ?></td>
+                                </tr>
+                                <?php endforeach; ?>
+                            </tbody>
+                        </table></div>
+                    </div>
+                    <?php endif; ?>
 
                     <div class="tap-voucher-notes">
                         <small><?php esc_html_e('Presenta este voucher el día del check-in. Cualquier cambio debe gestionarse con la agencia.', 'travel-agency-platform'); ?></small>

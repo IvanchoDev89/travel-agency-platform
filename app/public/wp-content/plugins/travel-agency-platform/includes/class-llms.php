@@ -46,7 +46,7 @@ class TAP_LLMS {
             'Buscar servicios'   => '/search-results/',
             'Tours'              => '/tour/',
             'Alojamientos'       => '/accommodation/',
-            'Destinos'           => '/destinations/',
+            'Destinos'           => '/destinos/',
             'Centro de soporte'  => '/centro-de-soporte/',
             'Privacidad'         => '/privacidad/',
         ];

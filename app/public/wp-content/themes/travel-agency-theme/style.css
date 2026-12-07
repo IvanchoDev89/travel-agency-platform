@@ -3086,3 +3086,9 @@ html.dark .tap-support-article-list-excerpt { color: var(--tap-neutral-600, #94a
 @media (max-width: 340px) {
   .site-footer .footer-brand h3 { font-size: 1.2rem; }
 }
+
+/* [tap_services] grid: the inline style sets the desktop column count,
+   collapse to one column on phones so cards stay readable. */
+@media (max-width: 640px) {
+  .tap-services-grid { grid-template-columns: 1fr !important; }
+}

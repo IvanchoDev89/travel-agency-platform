@@ -124,7 +124,7 @@ tap_t_assert($ok_i18n >= 5, "at least 5 template strings in es_ES .po (ok={$ok_i
 // ---- 10) WP 7.1 compat: setup_postdata global sync ----
 // Verify services_list shortcode returns proper titles (not empty)
 $svc = do_shortcode('[tap_services type="tap_tour" limit="1"]');
-$has_title = strpos($svc, '<h3>') !== false && strpos($svc, '</a></h3>') !== false;
+$has_title = (bool) preg_match('/<h3[^>]*>.*?<\/a><\/h3>/s', $svc);
 tap_t_assert($has_title, 'services_list renders titles (WP 7.1 compat)');
 
 tap_t_finish();

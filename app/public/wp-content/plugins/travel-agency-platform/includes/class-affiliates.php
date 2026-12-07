@@ -287,7 +287,7 @@ return $wpdb->prefix . 'tap_affiliate_conversions'; }
             ['label' => __('Inicio', 'travel-agency-platform'), 'url' => $base],
             ['label' => __('Buscar experiencias', 'travel-agency-platform'), 'url' => home_url('/search-results/?aff=' . $code)],
             ['label' => __('Tours', 'travel-agency-platform'), 'url' => home_url('/tours/?aff=' . $code)],
-            ['label' => __('Alojamientos', 'travel-agency-platform'), 'url' => home_url('/accommodations/?aff=' . $code)],
+            ['label' => __('Alojamientos', 'travel-agency-platform'), 'url' => home_url('/accommodation/?aff=' . $code)],
         ];
     }
 

@@ -724,6 +724,7 @@ class TAP_Emails_Send {
             'notes'            => $booking->notes ? nl2br(esc_html($booking->notes)) : '',
             'management_url'   => admin_url('admin.php?page=tap-bookings'),
             'voucher_url'      => home_url('/booking-detail/?code=' . rawurlencode($booking->booking_code)),
+            'is_tour'          => in_array($booking->service_type, ['tap_tour', 'tap_experience'], true),
         ];
 
         if ($include_client || $booking->service_id) {
@@ -766,9 +767,13 @@ class TAP_Emails_Send {
         $rows .= self::row(__('Código', 'travel-agency-platform'), esc_html($ctx['booking_code']));
         $rows .= self::row(__('Servicio', 'travel-agency-platform'), esc_html($ctx['service_name']));
         $rows .= self::row(__('Tipo', 'travel-agency-platform'), esc_html($ctx['service_type']));
-        $rows .= self::row(__('Check-in', 'travel-agency-platform'), esc_html($ctx['check_in']));
-        $rows .= self::row(__('Check-out', 'travel-agency-platform'), esc_html($ctx['check_out']));
-        $rows .= self::row(__('Noches', 'travel-agency-platform'), (string) $ctx['nights']);
+        if (empty($ctx['is_tour'])) {
+            $rows .= self::row(__('Check-in', 'travel-agency-platform'), esc_html($ctx['check_in']));
+            $rows .= self::row(__('Check-out', 'travel-agency-platform'), esc_html($ctx['check_out']));
+            $rows .= self::row(__('Noches', 'travel-agency-platform'), (string) $ctx['nights']);
+        } else {
+            $rows .= self::row(__('Fecha', 'travel-agency-platform'), esc_html($ctx['check_in']));
+        }
         $rows .= self::row(__('Huéspedes', 'travel-agency-platform'), sprintf('%d adultos, %d niños', $ctx['adults'], $ctx['children']));
         $rows .= self::row(__('Total', 'travel-agency-platform'), '<strong style="color:' . $primary . '">' . esc_html($ctx['total']) . '</strong>');
 

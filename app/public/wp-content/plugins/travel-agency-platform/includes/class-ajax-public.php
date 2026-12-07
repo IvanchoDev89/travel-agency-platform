@@ -265,7 +265,9 @@ class TAP_Ajax_Public {
         $d1 = TAP_Booking::parse_date($check_in);
         $d2 = TAP_Booking::parse_date($check_out);
         if ($d1 && $d2) {
-            $nights = max(1, $d1->diff($d2)->days);
+            $night_count = (int) $d1->diff($d2)->days;
+            $single_day = in_array($service_type, ['tap_tour', 'tap_experience'], true);
+            $nights = $night_count > 0 ? $night_count : ($single_day ? 0 : 1);
         }
 
         $extras_total = 0;
@@ -337,10 +339,11 @@ class TAP_Ajax_Public {
             if ($slot_id && class_exists('TAP_Tour_Availability')) {
                 $s = TAP_Tour_Availability::get_slot($slot_id);
                 if ($s) {
+                    $effective_cap = TAP_Tour_Availability::get_effective_capacity($s);
                     $capacity_response = [
-                        'capacity'  => (int) $s->capacity,
+                        'capacity'  => $effective_cap,
                         'booked'    => (int) $s->booked,
-                        'remaining' => max(0, (int) $s->capacity - (int) $s->booked),
+                        'remaining' => max(0, $effective_cap - (int) $s->booked),
                     ];
                 }
             } elseif ($check_in) {

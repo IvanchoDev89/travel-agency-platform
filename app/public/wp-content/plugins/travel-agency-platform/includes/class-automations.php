@@ -55,8 +55,11 @@ class TAP_Automations {
             return;
         }
         $minutes = max(1, min(20, (int) get_option('tap_payment_reminder_minutes', 10)));
-        $hold_raw = get_option('tap_payment_hold_minutes', '30');
-        $hold = (false === $hold_raw || '' === $hold_raw) ? 30 : max(1, (int) $hold_raw);
+        $hold = class_exists('TAP_Booking') ? TAP_Booking::payment_hold_minutes() : 30;
+        if ($hold < 1) {
+            // Hold disabled: there is no window left to send a reminder in.
+            return;
+        }
         if ($minutes >= $hold) {
             $minutes = max(1, $hold - 5); // never remind after the hold expired
         }

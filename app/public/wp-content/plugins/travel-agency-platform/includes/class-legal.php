@@ -368,16 +368,38 @@ class TAP_Legal {
     }
 
     /** [tap_my_contracts] — signed documents for the current user. */
+    /** Acceptances signed for a booking, newest first (voucher evidence). */
+    public static function contracts_for_booking($booking_id) {
+        global $wpdb;
+        $booking_id = (int) $booking_id;
+        if ($booking_id <= 0) {
+            return [];
+        }
+        return $wpdb->get_results($wpdb->prepare(
+            'SELECT a.*, d.title FROM ' . self::table_accept() . ' a
+             LEFT JOIN ' . self::table_docs() . ' d ON d.id = a.document_id
+             WHERE a.booking_id = %d ORDER BY a.accepted_at DESC, a.id DESC',
+            $booking_id
+        ));
+    }
+
     public static function my_contracts($atts = []) {
         if (!is_user_logged_in()) {
             return '<p>' . esc_html__('Inicia sesión para ver tus contratos.', 'travel-agency-platform') . '</p>';
         }
         global $wpdb;
+        $user = wp_get_current_user();
+        // Guests sign with user_id = 0 but the booking stores their email.
+        // Once that traveller creates an account, the evidence must follow
+        // them instead of disappearing from "Mis contratos".
+        $email = strtolower(sanitize_email((string) $user->user_email));
         $rows = $wpdb->get_results($wpdb->prepare(
             'SELECT a.*, d.title FROM ' . self::table_accept() . ' a
              LEFT JOIN ' . self::table_docs() . ' d ON d.id = a.document_id
-             WHERE a.user_id = %d ORDER BY a.accepted_at DESC LIMIT 100',
-            get_current_user_id()
+             WHERE a.user_id = %d OR (a.guest_email IS NOT NULL AND a.guest_email = %s)
+             ORDER BY a.accepted_at DESC LIMIT 100',
+            (int) $user->ID,
+            $email
         ));
         ob_start();
         echo '<div class="tap-my-contracts"><h2>' . esc_html__('Mis contratos', 'travel-agency-platform') . '</h2>';

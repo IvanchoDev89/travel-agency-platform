@@ -453,8 +453,9 @@ class TAP_Shortcode_Search {
 
         ob_start();
         $tap_prev_post = $GLOBALS['post'] ?? null;
+        $columns = max(1, min(6, (int) $atts['columns']));
         ?>
-        <div class="tap-services-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 24px;">
+        <div class="tap-services-grid" style="display: grid; grid-template-columns: repeat(<?php echo (int) $columns; ?>, 1fr); gap: 24px;">
             <?php
             foreach ($all_posts as $post):
                 setup_postdata($post);
@@ -472,7 +473,8 @@ class TAP_Shortcode_Search {
                     }
                 }
                 $price_key = class_exists('TAP_API') ? TAP_API::get_price_key($pt) : null;
-                $price = $price_key ? (float) get_post_meta($post->ID, $price_key, true) : 0.0;
+                $price = $price_key ? (float) get_post_meta($post->ID, $price_key, true) : 0;
+                $price_label = $price > 0 ? 'desde ' . TAP_Currency::fmt0($price) : __('Consultar precio', 'travel-agency-platform');
                 $is_featured = class_exists('TAP_Promotions') ? TAP_Promotions::is_featured((int) $post->ID) : false;
                 $location_name = '';
                 $terms_loc = get_the_terms($post->ID, 'tap_location');
@@ -534,6 +536,8 @@ class TAP_Shortcode_Search {
                         <?php endif; ?>
                         <?php if ($price > 0): ?>
                             <div class="tap-card-price"><span class="tap-card-price-amount"><?php echo esc_html(TAP_Currency::fmt0($price)); ?></span> <span class="tap-card-price-label"><?php esc_html_e('desde', 'travel-agency-platform'); ?></span></div>
+<?php else: ?>
+                            <div class="tap-card-price"><span><?php echo esc_html($price_label); ?></span></div>
                         <?php endif; ?>
                     </div>
                     <div class="tap-card-body" style="padding:16px;">

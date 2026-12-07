@@ -54,7 +54,7 @@ tap_t_assert(in_array($code, ['room_unavailable', 'lost_race'], true), 'refusal 
 
 /* --- tours: requests still reserve no seats ----------------------------------- */
 tap_t_assert(false !== strpos($src, "status NOT IN ('cancelled', 'refunded', 'request')"), 'tour capacity excludes requests');
-tap_t_assert(false !== strpos($src, '$is_tour && !$is_request_mode'), 'request-mode tours take no slot at creation');
+tap_t_assert(false !== strpos($src, 'if ($is_request_mode)') && false !== strpos($src, "_tap_slot_booked', '0'"), 'request-mode tours take no slot at creation');
 
 /* --- endpoint inventory and orphan notice ------------------------------------ */
 $inv = TAP_Endpoint_Inventory::issues();
