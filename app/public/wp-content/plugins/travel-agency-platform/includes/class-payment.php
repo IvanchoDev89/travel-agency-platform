@@ -253,13 +253,13 @@ class TAP_Payment {
         // Reconcile against what was actually charged, not the full booking
         // total: partial payments and retries are a supported flow.
         $intent_amount = isset($intent->amount) ? TAP_Onvo::from_minor_units($intent->amount, $intent->currency ?? 'USD') : 0;
-        $expected = (float) get_post_meta($booking_id, '_tap_onvo_expected_amount', true);
+        $expected = (float) TAP_Booking_Meta::get($booking_id, '_tap_onvo_expected_amount', true);
         if ($expected <= 0) { $expected = TAP_Booking::remaining_amount($booking); }
         if ($expected <= 0) { $expected = (float) $booking->total_amount; }
         if ($intent_amount > 0 && abs($intent_amount - $expected) > 0.01) {
             // Record a reviewable exception. Retrying the webhook cannot change
             // the amount, so acknowledge it instead of looping forever.
-            update_post_meta($booking_id, '_tap_payment_mismatch', wp_json_encode([
+            TAP_Booking_Meta::update($booking_id, '_tap_payment_mismatch', wp_json_encode([
                 'expected'   => round($expected, 2),
                 'received'   => round($intent_amount, 2),
                 'intent_id'  => (string) $intent_id,
@@ -287,11 +287,11 @@ class TAP_Payment {
         }
 
         // Store the payment intent ID for refunds.
-        update_post_meta($booking_id, '_tap_onvo_payment_intent_id', $intent_id);
+        TAP_Booking_Meta::update($booking_id, '_tap_onvo_payment_intent_id', $intent_id);
 
         // Mark the checkout-session order as completed and keep the intent id
         // as its capture reference (no duplicate ledger row).
-        $session_id = (string) get_post_meta($booking_id, '_tap_onvo_checkout_session_id', true);
+        $session_id = (string) TAP_Booking_Meta::get($booking_id, '_tap_onvo_checkout_session_id', true);
         if ('' !== $session_id) {
             self::record_order($session_id, 'booking', (int) $booking_id, (float) $intent_amount, 'completed', $intent_id);
         }
@@ -299,9 +299,9 @@ class TAP_Payment {
         // Store processor fee (Onvo: 3.5% + 2% retention).
         $processor_fee = round($intent_amount * 0.055, 2);
         $net_received = round($intent_amount - $processor_fee, 2);
-        update_post_meta($booking_id, '_tap_processor_fee', $processor_fee);
-        update_post_meta($booking_id, '_tap_net_received', $net_received);
-        update_post_meta($booking_id, '_tap_payment_gateway', 'onvo');
+        TAP_Booking_Meta::update($booking_id, '_tap_processor_fee', $processor_fee);
+        TAP_Booking_Meta::update($booking_id, '_tap_net_received', $net_received);
+        TAP_Booking_Meta::update($booking_id, '_tap_payment_gateway', 'onvo');
         return true;
     }
 
@@ -360,11 +360,18 @@ class TAP_Payment {
             return (int) $booking_id;
         }
 
-        // Legacy fallback: postmeta reference.
+        // Legacy fallback: booking meta moved out of wp_postmeta. Read the
+        // dedicated table first, then the old postmeta reference.
         $booking_id = $wpdb->get_var($wpdb->prepare(
-            "SELECT post_id FROM {$wpdb->postmeta} WHERE meta_key = '_tap_onvo_payment_intent_id' AND meta_value = %s",
+            "SELECT booking_id FROM {$wpdb->prefix}tap_booking_meta WHERE meta_key = '_tap_onvo_payment_intent_id' AND meta_value = %s LIMIT 1",
             $intent_id
         ));
+        if (!$booking_id) {
+            $booking_id = $wpdb->get_var($wpdb->prepare(
+                "SELECT post_id FROM {$wpdb->postmeta} WHERE meta_key = '_tap_onvo_payment_intent_id' AND meta_value = %s LIMIT 1",
+                $intent_id
+            ));
+        }
         return $booking_id ? (int) $booking_id : 0;
     }
 
@@ -409,10 +416,17 @@ class TAP_Payment {
         }
 
         // Legacy fallback: single postmeta reference written by create_order.
+        // Booking meta moved to its own table; check it before postmeta.
         $booking_id = $wpdb->get_var($wpdb->prepare(
-            "SELECT post_id FROM {$wpdb->postmeta} WHERE meta_key = '_tap_paypal_order_id' AND meta_value = %s",
+            "SELECT booking_id FROM {$wpdb->prefix}tap_booking_meta WHERE meta_key = '_tap_paypal_order_id' AND meta_value = %s LIMIT 1",
             $paypal_order_id
         ));
+        if (!$booking_id) {
+            $booking_id = $wpdb->get_var($wpdb->prepare(
+                "SELECT post_id FROM {$wpdb->postmeta} WHERE meta_key = '_tap_paypal_order_id' AND meta_value = %s LIMIT 1",
+                $paypal_order_id
+            ));
+        }
         return $booking_id ? (int) $booking_id : 0;
     }
 
@@ -437,7 +451,7 @@ class TAP_Payment {
         if ($booking_id) {
             $booking_id  = (int) $booking_id;
             $capture_id  = $capture->id ?? '';
-            $prev_capture = get_post_meta($booking_id, '_tap_paypal_capture_id', true);
+            $prev_capture = TAP_Booking_Meta::get($booking_id, '_tap_paypal_capture_id', true);
             if ($prev_capture && $capture_id && (string) $prev_capture === (string) $capture_id) {
                 self::$webhook_resolved = true;
                 return;
@@ -453,7 +467,7 @@ class TAP_Payment {
                 // AJAX capture normally wins the race against the webhook.
                 // 'already_paid' is that benign replay, not a failed capture.
                 if ('already_paid' !== $code) {
-                    update_post_meta($booking_id, '_tap_capture_issue', $code . ': ' . $recorded->get_error_message());
+                    TAP_Booking_Meta::update($booking_id, '_tap_capture_issue', $code . ': ' . $recorded->get_error_message());
                     do_action('tap_payment_capture_failed', $booking_id, 'paypal', $capture_id, $code);
                 }
                 // A lost race is resolved by the winning request; let PayPal
@@ -570,12 +584,12 @@ class TAP_Payment {
             // one let a redelivered earlier refund be subtracted twice, and
             // made two different partial refunds overwrite each other.
             if ('' !== $refund_id) {
-                $seen = (array) get_post_meta($booking_id, '_tap_paypal_refund_seen');
+                $seen = (array) TAP_Booking_Meta::get($booking_id, '_tap_paypal_refund_seen', false);
                 if (in_array($refund_id, $seen, true)) {
                     return;
                 }
-                add_post_meta($booking_id, '_tap_paypal_refund_seen', $refund_id);
-                update_post_meta($booking_id, '_tap_paypal_refund_id', $refund_id);
+                TAP_Booking_Meta::add($booking_id, '_tap_paypal_refund_seen', $refund_id);
+                TAP_Booking_Meta::update($booking_id, '_tap_paypal_refund_id', $refund_id);
             }
 
             $refund_value = isset($capture->amount->value) ? (float) $capture->amount->value : null;
@@ -587,7 +601,7 @@ class TAP_Payment {
             // not fully refunded and earned commission is not voided yet.
             $partial = null !== $refund_value && $original > 0 && $cumulative + 0.005 < $original;
             if ($partial) {
-                update_post_meta($booking_id, '_tap_refund_amount', $cumulative);
+                TAP_Booking_Meta::update($booking_id, '_tap_refund_amount', $cumulative);
                 $wpdb->update(
                     $wpdb->prefix . 'tap_bookings',
                     [

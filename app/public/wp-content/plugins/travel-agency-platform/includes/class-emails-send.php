@@ -203,7 +203,7 @@ class TAP_Emails_Send {
             return false;
         }
         $booking = TAP_Booking::get_booking($booking_id);
-        $code = $booking ? (string) get_post_meta($booking_id, '_tap_referral_code', true) : '';
+        $code = $booking ? (string) TAP_Booking_Meta::get($booking_id, '_tap_referral_code', true) : '';
         /* translators: %d: puntos ganados */
         $subject = sprintf(__('¡Ganaste %d puntos por referir un viaje!', 'travel-agency-platform'), (int) $points);
         $body = '<p>' . sprintf(

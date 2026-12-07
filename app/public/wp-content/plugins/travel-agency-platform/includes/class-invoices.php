@@ -270,7 +270,7 @@ class TAP_Invoices {
             'currency'          => (string) ($booking->currency ?? 'USD'),
             // Versioned legal terms accepted for this booking, frozen with the
             // rest of the billing evidence.
-            'legal'             => json_decode((string) get_post_meta((int) $booking->id, '_tap_legal_snapshot', true), true),
+            'legal'             => json_decode((string) TAP_Booking_Meta::get((int) $booking->id, '_tap_legal_snapshot', true), true),
         ];
     }
 

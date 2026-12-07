@@ -52,12 +52,12 @@ class TAP_Refunds {
             $refund_amount = $paid;
         }
         if ($refund_amount <= 0) {
-            update_post_meta($booking_id, '_tap_refund_error', '');
+            TAP_Booking_Meta::update($booking_id, '_tap_refund_error', '');
             return true;
         }
 
-        $capture_id = get_post_meta($booking_id, '_tap_paypal_capture_id', true);
-        $onvo_intent_id = get_post_meta($booking_id, '_tap_onvo_payment_intent_id', true);
+        $capture_id = TAP_Booking_Meta::get($booking_id, '_tap_paypal_capture_id', true);
+        $onvo_intent_id = TAP_Booking_Meta::get($booking_id, '_tap_onvo_payment_intent_id', true);
 
         // Never send the same refund twice: the nightly retry can run after a
         // gateway call whose success marker was lost to a fatal. A different
@@ -65,15 +65,15 @@ class TAP_Refunds {
         $currency = !empty($booking->currency) ? (string) $booking->currency : 'USD';
         $refund_hash = hash('sha256', ($capture_id ?: $onvo_intent_id) . '|'
             . number_format($refund_amount, 2, '.', '') . '|' . $currency);
-        if (get_post_meta($booking_id, '_tap_refund_executed_hash', true) === $refund_hash) {
-            delete_post_meta($booking_id, '_tap_refund_pending');
+        if (TAP_Booking_Meta::get($booking_id, '_tap_refund_executed_hash', true) === $refund_hash) {
+            TAP_Booking_Meta::delete($booking_id, '_tap_refund_pending');
             return true;
         }
 
         if (!$capture_id && !$onvo_intent_id) {
             // Payment was not captured online (office/cash/manual): nothing to
             // reverse at the gateway. Treat it as an offline refund.
-            delete_post_meta($booking_id, '_tap_refund_error');
+            TAP_Booking_Meta::delete($booking_id, '_tap_refund_error');
             return true;
         }
 
@@ -85,24 +85,24 @@ class TAP_Refunds {
         }
 
         if (is_wp_error($refunded)) {
-            update_post_meta($booking_id, '_tap_refund_error', $refunded->get_error_message());
+            TAP_Booking_Meta::update($booking_id, '_tap_refund_error', $refunded->get_error_message());
             return $refunded;
         }
 
         // Persist the claim only after the gateway confirmed the refund.
-        update_post_meta($booking_id, '_tap_refund_executed_hash', $refund_hash);
+        TAP_Booking_Meta::update($booking_id, '_tap_refund_executed_hash', $refund_hash);
         $refund_id = is_array($refunded) ? ($refunded['refund_id'] ?? $refunded['id'] ?? '') : '';
         // Register the gateway refund id so its later webhook replay is not
         // applied a second time by TAP_Payment::handle_capture_refunded().
         if ($capture_id && '' !== (string) $refund_id) {
-            add_post_meta($booking_id, '_tap_paypal_refund_seen', (string) $refund_id);
+            TAP_Booking_Meta::add($booking_id, '_tap_paypal_refund_seen', (string) $refund_id);
         }
         if ($capture_id) {
-            update_post_meta($booking_id, '_tap_paypal_refund_id', $refund_id);
+            TAP_Booking_Meta::update($booking_id, '_tap_paypal_refund_id', $refund_id);
         } else {
-            update_post_meta($booking_id, '_tap_onvo_refund_id', $refund_id);
+            TAP_Booking_Meta::update($booking_id, '_tap_onvo_refund_id', $refund_id);
         }
-        update_post_meta($booking_id, '_tap_refund_error', '');
+        TAP_Booking_Meta::update($booking_id, '_tap_refund_error', '');
         return true;
     }
 

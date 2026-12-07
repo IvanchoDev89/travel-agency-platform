@@ -68,7 +68,7 @@ $settled = TAP_Booking::agency_booking_action($partial_booking, 'settle_offline'
 tap_t_assert(true === $settled, 'offline settlement with evidence succeeds');
 $row = TAP_Booking::get_booking($partial_booking);
 tap_t_assert(abs(100.0 - (float) $row->amount_paid) < 0.01 && 'paid' === $row->payment_status, 'offline settlement fills only the outstanding balance');
-$evidence = json_decode((string) get_post_meta($partial_booking, '_tap_offline_settlement', true), true);
+$evidence = json_decode((string) TAP_Booking_Meta::get($partial_booking, '_tap_offline_settlement', true), true);
 tap_t_assert(is_array($evidence) && abs(70.0 - (float) ($evidence['added'] ?? 0)) < 0.01, 'offline settlement keeps the evidence');
 $no_reason = tap_t_seed_booking([
     'booking_code' => 'NOREASON-' . $sfx, 'service_type' => 'tap_tour', 'service_id' => 75,
@@ -116,7 +116,7 @@ $intent = (object) [
     'metadata' => (object) ['booking_id' => $mismatch_booking],
 ];
 tap_t_assert(true === $onvo->invoke(null, $intent), 'mismatched Onvo webhook is acknowledged (no infinite retry)');
-$mismatch = json_decode((string) get_post_meta($mismatch_booking, '_tap_payment_mismatch', true), true);
+$mismatch = json_decode((string) TAP_Booking_Meta::get($mismatch_booking, '_tap_payment_mismatch', true), true);
 tap_t_assert(is_array($mismatch) && abs(70.0 - (float) ($mismatch['received'] ?? 0)) < 0.01, 'amount mismatch recorded for review');
 tap_t_assert('pending' === TAP_Booking::get_booking($mismatch_booking)->payment_status, 'mismatched payment does not mark the booking paid');
 
@@ -157,7 +157,7 @@ $details = (object) ['amount' => (object) ['value' => '100.00', 'currency_code' 
         ],
     ]]]]]];
 TAP_Booking::record_paid_capture($bk, 'paypal', 'CAP-FEE-' . $sfx, $details);
-tap_t_assert(abs(3.5 - (float) get_post_meta($bk, '_tap_processor_fee', true)) < 0.01, 'processor fee persisted at capture');
+tap_t_assert(abs(3.5 - (float) TAP_Booking_Meta::get($bk, '_tap_processor_fee', true)) < 0.01, 'processor fee persisted at capture');
 $inv_id = TAP_Invoices::issue($bk);
 tap_t_assert((int) $inv_id > 0, 'invoice issued for refunded booking');
 $wpdb->update($wpdb->prefix . 'tap_bookings', ['refund_amount' => 25], ['id' => $bk]);
@@ -195,7 +195,7 @@ $credit = $wpdb->get_var($wpdb->prepare(
     $cb_agency, '%' . $wpdb->esc_like('disputa #' . (int) $dispute_id) . '%'
 ));
 tap_t_assert(abs(-10.0 - (float) $credit) < 0.01, 'paid commission is returned as a negative payout credit');
-tap_t_assert(in_array((int) $dispute_id, (array) get_post_meta($cb_booking, '_tap_dispute_clawbacks', true), true), 'clawback is idempotent by dispute id');
+tap_t_assert(in_array((int) $dispute_id, (array) TAP_Booking_Meta::get($cb_booking, '_tap_dispute_clawbacks', true), true), 'clawback is idempotent by dispute id');
 tap_t_assert('void' === TAP_Booking::get_booking($cb_booking)->commission_status, 'commission voided after the clawback');
 $wpdb->delete($wpdb->prefix . 'tap_disputes', ['booking_id' => $cb_booking]);
 $wpdb->delete(TAP_Agency_Payouts::table(), ['agency_id' => $cb_agency]);
@@ -214,7 +214,7 @@ TAP_Booking::prorate_commission_after_refund($pr_booking, 50);
 tap_t_assert(abs(5.0 - (float) TAP_Booking::get_booking($pr_booking)->commission_amount) < 0.01, 'cumulative 50% refund prorates commission to 5');
 TAP_Booking::prorate_commission_after_refund($pr_booking, 50);
 tap_t_assert(abs(5.0 - (float) TAP_Booking::get_booking($pr_booking)->commission_amount) < 0.01, 'redelivered refund does not prorate twice');
-tap_t_assert(abs(10.0 - (float) get_post_meta($pr_booking, '_tap_commission_original', true)) < 0.01, 'original commission preserved as evidence');
+tap_t_assert(abs(10.0 - (float) TAP_Booking_Meta::get($pr_booking, '_tap_commission_original', true)) < 0.01, 'original commission preserved as evidence');
 
 /* --- cleanup ----------------------------------------------------------------- */
 foreach ($cleanup_bookings as $bid) {

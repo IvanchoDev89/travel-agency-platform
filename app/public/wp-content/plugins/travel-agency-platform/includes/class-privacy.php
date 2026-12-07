@@ -712,6 +712,11 @@ class TAP_Privacy {
         ));
         foreach ((array) $guest_rows as $bid) {
             self::erase_booking_children((int) $bid, false);
+            // Booking metadata can hold payer details and must not outlive
+            // the erased booking (it also sits in the shared postmeta table).
+            if (class_exists('TAP_Booking_Meta')) {
+                TAP_Booking_Meta::delete_all_for_booking((int) $bid);
+            }
             $removed += (int) $wpdb->delete($wpdb->prefix . 'tap_bookings', ['id' => (int) $bid]);
         }
         if ($user_id) {

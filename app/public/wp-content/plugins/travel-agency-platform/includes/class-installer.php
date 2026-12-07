@@ -102,6 +102,19 @@ class TAP_Installer {
                 KEY booking_id (booking_id)
             ) $charset;",
 
+            // Booking metadata must never share the wp_postmeta id space: a
+            // booking id can collide with a real post id and take over (or
+            // lose) its payment/refund/slot flags. See TAP_Booking_Meta.
+            "CREATE TABLE IF NOT EXISTS {$wpdb->prefix}tap_booking_meta (
+                meta_id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+                booking_id bigint(20) unsigned NOT NULL,
+                meta_key varchar(255) DEFAULT NULL,
+                meta_value longtext,
+                PRIMARY KEY (meta_id),
+                KEY booking_id (booking_id),
+                KEY meta_key (meta_key(191))
+            ) $charset;",
+
             "CREATE TABLE IF NOT EXISTS {$wpdb->prefix}tap_agencies (
                 id bigint(20) NOT NULL AUTO_INCREMENT,
                 user_id bigint(20) NOT NULL,

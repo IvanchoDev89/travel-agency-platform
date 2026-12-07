@@ -156,7 +156,7 @@ class TAP_PayPal {
             return new WP_Error('paypal_order_error', $error);
         }
 
-        update_post_meta($booking_id, '_tap_paypal_order_id', $result->id);
+        TAP_Booking_Meta::update($booking_id, '_tap_paypal_order_id', $result->id);
 
         // Keep every created order in the payment ledger (not only the latest
         // postmeta reference). Orders from abandoned checkouts must still

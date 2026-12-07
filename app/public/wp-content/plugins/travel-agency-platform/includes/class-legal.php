@@ -314,7 +314,7 @@ class TAP_Legal {
         }
 
         if ($booking) {
-            update_post_meta((int) $booking_id, '_tap_legal_snapshot', wp_json_encode(array_map(static function ($d) {
+            TAP_Booking_Meta::update((int) $booking_id, '_tap_legal_snapshot', wp_json_encode(array_map(static function ($d) {
                 return ['key' => $d->doc_key, 'version' => (int) $d->version, 'hash' => $d->sha256];
             }, $documents)));
         }

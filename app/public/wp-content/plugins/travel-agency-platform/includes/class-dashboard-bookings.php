@@ -283,7 +283,7 @@ class TAP_Dashboard_Bookings {
             <h2><?php esc_html_e('Trazas de pago', 'travel-agency-platform'); ?></h2>
             <table class="wp-list-table widefat striped" style="max-width:800px;"><tbody>
                 <?php foreach ($meta_keys as $key => $label): ?>
-                    <?php $val = (string) get_post_meta($booking_id, $key, true); ?>
+                    <?php $val = (string) TAP_Booking_Meta::get($booking_id, $key, true); ?>
                     <?php if ('' !== $val): ?>
                         <tr><th><?php echo esc_html($label); ?></th><td style="word-break:break-all;"><?php echo esc_html($val); ?></td></tr>
                     <?php endif; ?>
@@ -552,7 +552,7 @@ $cal_m = (int) $cal_m;
                             <?php if (class_exists('TAP_Booking') && TAP_Booking::remaining_amount($b) > 0 && 'paid' !== $b->payment_status): ?>
                                 <br><small style="color:#b45309;"><?php echo esc_html(TAP_Currency::fmt(TAP_Booking::remaining_amount($b))); ?> <?php esc_html_e('pendiente', 'travel-agency-platform'); ?></small>
                             <?php endif; ?>
-                            <?php $refund_error = (string) get_post_meta((int) $b->id, '_tap_refund_error', true); ?>
+                            <?php $refund_error = (string) TAP_Booking_Meta::get((int) $b->id, '_tap_refund_error', true); ?>
                             <?php if ('' !== $refund_error): ?>
                                 <br><small style="color:#dc2626;" title="<?php echo esc_attr($refund_error); ?>"><?php esc_html_e('Reembolso fallido', 'travel-agency-platform'); ?></small>
                             <?php endif; ?>

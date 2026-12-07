@@ -304,9 +304,15 @@ class TAP_Ajax_Commerce {
             $booking_id = (int) TAP_Payment::find_booking_by_order($paypal_order_id);
         } else {
             $booking_id = (int) $wpdb->get_var($wpdb->prepare(
-                "SELECT post_id FROM {$wpdb->postmeta} WHERE meta_key = '_tap_paypal_order_id' AND meta_value = %s",
+                "SELECT booking_id FROM {$wpdb->prefix}tap_booking_meta WHERE meta_key = '_tap_paypal_order_id' AND meta_value = %s LIMIT 1",
                 $paypal_order_id
             ));
+            if (!$booking_id) {
+                $booking_id = (int) $wpdb->get_var($wpdb->prepare(
+                    "SELECT post_id FROM {$wpdb->postmeta} WHERE meta_key = '_tap_paypal_order_id' AND meta_value = %s LIMIT 1",
+                    $paypal_order_id
+                ));
+            }
         }
 
         if (!$booking_id) {
@@ -334,7 +340,7 @@ class TAP_Ajax_Commerce {
         if ('paid' === $booking->payment_status) {
             wp_send_json_success([
                 'status'       => 'COMPLETED',
-                'capture_id'   => get_post_meta($booking_id, '_tap_paypal_capture_id', true),
+                'capture_id'   => TAP_Booking_Meta::get($booking_id, '_tap_paypal_capture_id', true),
                 'booking_id'   => $booking_id,
                 'message'      => __('Payment completed successfully!', 'travel-agency-platform'),
             ]);
@@ -520,8 +526,8 @@ class TAP_Ajax_Commerce {
         // resolving only from the intent used to be circular and the booking
         // stayed unpaid after a successful charge.
         if (is_object($result) && !empty($result->id)) {
-            update_post_meta($booking_id, '_tap_onvo_checkout_session_id', (string) $result->id);
-            update_post_meta($booking_id, '_tap_onvo_expected_amount', $remaining);
+            TAP_Booking_Meta::update($booking_id, '_tap_onvo_checkout_session_id', (string) $result->id);
+            TAP_Booking_Meta::update($booking_id, '_tap_onvo_expected_amount', $remaining);
             TAP_Payment::record_order((string) $result->id, 'booking', (int) $booking_id, $remaining, 'pending');
         }
 

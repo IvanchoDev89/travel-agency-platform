@@ -61,7 +61,7 @@ $row = $fresh();
 tap_t_assert(abs(100.0 - (float) $row->refund_amount) < 0.01 && abs(0.0 - (float) $row->amount_paid) < 0.01,
     'cumulative full refund empties the balance');
 tap_t_assert('refunded' === $row->payment_status, 'booking closes once all money is back');
-$seen = (array) get_post_meta($booking_id, '_tap_paypal_refund_seen');
+$seen = (array) TAP_Booking_Meta::get($booking_id, '_tap_paypal_refund_seen', false);
 tap_t_assert(3 === count($seen), 'all three refund ids are recorded in the ledger');
 
 /* --- overpayment is flagged instead of absorbed ------------------------------ */
@@ -80,14 +80,14 @@ $over_row = $fresh_for = null;
 global $wpdb;
 $over_row = $wpdb->get_row($wpdb->prepare('SELECT amount_paid, payment_status FROM ' . $wpdb->prefix . 'tap_bookings WHERE id = %d', $over_booking));
 tap_t_assert(abs(100.0 - (float) $over_row->amount_paid) < 0.01, 'ledger keeps only the agreed amount');
-$over = json_decode((string) get_post_meta($over_booking, '_tap_overpayment', true), true);
+$over = json_decode((string) TAP_Booking_Meta::get($over_booking, '_tap_overpayment', true), true);
 tap_t_assert(is_array($over) && abs(20.0 - (float) ($over['surplus'] ?? 0)) < 0.01, 'surplus is recorded for manual refund');
 
 /* --- cleanup ----------------------------------------------------------------- */
-delete_post_meta($booking_id, '_tap_paypal_refund_seen');
+TAP_Booking_Meta::delete($booking_id, '_tap_paypal_refund_seen');
 $wpdb->delete(TAP_Payment::orders_table(), ['paypal_order_id' => $order_id]);
 $wpdb->delete($wpdb->prefix . 'tap_bookings', ['id' => $booking_id]);
-delete_post_meta($over_booking, '_tap_overpayment');
+TAP_Booking_Meta::delete($over_booking, '_tap_overpayment');
 $wpdb->delete($wpdb->prefix . 'tap_bookings', ['id' => $over_booking]);
 wp_set_current_user($orig_uid);
 tap_t_finish();

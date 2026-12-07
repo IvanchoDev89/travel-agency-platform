@@ -41,11 +41,16 @@ class TAP_Finance_Exceptions {
             '_tap_payment_mismatch' => __('Importe discrepante', 'travel-agency-platform'),
         ];
         foreach ($meta_issues as $key => $label) {
+            // Booking meta lives in its own table now; keep reading the legacy
+            // wp_postmeta row too so pre-migration bookings stay visible.
             $rows = $wpdb->get_results($wpdb->prepare(
-                "SELECT b.id, b.booking_code, b.total_amount, b.currency, pm.meta_value detail
+                "SELECT b.id, b.booking_code, b.total_amount, b.currency, COALESCE(bm.meta_value, pm.meta_value) detail
                    FROM {$b} b
-                   JOIN {$wpdb->postmeta} pm ON pm.post_id = b.id AND pm.meta_key = %s
+                   LEFT JOIN {$wpdb->prefix}tap_booking_meta bm ON bm.booking_id = b.id AND bm.meta_key = %s
+                   LEFT JOIN {$wpdb->postmeta} pm ON pm.post_id = b.id AND pm.meta_key = %s
+                  WHERE bm.meta_id IS NOT NULL OR pm.meta_id IS NOT NULL
                   ORDER BY b.id DESC LIMIT 50",
+                $key,
                 $key
             ));
             foreach ((array) $rows as $r) {

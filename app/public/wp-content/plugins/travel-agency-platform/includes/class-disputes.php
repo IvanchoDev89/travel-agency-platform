@@ -147,7 +147,7 @@ class TAP_Disputes {
         $amount = round((float) ($booking->commission_amount ?? 0), 2);
         if ($amount <= 0) { return false; }
 
-        $seen = (array) get_post_meta($booking_id, '_tap_dispute_clawbacks', true);
+        $seen = (array) TAP_Booking_Meta::get($booking_id, '_tap_dispute_clawbacks', true);
         if (in_array($dispute_id, $seen, true)) { return false; }
 
         $wpdb->insert(TAP_Agency_Payouts::table(), [
@@ -160,7 +160,7 @@ class TAP_Disputes {
         ]);
         if ($wpdb->insert_id) {
             $seen[] = $dispute_id;
-            update_post_meta($booking_id, '_tap_dispute_clawbacks', $seen);
+            TAP_Booking_Meta::update($booking_id, '_tap_dispute_clawbacks', $seen);
             if (class_exists('TAP_Audit_Log')) {
                 TAP_Audit_Log::log('dispute_commission_clawback', 'booking', $booking_id, (string) $amount, (int) $booking->agency_id, get_current_user_id());
             }

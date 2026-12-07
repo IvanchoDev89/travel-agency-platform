@@ -110,10 +110,10 @@ $r = TAP_Booking::client_cancel_request($b1, $owner);
 $row1 = TAP_Booking::get_booking($b1);
 tap_t_assert(true === $r, 'client cancels a paid-plus-capture booking');
 tap_t_assert('cancelled' === $row1->status && 'refunded' === $row1->payment_status, 'cancelled status AND refunded payment_status');
-tap_t_assert('REF-PP-1' === get_post_meta($b1, '_tap_paypal_refund_id', true), 'paypal refund id persisted after a real refund');
+tap_t_assert('REF-PP-1' === TAP_Booking_Meta::get($b1, '_tap_paypal_refund_id', true), 'paypal refund id persisted after a real refund');
 tap_t_assert(!empty($row1->refunded_at) && 'void' === $row1->commission_status, 'refund stamped + commission voided');
 tap_t_assert('strict' === $row1->cancellation_policy && abs((float) $row1->refund_amount - 50.0) < 0.001, 'policy penalty applied (strict 15d → 50%)');
-tap_t_assert('' === get_post_meta($b1, '_tap_refund_error', true), 'no refund error recorded on success');
+tap_t_assert('' === TAP_Booking_Meta::get($b1, '_tap_refund_error', true), 'no refund error recorded on success');
 tap_t_assert((int) $GLOBALS['rf_refund_calls'] === 1, 'paypal refund endpoint hit exactly once');
 rf_remove_mock();
 
@@ -133,7 +133,7 @@ $bookings[] = $b1b;
 $r = TAP_Booking::record_paid_capture($b1b, 'paypal', 'CAP-DUP-1', null);
 tap_t_assert(is_wp_error($r) && 'auto_refunded' === $r->get_error_code(), 'capture on a cancelled booking is auto-refunded');
 tap_t_assert((int) $GLOBALS['rf_refund_calls'] === 1, 'auto-refund hits the gateway exactly once');
-tap_t_assert('' === get_post_meta($b1b, '_tap_refund_error', true), 'auto-refund success leaves no refund error (retry would skip)');
+tap_t_assert('' === TAP_Booking_Meta::get($b1b, '_tap_refund_error', true), 'auto-refund success leaves no refund error (retry would skip)');
 TAP_Booking::retry_pending_refunds();
 tap_t_assert((int) $GLOBALS['rf_refund_calls'] === 1, 'retry cron does not refund the auto-refunded capture again');
 rf_remove_mock();
@@ -150,7 +150,7 @@ tap_t_assert(true === $r, 'cancellation still succeeds when the gateway refund f
 tap_t_assert('cancelled' === $row2->status, 'status cancelled even on refund failure');
 tap_t_assert('paid' === $row2->payment_status, 'payment_status stays paid (money was NOT returned)');
 tap_t_assert(empty($row2->refunded_at), 'refunded_at NOT stamped on failure');
-tap_t_assert('' !== get_post_meta($b2, '_tap_refund_error', true), 'refund error recorded for operators');
+tap_t_assert('' !== TAP_Booking_Meta::get($b2, '_tap_refund_error', true), 'refund error recorded for operators');
 
 // ── 3) offline payment (no capture) → ledger refund, no gateway call ──
 rf_install_mock(false);
@@ -214,7 +214,7 @@ rf_remove_mock();
 $row5 = TAP_Booking::get_booking($b5);
 tap_t_assert(true === $r2 && 'admin' === $row5->cancelled_by, 'an administrator can cancel a paid booking');
 tap_t_assert('refunded' === $row5->payment_status, 'admin cancel refunds real money');
-tap_t_assert('REF-PP-1' === get_post_meta($b5, '_tap_paypal_refund_id', true), 'admin cancel stores the paypal refund id');
+tap_t_assert('REF-PP-1' === TAP_Booking_Meta::get($b5, '_tap_paypal_refund_id', true), 'admin cancel stores the paypal refund id');
 
 // ── 6) double-booking guard: locked overlap check rejects a second stay ──
 $acc  = wp_insert_post(['post_type' => 'tap_accommodation', 'post_status' => 'publish', 'post_title' => 'Refund Acc']);

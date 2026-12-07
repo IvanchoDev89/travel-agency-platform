@@ -382,9 +382,9 @@ class TAP_Customer_Referrals {
             'discount_amount'  => (float) $discount,
             'fingerprint'      => self::fingerprint(),
         ]);
-        update_post_meta($booking_id, '_tap_referral_code', $code);
-        update_post_meta($booking_id, '_tap_referrer_user_id', (int) $referrer);
-        update_post_meta($booking_id, '_tap_referral_discount', (float) $discount);
+        TAP_Booking_Meta::update($booking_id, '_tap_referral_code', $code);
+        TAP_Booking_Meta::update($booking_id, '_tap_referrer_user_id', (int) $referrer);
+        TAP_Booking_Meta::update($booking_id, '_tap_referral_discount', (float) $discount);
         $row_id = (int) $wpdb->insert_id;
 
         // Anti-fraud: several different invitees booked from the same browser
@@ -419,7 +419,7 @@ class TAP_Customer_Referrals {
         if (!$booking) {
             return;
         }
-        $referrer = (int) get_post_meta($booking_id, '_tap_referrer_user_id', true);
+        $referrer = (int) TAP_Booking_Meta::get($booking_id, '_tap_referrer_user_id', true);
         if (!$referrer) {
             return;
         }
@@ -442,7 +442,7 @@ class TAP_Customer_Referrals {
                     'points_awarded' => 0,
                 ], ['id' => (int) $row->id], ['%s', '%d'], ['%d']);
             } else {
-                $code = (string) get_post_meta($booking_id, '_tap_referral_code', true);
+                $code = (string) TAP_Booking_Meta::get($booking_id, '_tap_referral_code', true);
                 $wpdb->insert(self::table(), [
                     'referrer_user_id' => $referrer,
                     'referred_user_id' => (int) $booking->client_id,
@@ -468,7 +468,7 @@ class TAP_Customer_Referrals {
                 'points_awarded'  => $points,
             ], ['id' => (int) $row->id], ['%s', '%d'], ['%d']);
         } else {
-            $code = (string) get_post_meta($booking_id, '_tap_referral_code', true);
+            $code = (string) TAP_Booking_Meta::get($booking_id, '_tap_referral_code', true);
             $wpdb->insert(self::table(), [
                 'referrer_user_id' => $referrer,
                 'referred_user_id' => (int) $booking->client_id,

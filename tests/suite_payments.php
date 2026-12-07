@@ -399,7 +399,7 @@ try {
     $wh_ref_row = TAP_Booking::get_booking($whr);
     tap_t_assert($wh_ref_row && 'refunded' === $wh_ref_row->payment_status, 'webhook CAPTURE.REFUNDED marks the booking refunded');
     tap_t_assert($wh_ref_row && 'void' === $wh_ref_row->commission_status, 'webhook CAPTURE.REFUNDED voids the earned commission');
-    tap_t_assert('CAP-WH-REF' === get_post_meta($whr, '_tap_paypal_refund_id', true), 'webhook CAPTURE.REFUNDED records the refund id');
+    tap_t_assert('CAP-WH-REF' === TAP_Booking_Meta::get($whr, '_tap_paypal_refund_id', true), 'webhook CAPTURE.REFUNDED records the refund id');
     $wh_call('handle_capture_refunded', $ev_ref);
     $wh_ref_row2 = TAP_Booking::get_booking($whr);
     tap_t_assert($wh_ref_row2 && 'refunded' === $wh_ref_row2->payment_status && 'void' === $wh_ref_row2->commission_status, 'webhook CAPTURE.REFUNDED replay is idempotent');
@@ -420,7 +420,7 @@ try {
     $wh_part_row = TAP_Booking::get_booking($whp);
     tap_t_assert($wh_part_row && 'paid' === $wh_part_row->payment_status, 'partial webhook refund keeps the booking paid');
     tap_t_assert($wh_part_row && 'owed' === $wh_part_row->commission_status, 'partial webhook refund does NOT void the commission');
-    tap_t_assert('CAP-WH-PART' === get_post_meta($whp, '_tap_paypal_refund_id', true), 'partial webhook refund records the refund id');
+    tap_t_assert('CAP-WH-PART' === TAP_Booking_Meta::get($whp, '_tap_paypal_refund_id', true), 'partial webhook refund records the refund id');
 
     // CHECKOUT.ORDER.APPROVED -> fires tap_payment_approved for the booking
     $wha = tap_t_seed_booking(['total_amount' => 20, 'payment_status' => 'pending', 'status' => 'pending', 'commission_status' => 'waiting']);

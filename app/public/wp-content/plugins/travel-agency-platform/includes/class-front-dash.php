@@ -245,9 +245,10 @@ class TAP_Front_Dash {
             }
         }
         $failed = (int) $wpdb->get_var($wpdb->prepare(
-            "SELECT COUNT(*) FROM {$wpdb->prefix}tap_bookings b
-              JOIN {$wpdb->postmeta} m ON m.post_id = b.id AND m.meta_key = '_tap_refund_error'
-             WHERE b.agency_id = %d AND m.meta_value <> '' AND m.meta_value IS NOT NULL", $agency
+            "SELECT COUNT(DISTINCT b.id) FROM {$wpdb->prefix}tap_bookings b
+              LEFT JOIN {$wpdb->prefix}tap_booking_meta bm ON bm.booking_id = b.id AND bm.meta_key = '_tap_refund_error'
+              LEFT JOIN {$wpdb->postmeta} m ON m.post_id = b.id AND m.meta_key = '_tap_refund_error'
+             WHERE b.agency_id = %d AND COALESCE(bm.meta_value, m.meta_value, '') <> ''", $agency
         ));
         if ($failed) {
             $items[] = [
@@ -1763,9 +1764,10 @@ exit; }
         }
         if ($agency_id) {
             $failed = (int) $wpdb->get_var($wpdb->prepare(
-                "SELECT COUNT(*) FROM {$wpdb->prefix}tap_bookings b
-                  JOIN {$wpdb->postmeta} m ON m.post_id = b.id AND m.meta_key = '_tap_refund_error'
-                 WHERE b.agency_id = %d AND m.meta_value <> '' AND m.meta_value IS NOT NULL", $agency_id
+                "SELECT COUNT(DISTINCT b.id) FROM {$wpdb->prefix}tap_bookings b
+                  LEFT JOIN {$wpdb->prefix}tap_booking_meta bm ON bm.booking_id = b.id AND bm.meta_key = '_tap_refund_error'
+                  LEFT JOIN {$wpdb->postmeta} m ON m.post_id = b.id AND m.meta_key = '_tap_refund_error'
+                 WHERE b.agency_id = %d AND COALESCE(bm.meta_value, m.meta_value, '') <> ''", $agency_id
             ));
             if ($failed) {
                 $items[] = [

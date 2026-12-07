@@ -606,7 +606,7 @@ class TAP_Booking {
                     // agency accepts them (update_status() books it then).
                     if ($booking_id && !empty($tour_slot_id) && class_exists('TAP_Tour_Availability')) {
                         if ($is_request_mode) {
-                            update_post_meta($booking_id, '_tap_slot_booked', '0');
+                            TAP_Booking_Meta::update($booking_id, '_tap_slot_booked', '0');
                         } else {
                             $slot_booked = TAP_Tour_Availability::book_slot($tour_slot_id, $adults + $children);
                             if (!$slot_booked) {
@@ -614,7 +614,7 @@ class TAP_Booking {
                                 $wpdb->update($wpdb->prefix . 'tap_bookings', ['status' => 'cancelled', 'cancel_reason' => __('El horario seleccionado se llenó. Por favor selecciona otro horario.', 'travel-agency-platform')], ['id' => $booking_id], ['%s', '%s'], ['%d']);
                                 $create_error = new WP_Error('slot_full', __('El horario seleccionado ya no tiene cupos disponibles. Por favor selecciona otro horario.', 'travel-agency-platform'));
                             } else {
-                                update_post_meta($booking_id, '_tap_slot_booked', '1');
+                                TAP_Booking_Meta::update($booking_id, '_tap_slot_booked', '1');
                             }
                         }
                     }
@@ -626,7 +626,7 @@ class TAP_Booking {
 
                     // Persist selected extras (upsells) on the booking.
                     if ($booking_id && !empty($data['extras']) && is_array($data['extras'])) {
-                        update_post_meta($booking_id, '_tap_booking_extras', implode(',', array_map('intval', (array) $data['extras'])));
+                        TAP_Booking_Meta::update($booking_id, '_tap_booking_extras', implode(',', array_map('intval', (array) $data['extras'])));
                     }
 
                     // Transport: auto-create trip and link to booking.
@@ -661,7 +661,7 @@ class TAP_Booking {
                         $aff_code = TAP_Affiliates::active_code();
                         if ($aff_code) {
                             TAP_Affiliates::on_booking_created($booking_id, $aff_code);
-                            update_post_meta($booking_id, '_tap_affiliate_code', $aff_code);
+                            TAP_Booking_Meta::update($booking_id, '_tap_affiliate_code', $aff_code);
                         }
                     }
 
@@ -842,7 +842,7 @@ class TAP_Booking {
      * cancellations keep freeing the capacity they took.
      */
     private static function slot_was_booked($booking_id) {
-        $flag = get_post_meta((int) $booking_id, '_tap_slot_booked', true);
+        $flag = TAP_Booking_Meta::get((int) $booking_id, '_tap_slot_booked', true);
         return '' === $flag || '1' === (string) $flag;
     }
 
@@ -857,7 +857,7 @@ class TAP_Booking {
         }
         $seats = max(1, (int) ($booking->adults ?? 1) + (int) ($booking->children ?? 0));
         TAP_Tour_Availability::release_slot($slot_id, $seats);
-        update_post_meta((int) $booking_id, '_tap_slot_booked', '0');
+        TAP_Booking_Meta::update((int) $booking_id, '_tap_slot_booked', '0');
     }
 
     /**
@@ -917,12 +917,12 @@ class TAP_Booking {
         // still reconcilable.
         $refund_success = true;
         if ($refundable > 0) {
-            update_post_meta($booking_id, '_tap_refund_pending', current_time('mysql'));
+            TAP_Booking_Meta::update($booking_id, '_tap_refund_pending', current_time('mysql'));
             $refund_result = TAP_Refunds::execute_refund($booking_id, $booking, $refundable);
             if (is_wp_error($refund_result)) {
                 $refund_success = false;
             } else {
-                delete_post_meta($booking_id, '_tap_refund_pending');
+                TAP_Booking_Meta::delete($booking_id, '_tap_refund_pending');
             }
         }
 
@@ -953,7 +953,7 @@ class TAP_Booking {
 
         if ($money_returned) {
             self::update_payment_status($booking_id, 'refunded');
-            do_action('tap_payment_refunded', $booking_id, 'paypal', get_post_meta($booking_id, '_tap_paypal_refund_id', true));
+            do_action('tap_payment_refunded', $booking_id, 'paypal', TAP_Booking_Meta::get($booking_id, '_tap_paypal_refund_id', true));
         }
 
         // A cancelled booking must never keep earning commission; force so even
@@ -1027,8 +1027,8 @@ class TAP_Booking {
                 // A real gateway capture for less than the total cannot be
                 // turned into "fully paid" by clicking a button: that would
                 // earn agency commission on money the platform never received.
-                $online_capture = (string) get_post_meta($booking->id, '_tap_paypal_capture_id', true)
-                    || (string) get_post_meta($booking->id, '_tap_onvo_payment_intent_id', true);
+                $online_capture = (string) TAP_Booking_Meta::get($booking->id, '_tap_paypal_capture_id', true)
+                    || (string) TAP_Booking_Meta::get($booking->id, '_tap_onvo_payment_intent_id', true);
                 if ($online_capture && (float) ($booking->amount_paid ?? 0) < (float) $booking->total_amount - 0.005) {
                     return new WP_Error(
                         'partial_online_payment',
@@ -1079,7 +1079,7 @@ class TAP_Booking {
                 if (1 !== $updated) {
                     return new WP_Error('payment_update_failed', __('Invalid payment status', 'travel-agency-platform'));
                 }
-                update_post_meta($booking->id, '_tap_offline_settlement', wp_json_encode([
+                TAP_Booking_Meta::update($booking->id, '_tap_offline_settlement', wp_json_encode([
                     'paid_before' => $paid_before,
                     'added'       => round($total - $paid_before, 2),
                     'total'       => $total,
@@ -1318,7 +1318,7 @@ class TAP_Booking {
         }
         // The CAS won: the request now owns the seat it just reserved.
         if ($accepted_slot_id) {
-            update_post_meta((int) $booking_id, '_tap_slot_booked', '1');
+            TAP_Booking_Meta::update((int) $booking_id, '_tap_slot_booked', '1');
         }
         // Release tour slot on cancellation only after winning the CAS
         // (unpaid bookings; paid ones are released in apply_cancellation()).
@@ -1371,7 +1371,7 @@ class TAP_Booking {
         foreach ($rows as $row) {
             $booking_id = (int) $row->id;
             $booking    = self::get_booking($booking_id);
-            if (!$booking || !get_post_meta($booking_id, '_tap_refund_error', true)) {
+            if (!$booking || !TAP_Booking_Meta::get($booking_id, '_tap_refund_error', true)) {
                 continue;
             }
 
@@ -1388,15 +1388,15 @@ class TAP_Booking {
                 continue;
             }
 
-            delete_post_meta($booking_id, '_tap_refund_pending');
-            delete_post_meta($booking_id, '_tap_refund_error');
+            TAP_Booking_Meta::delete($booking_id, '_tap_refund_pending');
+            TAP_Booking_Meta::delete($booking_id, '_tap_refund_error');
             self::update_payment_status($booking_id, 'refunded');
             $wpdb->update(
                 $wpdb->prefix . 'tap_bookings',
                 ['refunded_at' => current_time('mysql')],
                 ['id' => $booking_id]
             );
-            do_action('tap_payment_refunded', $booking_id, 'paypal', get_post_meta($booking_id, '_tap_paypal_refund_id', true));
+            do_action('tap_payment_refunded', $booking_id, 'paypal', TAP_Booking_Meta::get($booking_id, '_tap_paypal_refund_id', true));
             do_action('tap_booking_refund_retried', $booking_id);
         }
     }
@@ -1595,16 +1595,16 @@ class TAP_Booking {
                         return new WP_Error('lost_race', __('El pago se registró en otra petición.', 'travel-agency-platform'));
                     }
                     if ($capture_id) {
-                        update_post_meta((int) $booking_id, '_tap_paypal_capture_id', $capture_id);
+                        TAP_Booking_Meta::update((int) $booking_id, '_tap_paypal_capture_id', $capture_id);
                     }
                     if (null !== $details) {
                         $payload = is_string($details) ? $details : wp_json_encode($details, JSON_UNESCAPED_UNICODE);
-                        update_post_meta((int) $booking_id, '_tap_payment_details', $payload);
+                        TAP_Booking_Meta::update((int) $booking_id, '_tap_payment_details', $payload);
                         $breakdown = self::capture_breakdown($details);
                         if ($breakdown) {
-                            if (null !== $breakdown['fee']) { update_post_meta((int) $booking_id, '_tap_processor_fee', round($breakdown['fee'], 2)); }
-                            if (null !== $breakdown['net']) { update_post_meta((int) $booking_id, '_tap_net_received', round($breakdown['net'], 2)); }
-                            update_post_meta((int) $booking_id, '_tap_payment_gateway', (string) $method);
+                            if (null !== $breakdown['fee']) { TAP_Booking_Meta::update((int) $booking_id, '_tap_processor_fee', round($breakdown['fee'], 2)); }
+                            if (null !== $breakdown['net']) { TAP_Booking_Meta::update((int) $booking_id, '_tap_net_received', round($breakdown['net'], 2)); }
+                            TAP_Booking_Meta::update((int) $booking_id, '_tap_payment_gateway', (string) $method);
                         }
                     }
                     self::update_status((int) $booking_id, 'confirmed');
@@ -1617,11 +1617,11 @@ class TAP_Booking {
                     ['id' => (int) $booking_id, 'payment_status' => $booking->payment_status]
                 );
                 if ($capture_id) {
-                    update_post_meta((int) $booking_id, '_tap_paypal_capture_id', $capture_id);
+                    TAP_Booking_Meta::update((int) $booking_id, '_tap_paypal_capture_id', $capture_id);
                 }
                 if (null !== $details) {
                     $payload = is_string($details) ? $details : wp_json_encode($details, JSON_UNESCAPED_UNICODE);
-                    update_post_meta((int) $booking_id, '_tap_payment_details', $payload);
+                    TAP_Booking_Meta::update((int) $booking_id, '_tap_payment_details', $payload);
                 }
                 return new WP_Error('partial', __('Pago parcial recibido; la reserva aún no está pagada por completo.', 'travel-agency-platform'));
             }
@@ -1632,7 +1632,7 @@ class TAP_Booking {
         // it so an operator can return it.
         if ($captured && null !== $captured['value'] && $captured['value'] > $expected + 0.005) {
             $surplus = round($captured['value'] - $expected, 2);
-            update_post_meta((int) $booking_id, '_tap_overpayment', wp_json_encode([
+            TAP_Booking_Meta::update((int) $booking_id, '_tap_overpayment', wp_json_encode([
                 'captured'   => round($captured['value'], 2),
                 'expected'   => $expected,
                 'surplus'    => $surplus,
@@ -1654,16 +1654,16 @@ class TAP_Booking {
 
         self::update_status((int) $booking_id, 'confirmed');
         if ($capture_id) {
-            update_post_meta((int) $booking_id, '_tap_paypal_capture_id', $capture_id);
+            TAP_Booking_Meta::update((int) $booking_id, '_tap_paypal_capture_id', $capture_id);
         }
         if (null !== $details) {
             $payload = is_string($details) ? $details : wp_json_encode($details, JSON_UNESCAPED_UNICODE);
-            update_post_meta((int) $booking_id, '_tap_payment_details', $payload);
+            TAP_Booking_Meta::update((int) $booking_id, '_tap_payment_details', $payload);
             $breakdown = self::capture_breakdown($details);
             if ($breakdown) {
-                if (null !== $breakdown['fee']) { update_post_meta((int) $booking_id, '_tap_processor_fee', round($breakdown['fee'], 2)); }
-                if (null !== $breakdown['net']) { update_post_meta((int) $booking_id, '_tap_net_received', round($breakdown['net'], 2)); }
-                update_post_meta((int) $booking_id, '_tap_payment_gateway', (string) $method);
+                if (null !== $breakdown['fee']) { TAP_Booking_Meta::update((int) $booking_id, '_tap_processor_fee', round($breakdown['fee'], 2)); }
+                if (null !== $breakdown['net']) { TAP_Booking_Meta::update((int) $booking_id, '_tap_net_received', round($breakdown['net'], 2)); }
+                TAP_Booking_Meta::update((int) $booking_id, '_tap_payment_gateway', (string) $method);
             }
         }
         do_action('tap_payment_completed', (int) $booking_id, $method, $capture_id);
@@ -1734,11 +1734,11 @@ class TAP_Booking {
         $total = (float) $booking->total_amount;
         if ($total <= 0) { return false; }
 
-        $original = (float) get_post_meta($booking->id, '_tap_commission_original', true);
+        $original = (float) TAP_Booking_Meta::get($booking->id, '_tap_commission_original', true);
         if ($original <= 0) {
             $original = round((float) ($booking->commission_amount ?? 0), 2);
             if ($original <= 0) { return false; }
-            update_post_meta($booking->id, '_tap_commission_original', $original);
+            TAP_Booking_Meta::update($booking->id, '_tap_commission_original', $original);
         }
 
         $ratio = max(0.0, 1.0 - ($refund_amount / $total));
@@ -1747,7 +1747,7 @@ class TAP_Booking {
         if (abs($new - $current) < 0.005) { return false; }
 
         $wpdb->update($wpdb->prefix . 'tap_bookings', ['commission_amount' => $new], ['id' => (int) $booking->id]);
-        update_post_meta($booking->id, '_tap_commission_prorated', wp_json_encode([
+        TAP_Booking_Meta::update($booking->id, '_tap_commission_prorated', wp_json_encode([
             'original'     => $original,
             'refunded'     => $refund_amount,
             'new'          => $new,
@@ -1769,21 +1769,21 @@ class TAP_Booking {
         if (!$capture_id || !class_exists('TAP_PayPal') || !TAP_PayPal::is_ready()) {
             return;
         }
-        update_post_meta((int) $booking_id, '_tap_paypal_capture_id', $capture_id);
+        TAP_Booking_Meta::update((int) $booking_id, '_tap_paypal_capture_id', $capture_id);
         $booking = self::get_booking((int) $booking_id);
         $currency = $booking && !empty($booking->currency) ? (string) $booking->currency : 'USD';
         $result = TAP_PayPal::refund_capture($capture_id, null, $currency);
         if (is_wp_error($result)) {
-            update_post_meta((int) $booking_id, '_tap_refund_error', '[' . $reason . '] ' . $result->get_error_message());
-            update_post_meta((int) $booking_id, '_tap_refund_pending', current_time('mysql'));
+            TAP_Booking_Meta::update((int) $booking_id, '_tap_refund_error', '[' . $reason . '] ' . $result->get_error_message());
+            TAP_Booking_Meta::update((int) $booking_id, '_tap_refund_pending', current_time('mysql'));
             return;
         }
-        update_post_meta((int) $booking_id, '_tap_paypal_refund_id', $result['refund_id']);
+        TAP_Booking_Meta::update((int) $booking_id, '_tap_paypal_refund_id', $result['refund_id']);
         // Success must mirror TAP_Refunds::execute_refund(): clear the error so
         // the nightly retry cron (retry_pending_refunds) never refunds this
         // capture a second time.
-        delete_post_meta((int) $booking_id, '_tap_refund_pending');
-        update_post_meta((int) $booking_id, '_tap_refund_error', '');
+        TAP_Booking_Meta::delete((int) $booking_id, '_tap_refund_pending');
+        TAP_Booking_Meta::update((int) $booking_id, '_tap_refund_error', '');
     }
 
     public static function get_booking($booking_id) {

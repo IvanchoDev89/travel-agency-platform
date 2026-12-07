@@ -46,7 +46,7 @@ $booking_ids[] = $bid;
 $order = TAP_PayPal::create_order($bid, home_url('/checkout'), home_url('/'));
 tap_t_assert(is_array($order) && $order['order_id'] === 'ORD-PP-1', 'create_order returns mock order id');
 tap_t_assert($order['approval_url'] === 'https://pp.test/approve', 'create_order extracts payer-action URL');
-tap_t_assert(get_post_meta($bid, '_tap_paypal_order_id', true) === 'ORD-PP-1', 'paypal order id persisted on booking');
+tap_t_assert(TAP_Booking_Meta::get($bid, '_tap_paypal_order_id', true) === 'ORD-PP-1', 'paypal order id persisted on booking');
 
 // currency sent to PayPal follows the service's currency meta
 $prefix = class_exists('TAP_Post_Types') ? TAP_Post_Types::meta_prefix($service_type) : '';

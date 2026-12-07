@@ -43,6 +43,26 @@ if ($idem_service_id) {
     $tap_cleanup = [];
 }
 
+/* --- booking meta is isolated from the wp_postmeta id space ------------------ */
+$bm_booking = tap_t_seed_booking(['booking_code' => 'META-' . $sfx, 'service_type' => 'tap_tour', 'service_id' => 0]);
+TAP_Booking_Meta::update($bm_booking, '_tap_slot_booked', '0');
+tap_t_assert('0' === TAP_Booking_Meta::get($bm_booking, '_tap_slot_booked'), 'booking meta roundtrip');
+update_post_meta($bm_booking, '_tap_legacy_flag', 'legacy');
+tap_t_assert('legacy' === TAP_Booking_Meta::get($bm_booking, '_tap_legacy_flag'), 'legacy postmeta row is still readable');
+TAP_Booking_Meta::update($bm_booking, '_tap_legacy_flag', 'new');
+tap_t_assert('new' === TAP_Booking_Meta::get($bm_booking, '_tap_legacy_flag'), 'dedicated table wins over the legacy row');
+TAP_Booking_Meta::delete($bm_booking, '_tap_legacy_flag');
+tap_t_assert('' === TAP_Booking_Meta::get($bm_booking, '_tap_legacy_flag'), 'delete clears both stores');
+tap_t_assert('' === get_post_meta($bm_booking, '_tap_legacy_flag', true), 'legacy row is really gone');
+TAP_Booking_Meta::add($bm_booking, '_tap_multi', 'a');
+TAP_Booking_Meta::add($bm_booking, '_tap_multi', 'b');
+tap_t_assert(['a', 'b'] === TAP_Booking_Meta::get($bm_booking, '_tap_multi', false), 'multi-value read keeps every row');
+update_post_meta($bm_booking, '_tap_slot_booked', '1'); // legacy row
+TAP_Booking_Meta::delete_all_for_booking($bm_booking);
+tap_t_assert([] === TAP_Booking_Meta::get($bm_booking, '_tap_multi', false), 'wipe clears booking metadata');
+tap_t_assert('' === get_post_meta($bm_booking, '_tap_slot_booked', true), 'wipe clears legacy booking-only keys');
+$wpdb->delete($wpdb->prefix . 'tap_bookings', ['id' => $bm_booking]);
+
 /* --- money source wiring ------------------------------------------------------ */
 $money = (string) file_get_contents($base . 'class-dashboard-money.php');
 tap_t_assert(2 === substr_count($money, "SELECT GET_LOCK(%s, 5)\", \$lock)") || false !== strpos($money, 'GET_LOCK'),

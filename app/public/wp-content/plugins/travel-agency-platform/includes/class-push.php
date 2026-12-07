@@ -88,7 +88,7 @@ class TAP_Push {
             $tomorrow
         ));
         foreach ($bookings as $b) {
-            if (get_post_meta($b->id, '_tap_reminder_sent', true)) {
+            if (TAP_Booking_Meta::get($b->id, '_tap_reminder_sent', true)) {
                 continue;
             }
             if (!empty($b->client_id)) {
@@ -98,7 +98,7 @@ class TAP_Push {
             if ($agency_user) {
                 self::send($agency_user, __('Recordatorio de tour', 'travel-agency-platform'), sprintf(__('Tienes un tour mañana: reserva %s.', 'travel-agency-platform'), $b->booking_code), home_url('/mi-cuenta/?seccion=bo-operations'), 'reminder');
             }
-            update_post_meta($b->id, '_tap_reminder_sent', 1);
+            TAP_Booking_Meta::update($b->id, '_tap_reminder_sent', 1);
         }
     }
 

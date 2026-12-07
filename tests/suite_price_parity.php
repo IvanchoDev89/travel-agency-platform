@@ -156,7 +156,7 @@ $r1 = TAP_Refunds::execute_refund($refund_booking, null, 50);
 $r2 = TAP_Refunds::execute_refund($refund_booking, null, 50);
 tap_t_assert(!is_wp_error($r1) && !is_wp_error($r2), 'both refund calls report success');
 tap_t_assert(1 === $count_refunds() - $before, 'a repeated identical refund hits the gateway only once');
-tap_t_assert('' !== (string) get_post_meta($refund_booking, '_tap_refund_executed_hash', true), 'refund claim persisted');
+tap_t_assert('' !== (string) TAP_Booking_Meta::get($refund_booking, '_tap_refund_executed_hash', true), 'refund claim persisted');
 tap_t_remove_paypal_mock();
 
 /* --- cleanup ------------------------------------------------------------------ */

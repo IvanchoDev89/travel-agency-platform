@@ -9,6 +9,12 @@ if (!function_exists('tap_t_pass')) {
     $GLOBALS['tap_failures'] = 0;
     $GLOBALS['tap_passes']   = 0;
 
+    // Ids can be reused after a MySQL restart: drop metadata whose booking was
+    // deleted by a previous run so a fresh booking never inherits it.
+    if (class_exists('TAP_Booking_Meta')) {
+        TAP_Booking_Meta::purge_orphans();
+    }
+
     function tap_t_pass($msg) {
         $GLOBALS['tap_passes']++;
         echo "[PASS] {$msg}\n";
@@ -40,6 +46,11 @@ if (!function_exists('tap_t_pass')) {
         $ids = array_values(array_unique(array_map('intval', $booking_ids)));
         $in  = implode(',', $ids);
         $wpdb->query("DELETE FROM {$wpdb->prefix}tap_bookings WHERE id IN ({$in})");
+        // Booking metadata lives in its own table now: drop it with the row so
+        // suites never leak orphan meta into later runs.
+        if ((bool) $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $wpdb->prefix . 'tap_booking_meta'))) {
+            $wpdb->query("DELETE FROM {$wpdb->prefix}tap_booking_meta WHERE booking_id IN ({$in})");
+        }
         // A ledger row may group several bookings in one booking_ids cell
         // ("5,9"); IN() only matches single-id rows, so also drop any row whose
         // whole set is contained in the ids we are cleaning up.
@@ -68,7 +79,12 @@ if (!function_exists('tap_t_pass')) {
             'created_at'       => current_time('mysql'),
         ];
         $wpdb->insert($wpdb->prefix . 'tap_bookings', array_merge($defaults, $overrides));
-        return (int) $wpdb->insert_id;
+        $seed_id = (int) $wpdb->insert_id;
+        if ($seed_id && class_exists('TAP_Booking_Meta')) {
+            // A reused id must start clean (see purge_orphans()).
+            TAP_Booking_Meta::delete_all_for_booking($seed_id);
+        }
+        return $seed_id;
     }
 
     /** Drop consent rows left behind by throwaway (@example.*) test users. */

@@ -62,8 +62,12 @@ class TAP_Test_Data {
                 $wpdb->delete($wpdb->prefix . $child, ['booking_id' => (int) $bid]);
             }
             $wpdb->delete($wpdb->prefix . 'tap_payout_bookings', ['booking_id' => (int) $bid]);
+            if (class_exists('TAP_Booking_Meta')) {
+                TAP_Booking_Meta::delete_all_for_booking((int) $bid);
+            }
             $wpdb->delete($wpdb->prefix . 'tap_bookings', ['id' => (int) $bid]);
         }
+        $wpdb->query("DELETE FROM {$wpdb->prefix}tap_booking_meta WHERE booking_id NOT IN (SELECT id FROM {$b})");
         $wpdb->query("DELETE FROM {$wpdb->prefix}tap_payout_bookings WHERE booking_id NOT IN (SELECT id FROM {$b})");
         $wpdb->query("DELETE FROM {$wpdb->prefix}tap_payout_bookings WHERE payout_id NOT IN (SELECT id FROM {$wpdb->prefix}tap_commission_payments)");
         $wpdb->query("DELETE FROM {$wpdb->prefix}tap_invoices WHERE booking_id NOT IN (SELECT id FROM {$b})");
