@@ -506,13 +506,7 @@ class TAP_Ajax_Commerce {
             'description' => sprintf(__('Booking %s - %s', 'travel-agency-platform'), $booking->booking_code, $service_name),
         ],];
 
-        // Get connected account for the agency (marketplace).
-        $on_behalf_of = '';
-        if ($booking->agency_id) {
-            $on_behalf_of = get_post_meta($booking->agency_id, '_tap_onvo_connected_account_id', true);
-        }
-
-        $result = TAP_Onvo::create_checkout_session($line_items, $return_url, $cancel_url, $on_behalf_of, [
+        $result = TAP_Onvo::create_checkout_session($line_items, $return_url, $cancel_url, '', [
             'booking_id'   => $booking->id,
             'booking_code' => $booking->booking_code,
         ]);

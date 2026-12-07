@@ -17,7 +17,6 @@ defined('ABSPATH') || exit;
  */
 class TAP_Onvo {
     private static $secret_key       = '';
-    private static $publishable_key  = '';
     private static $webhook_secret   = '';
 
     public static function init() {
@@ -26,31 +25,12 @@ class TAP_Onvo {
         } else {
             self::$secret_key = (string) get_option('tap_onvo_secret_key', '');
         }
-        if (defined('ONVO_PUBLISHABLE_KEY')) {
-            self::$publishable_key = (string) ONVO_PUBLISHABLE_KEY;
-        } else {
-            self::$publishable_key = (string) get_option('tap_onvo_publishable_key', '');
-        }
         self::$webhook_secret = (string) get_option('tap_onvo_webhook_secret', '');
-    }
-
-    public static function get_secret_key() {
-        self::init();
-        return self::$secret_key;
-    }
-
-    public static function get_publishable_key() {
-        self::init();
-        return self::$publishable_key;
     }
 
     public static function get_webhook_secret() {
         self::init();
         return self::$webhook_secret;
-    }
-
-    public static function get_app_fee() {
-        return (float) get_option('tap_onvo_app_fee', 5);
     }
 
     public static function is_ready() {
@@ -140,133 +120,6 @@ class TAP_Onvo {
     }
 
     /* ------------------------------------------------------------------ */
-    /* Payment Intents                                                     */
-    /* ------------------------------------------------------------------ */
-
-    /**
-     * Crea una intención de pago.
-     *
-     * @param float  $amount       Monto decimal.
-     * @param string $currency     Código de moneda (CRC, USD).
-     * @param string $description  Descripción.
-     * @param string $on_behalf_of  Connected account ID (marketplace).
-     * @param array  $metadata     Metadata interna.
-     * @param string $capture_method 'automatic' (default) o 'manual'.
-     *
-     * @return array|WP_Error { id, amount, currency, status, ... }
-     */
-    public static function create_payment_intent($amount, $currency = null, $description = '', $on_behalf_of = '', $metadata = [], $capture_method = 'automatic') {
-        $currency = $currency ?: (class_exists('TAP_Currency') ? TAP_Currency::code() : 'USD');
-        $body = [
-            'amount'         => self::to_minor_units($amount, $currency),
-            'currency'       => strtoupper($currency),
-            'description'    => $description,
-            'captureMethod'  => $capture_method,
-        ];
-        if (!empty($on_behalf_of)) {
-            $body['onBehalfOf'] = $on_behalf_of;
-        }
-        if (!empty($metadata)) {
-            $body['metadata'] = $metadata;
-        }
-
-        return self::request('POST', '/payment-intents', $body);
-    }
-
-    /**
-     * Crea un método de pago de tipo tarjeta (client-side con publishable key,
-     * pero este helper permite crearlo server-side si se envían datos tokenizados).
-     *
-     * NOTA: Para reducir alcance PCI, preferir el SDK web de Onvo en el cliente.
-     *
-     * @return array|WP_Error
-     */
-    public static function create_payment_method_card($card, $billing = [], $customer = []) {
-        $body = [
-            'type' => 'card',
-            'card' => $card,
-        ];
-        if (!empty($billing)) {
-            $body['billing'] = $billing;
-        }
-        if (!empty($customer)) {
-            $body['customer'] = $customer;
-        }
-        return self::request('POST', '/payment-methods', $body);
-    }
-
-    /**
-     * Crea un método de pago SINPE Móvil.
-     *
-     * @param string $identification     Cédula (formato con guiones).
-     * @param int    $identification_type Tipo (0–9).
-     * @param string $mobile_number      Número SINPE del comprador.
-     * @param array  $billing            Datos de facturación.
-     *
-     * @return array|WP_Error
-     */
-    public static function create_payment_method_mobile($identification, $identification_type, $mobile_number, $billing = []) {
-        $body = [
-            'type' => 'mobile_number',
-            'mobileNumber' => [
-                'identification'     => $identification,
-                'identificationType' => (int) $identification_type,
-                'number'             => $mobile_number,
-            ],
-        ];
-        if (!empty($billing)) {
-            $body['billing'] = $billing;
-        }
-        return self::request('POST', '/payment-methods', $body);
-    }
-
-    /**
-     * Confirma una intención de pago con un método de pago.
-     *
-     * @return array|WP_Error
-     */
-    public static function confirm_payment_intent($intent_id, $payment_method_id, $return_url = '') {
-        $body = [
-            'paymentMethodId' => $payment_method_id,
-        ];
-        if (!empty($return_url)) {
-            $body['returnUrl'] = $return_url;
-        }
-        return self::request('POST', '/payment-intents/' . urlencode($intent_id) . '/confirm', $body);
-    }
-
-    /**
-     * Captura una intención autorizada (manual capture).
-     *
-     * @return array|WP_Error
-     */
-    public static function capture_payment_intent($intent_id, $amount = null) {
-        $body = [];
-        if ($amount !== null) {
-            $body['amount'] = self::to_minor_units($amount);
-        }
-        return self::request('POST', '/payment-intents/' . urlencode($intent_id) . '/capture', $body);
-    }
-
-    /**
-     * Cancela una intención de pago.
-     *
-     * @return array|WP_Error
-     */
-    public static function cancel_payment_intent($intent_id) {
-        return self::request('POST', '/payment-intents/' . urlencode($intent_id) . '/cancel', []);
-    }
-
-    /**
-     * Obtiene una intención de pago por ID.
-     *
-     * @return array|WP_Error
-     */
-    public static function get_payment_intent($intent_id) {
-        return self::request('GET', '/payment-intents/' . urlencode($intent_id));
-    }
-
-    /* ------------------------------------------------------------------ */
     /* Checkout (hosted)                                                   */
     /* ------------------------------------------------------------------ */
 
@@ -294,76 +147,6 @@ class TAP_Onvo {
             $body['metadata'] = $metadata;
         }
         return self::request('POST', '/checkout/sessions/one-time-link', $body);
-    }
-
-    /* ------------------------------------------------------------------ */
-    /* Marketplaces / Connected Accounts                                   */
-    /* ------------------------------------------------------------------ */
-
-    /**
-     * Crea una cuenta conectada para una agencia (marketplace).
-     *
-     * @param string $business_name Nombre del negocio.
-     * @param float  $app_fee       Comisión de la plataforma (porcentaje).
-     *
-     * @return array|WP_Error  Incluye 'id' y 'onboardingUrl'.
-     */
-    public static function create_connected_account($business_name, $app_fee = 0) {
-        $body = [
-            'businessName'      => substr(trim($business_name), 0, 50),
-            'marketplaceAppFee' => (float) $app_fee,
-        ];
-        return self::request('POST', '/connected-accounts', $body);
-    }
-
-    /**
-     * Lista cuentas conectadas.
-     *
-     * @return array|WP_Error
-     */
-    public static function list_connected_accounts($status = '', $limit = 10) {
-        $query = '?limit=' . (int) $limit;
-        if (!empty($status)) {
-            $query .= '&status=' . urlencode($status);
-        }
-        return self::request('GET', '/connected-accounts' . $query);
-    }
-
-    /**
-     * Obtiene una cuenta conectada por ID.
-     *
-     * @return array|WP_Error
-     */
-    public static function get_connected_account($id) {
-        return self::request('GET', '/connected-accounts/' . urlencode($id));
-    }
-
-    /**
-     * Actualiza una cuenta conectada.
-     *
-     * @return array|WP_Error
-     */
-    public static function update_connected_account($id, $business_name = '', $app_fee = null) {
-        $body = [];
-        if (!empty($business_name)) {
-            $body['businessName'] = substr(trim($business_name), 0, 50);
-        }
-        if ($app_fee !== null) {
-            $body['marketplaceAppFee'] = (float) $app_fee;
-        }
-        if (empty($body)) {
-            return new WP_Error('onvo_empty_update', __('No hay campos para actualizar.', 'travel-agency-platform'));
-        }
-        return self::request('POST', '/connected-accounts/' . urlencode($id), $body);
-    }
-
-    /**
-     * Regenera el enlace de onboarding para una cuenta conectada.
-     *
-     * @return array|WP_Error  Incluye 'onboardingUrl'.
-     */
-    public static function create_onboarding_link($connected_account_id) {
-        return self::request('POST', '/connected-accounts/' . urlencode($connected_account_id) . '/onboarding-link', []);
     }
 
     /* ------------------------------------------------------------------ */
