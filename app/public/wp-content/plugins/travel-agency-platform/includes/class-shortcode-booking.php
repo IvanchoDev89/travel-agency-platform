@@ -549,6 +549,7 @@ class TAP_Shortcode_Booking {
                 <div class="tap-booking-message tap-success">
                     <p><?php esc_html_e('Tu solicitud de reserva está pendiente de confirmación de la agencia. Te avisaremos por correo cuando sea aceptada para que completes el pago.', 'travel-agency-platform'); ?></p>
                 </div>
+                <?php return ob_get_clean(); ?>
             <?php elseif (in_array($booking->status, ['cancelled', 'refunded'], true)): ?>
                 <div class="tap-error">
                     <p><?php esc_html_e('Esta reserva fue cancelada o rechazada y ya no puede pagarse.', 'travel-agency-platform'); ?></p>
