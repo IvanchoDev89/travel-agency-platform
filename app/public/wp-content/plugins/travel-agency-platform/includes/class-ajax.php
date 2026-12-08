@@ -62,8 +62,8 @@ class TAP_Ajax {
         $adults   = intval($_POST['adults'] ?? 1);
         $children = intval($_POST['children'] ?? 0);
 
-        $svc_type = sanitize_text_field(wp_unslash($_POST['service_type']));
-        $svc_id   = intval($_POST['service_id']);
+        $svc_type = sanitize_text_field(wp_unslash($_POST['service_type'] ?? ''));
+        $svc_id   = intval($_POST['service_id'] ?? 0);
 
         // Pricing calls DateTime on these values BEFORE TAP_Booking::create()
         // validates them. A malformed date must be a clean 4xx, not a fatal.
