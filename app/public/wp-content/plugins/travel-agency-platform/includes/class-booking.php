@@ -953,7 +953,11 @@ class TAP_Booking {
 
         if ($money_returned) {
             self::update_payment_status($booking_id, 'refunded');
-            do_action('tap_payment_refunded', $booking_id, 'paypal', TAP_Booking_Meta::get($booking_id, '_tap_paypal_refund_id', true));
+            // The gateway is recorded at capture time: never assume PayPal
+            // (Onvo has its own refund id and webhook evidence).
+            $gateway = (string) TAP_Booking_Meta::get($booking_id, '_tap_payment_gateway', true);
+            $gateway = in_array($gateway, ['paypal', 'onvo'], true) ? $gateway : 'paypal';
+            do_action('tap_payment_refunded', $booking_id, $gateway, TAP_Booking_Meta::get($booking_id, '_tap_' . $gateway . '_refund_id', true));
         }
 
         // A cancelled booking must never keep earning commission; force so even
