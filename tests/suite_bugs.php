@@ -129,6 +129,8 @@ if (!$bk_tours) {
     tap_t_pass('tour oversell check skipped (no published tours)');
 } else {
     $t = (int) $bk_tours[0];
+    // Pricing is authoritative: the anti-$0 guard needs a real price.
+    update_post_meta($t, '_tap_tour_price_adult', 100);
     update_post_meta($t, '_tap_booking_mode', 'request');
     $c_bk = get_post_meta($t, '_tap_tour_capacity', true);
     update_post_meta($t, '_tap_tour_capacity', 4);

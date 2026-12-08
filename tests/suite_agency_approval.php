@@ -31,6 +31,7 @@ $mk_service = function ($title, $agency_id) use (&$created_posts) {
         $created_posts[] = (int) $id;
         update_post_meta($id, '_tap_tour_is_active', '1');
         update_post_meta($id, '_tap_tour_agency_id', $agency_id);
+        update_post_meta($id, '_tap_tour_price_adult', 100);
     }
     return $id;
 };

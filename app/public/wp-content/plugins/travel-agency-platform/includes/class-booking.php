@@ -680,6 +680,12 @@ class TAP_Booking {
             }
         }
 
+        if (!$create_error && $total <= 0) {
+            // Checked after availability/date gates so an unavailable date
+            // still reports the specific reason (dates_blocked, tour_full…)
+            // instead of hiding it behind the generic "no price" message.
+            $create_error = new WP_Error('no_price', __('Este servicio no tiene precio publicado. Consulta con la agencia antes de reservar.', 'travel-agency-platform'));
+        }
         if ($create_error && $slot_booked && class_exists('TAP_Tour_Availability')) {
             // Only undo a slot we actually incremented. Releasing after a
             // failed book_slot() stole capacity from another reservation.
