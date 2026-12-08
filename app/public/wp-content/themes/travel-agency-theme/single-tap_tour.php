@@ -920,6 +920,9 @@ $difficulty_labels = ['easy' => __('Fácil', 'travel-agency-platform'), 'moderat
 
 <script>
 jQuery(document).ready(function($) {
+  // Last authoritative quote: never book a $0 service with no published price.
+  var tapLastTotal = null;
+  var tapQuoteReady = false;
   var tapI18n = window.tapI18n || {};
   var tapSym = tap_ajax.currency_symbol + ' ';
   var tapDecimals = parseInt(tap_ajax.currency_decimals || '2', 10);
@@ -940,6 +943,7 @@ jQuery(document).ready(function($) {
     var checkIn = $('#bw-check-in').val() || '';
     var checkOut = $('#bw-check-out').val() || '';
     var slotId = $('#bw-slot-id').val() || 0;
+    tapQuoteReady = false;
     $.post(tap_ajax.ajax_url, {
       action: 'tap_calculate_booking_total',
       nonce: tap_ajax.nonce,
@@ -956,6 +960,8 @@ jQuery(document).ready(function($) {
       insurance_plan: $('input[name="insurance_plan"]:checked').val() || ''
     }).done(function(res) {
       if (res && res.success) {
+        tapQuoteReady = true;
+        tapLastTotal = Number(res.data.total || 0);
         $('#bw-total').show();
         var fee = Number(res.data.fee || 0);
         if (fee > 0) {
@@ -1005,7 +1011,7 @@ jQuery(document).ready(function($) {
     debounce = setTimeout(calculateTotal, 300);
   });
 
-  $('input[name="insurance_plan"]').on('change', function(){ if (typeof calculateTotal === 'function') calculateTotal(); });
+    $('input[name="insurance_plan"]').on('change', function(){ if (typeof calculateTotal === 'function') calculateTotal(); });
   $('#tap-booking-form').on('submit', function(e) {
     e.preventDefault();
     var $btn = $('#bw-submit');
@@ -1020,6 +1026,10 @@ jQuery(document).ready(function($) {
     }
     var slotId = $('#bw-slot-id').val();
     var tourHasSlots = <?php echo !empty($tour_has_slots) ? 'true' : 'false'; ?>;
+    if (tapQuoteReady && tapLastTotal <= 0) {
+      alert('<?php echo esc_js(__('Este servicio no tiene precio publicado. Consulta con la agencia antes de reservar.', 'travel-agency-platform')); ?>');
+      return;
+    }
     if (tourHasSlots && !slotId) {
       alert('<?php echo esc_js(__('Selecciona una fecha y horario para el tour.', 'travel-agency-platform')); ?>');
       return;
