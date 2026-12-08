@@ -350,6 +350,14 @@ class TAP_Ajax_Commerce {
         if (!in_array($booking->payment_status, ['pending', 'partial', 'failed'], true)) {
             wp_send_json_error(['message' => __('Payment status does not allow capture', 'travel-agency-platform')]);
         }
+        // A request-to-book listing must be accepted before any money moves;
+        // record_paid_capture() would otherwise confirm it and skip the agency.
+        if (!TAP_Booking::is_payable($booking)) {
+            $msg = in_array($booking->status, ['cancelled', 'refunded'], true)
+                ? __('Esta reserva fue cancelada y ya no puede pagarse.', 'travel-agency-platform')
+                : __('Esta solicitud aún no ha sido aceptada por la agencia. Cuando sea confirmada podrás pagar.', 'travel-agency-platform');
+            wp_send_json_error(['message' => $msg]);
+        }
 
         $result = TAP_PayPal::capture_order($paypal_order_id);
 

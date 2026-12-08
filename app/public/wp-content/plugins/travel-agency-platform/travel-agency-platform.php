@@ -238,6 +238,14 @@ final class TravelAgencyPlatform {
         // Tanda D: drop the tap_agencies registry row when an agency is hard-deleted.
         add_action('deleted_post', ['TAP_Dashboard_Content', 'on_agency_deleted'], 10, 2);
         add_action('rest_api_init', ['TAP_API', 'register_routes']);
+        // Payment webhook routes live at the bottom of class-payment.php. That
+        // file is only autoloaded when TAP_Payment is used, so on a bare
+        // webhook POST the class was never loaded and rest_api_init had no
+        // routes to register -> rest_no_route (payments could never settle).
+        // Force-load it before the REST bootstrap runs.
+        add_action('init', static function () {
+            class_exists('TAP_Payment');
+        }, 1);
         add_action('wp_enqueue_scripts', [$this, 'enqueue_public_assets']);
         add_action('admin_enqueue_scripts', [$this, 'enqueue_admin_assets']);
         add_action('send_headers', ['TAP_Security_Headers', 'send']);
