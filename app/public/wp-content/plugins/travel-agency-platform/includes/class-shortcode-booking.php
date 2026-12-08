@@ -775,7 +775,7 @@ class TAP_Shortcode_Booking {
                         </script>
                     </div>
                     <?php elseif (!$tap_onvo_ready): ?>
-                    <p class="tap-empty"><?php esc_html_e('Online payment is temporarily unavailable. Your reservation is registered and will be confirmed by the agency.', 'travel-agency-platform'); ?></p>
+                    <p class="tap-empty"><?php esc_html_e('El pago en línea no está disponible temporalmente. Tu reserva quedó registrada y la agencia la confirmará.', 'travel-agency-platform'); ?></p>
                     <?php endif; ?>
 
                     <?php if ($tap_onvo_ready): ?>
