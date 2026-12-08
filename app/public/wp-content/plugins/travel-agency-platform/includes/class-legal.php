@@ -32,6 +32,7 @@ class TAP_Legal {
         add_shortcode('tap_my_contracts', [__CLASS__, 'my_contracts']);
         add_shortcode('tap_legal_doc', [__CLASS__, 'document_shortcode']);
         add_action('admin_post_tap_legal_publish', [__CLASS__, 'handle_publish']);
+        add_action('admin_post_tap_legal_identity', [__CLASS__, 'handle_identity']);
         add_action('init', [__CLASS__, 'seed_defaults'], 2);
     }
 
@@ -53,6 +54,54 @@ class TAP_Legal {
      *
      * @return array<string,array{context:string,title:string,es:string,en:string}>
      */
+    /**
+     * Legal identity of the platform.
+     *
+     * The canonical HTML documents ship with [PLACEHOLDER] tokens. This method
+     * resolves them from settings so the operator enters real data once (admin
+     * page) instead of editing every legal file. Nothing is fabricated: empty
+     * values keep the tokens, and catalogue_ready() keeps signing blocked.
+     */
+    public static function identity_keys() {
+        return [
+            'name'    => __('Nombre legal de la plataforma', 'travel-agency-platform'),
+            'tax_id'  => __('Cédula jurídica', 'travel-agency-platform'),
+            'address' => __('Domicilio completo (Costa Rica)', 'travel-agency-platform'),
+            'email'   => __('Correo legal', 'travel-agency-platform'),
+            'privacy' => __('Correo de contacto para privacidad', 'travel-agency-platform'),
+        ];
+    }
+
+    public static function identity($key) {
+        $option = 'tap_legal_' . $key;
+        $value  = trim((string) get_option($option, ''));
+        // Demo mode is an explicit, labelled local-test switch. It replaces
+        // tokens with clearly fake "ENTORNO DE PRUEBA" text so the whole
+        // booking/signature/checkout flow can be exercised without inventing
+        // real legal facts. It can never look like a real company identity.
+        if ('' === $value && self::demo_mode()) {
+            return 'ENTORNO DE PRUEBA — ' . strtoupper($key) . ' PENDIENTE';
+        }
+        return $value;
+    }
+
+    public static function demo_mode() {
+        return '1' === (string) get_option('tap_legal_demo_mode', '');
+    }
+
+    /** Fill the canonical [TOKENS] with configured identity values. */
+    public static function resolve_tokens($html) {
+        $replacements = [
+            '[NOMBRE LEGAL DE LA PLATAFORMA A COMPLETAR]' => self::identity('name'),
+            '[COMPLETAR]'                                  => self::identity('tax_id'),
+            '[DIRECCIÓN COMPLETA, COSTA RICA]'             => self::identity('address'),
+            '[CORREO LEGAL]'                               => self::identity('email'),
+            '[CORREO]'                                     => self::identity('email'),
+            '[tap_privacy_contact — COMPLETAR]'          => self::identity('privacy'),
+        ];
+        return strtr((string) $html, $replacements);
+    }
+
     /** True while a document still has unfilled legal placeholders. */
     public static function has_placeholders($body) {
         return (bool) preg_match('/\[(?:COMPLETAR|COMPLETE|NOMBRE LEGAL|LEGAL NAME|DIRECCI|ADDRESS|CORREO|EMAIL|tap_privacy_contact)/i', (string) $body);
@@ -82,7 +131,8 @@ class TAP_Legal {
                 $file = $dir . $key . '.' . $lang . '.html';
                 if (!is_readable($file)) { return $fallback; }
                 $html = (string) file_get_contents($file); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
-                return '' !== trim($html) ? $html : $fallback;
+                $html = '' !== trim($html) ? $html : $fallback;
+                return self::resolve_tokens($html);
             };
             $out[$key] = [
                 'context' => $meta[0],
@@ -416,6 +466,23 @@ class TAP_Legal {
         return ob_get_clean();
     }
 
+    /** Save the platform's real legal identity (or enable labelled demo mode). */
+    public static function handle_identity() {
+        if (!current_user_can('manage_options')) { wp_die(esc_html__('Acceso denegado.', 'travel-agency-platform')); }
+        check_admin_referer('tap_legal_identity');
+        foreach (array_keys(self::identity_keys()) as $key) {
+            $value = isset($_POST['legal_' . $key])
+                ? sanitize_text_field(wp_unslash($_POST['legal_' . $key]))
+                : '';
+            update_option('tap_legal_' . $key, $value);
+        }
+        update_option('tap_legal_demo_mode', !empty($_POST['tap_legal_demo_mode']) ? '1' : '');
+        // The canonical documents changed: seeding on the next init publishes
+        // new immutable versions and makes signers accept the real text.
+        wp_safe_redirect(add_query_arg('legal_identity', '1', admin_url('admin.php?page=tap-legal')));
+        exit;
+    }
+
     /** Publish a new immutable version edited by an administrator. */
     public static function handle_publish() {
         if (!current_user_can('manage_options')) { wp_die(esc_html__('Acceso denegado.', 'travel-agency-platform')); }
@@ -463,7 +530,30 @@ class TAP_Legal {
         if (isset($_GET['legal_error'])) {
             echo '<div class="notice notice-error"><p>' . esc_html__('El documento no puede estar vacío.', 'travel-agency-platform') . '</p></div>';
         }
+        if (isset($_GET['legal_identity'])) {
+            echo '<div class="notice notice-success"><p>' . esc_html__('Identidad legal actualizada. Se publicarán nuevas versiones de los documentos.', 'travel-agency-platform') . '</p></div>';
+        }
         echo '<p class="description">' . esc_html__('Edita el texto y publica una versión nueva. Cada versión es inmutable y lleva un hash SHA-256; los firmantes deberán aceptar de nuevo.', 'travel-agency-platform') . '</p>';
+
+        // Legal identity: one place for the real company data. The canonical
+        // documents are regenerated from these values on the next init.
+        echo '<div class="tap-legal-admin-doc" style="background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:16px;margin:14px 0;max-width:900px;">';
+        echo '<h2>' . esc_html__('Identidad legal de la plataforma', 'travel-agency-platform') . '</h2>';
+        echo '<p class="description">' . esc_html__('Completa con datos reales. Mientras falte alguno, la firma de contratos permanece bloqueada. El modo demostración solo debe usarse en entornos de prueba.', 'travel-agency-platform') . '</p>';
+        echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
+        echo '<input type="hidden" name="action" value="tap_legal_identity">';
+        wp_nonce_field('tap_legal_identity');
+        echo '<table class="form-table"><tbody>';
+        foreach (self::identity_keys() as $key => $label) {
+            echo '<tr><th scope="row"><label for="legal_' . esc_attr($key) . '">' . esc_html($label) . '</label></th>'
+                . '<td><input type="text" id="legal_' . esc_attr($key) . '" name="legal_' . esc_attr($key) . '" class="regular-text" style="width:400px;" value="' . esc_attr((string) get_option('tap_legal_' . $key, '')) . '"></td></tr>';
+        }
+        echo '<tr><th scope="row">' . esc_html__('Modo demostración', 'travel-agency-platform') . '</th><td>'
+            . '<label><input type="checkbox" name="tap_legal_demo_mode" value="1"' . checked(self::demo_mode(), true, false) . '> '
+            . esc_html__('Rellenar marcadores con texto "ENTORNO DE PRUEBA" para probar el flujo. NO activar en producción.', 'travel-agency-platform')
+            . '</label></td></tr>';
+        echo '</tbody></table>';
+        echo '<p><button class="button button-primary" type="submit">' . esc_html__('Guardar identidad legal', 'travel-agency-platform') . '</button></p></form></div>';
 
         foreach ($current_docs as $doc) {
             $ready = !self::has_placeholders($doc->body);

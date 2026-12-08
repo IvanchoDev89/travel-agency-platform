@@ -41,11 +41,20 @@ $wpdb->delete(TAP_Legal::table_docs(), ['doc_key' => $base->doc_key, 'lang' => $
 
 // Canonical HTML files are the single source of truth and are seeded verbatim.
 $legal_dir = dirname(__DIR__) . '/app/public/wp-content/plugins/travel-agency-platform/legal/';
+// Token resolution: real identity or the explicitly labelled demo mode.
+$prev_demo = get_option('tap_legal_demo_mode', '');
+update_option('tap_legal_demo_mode', '1');
+$resolved = TAP_Legal::resolve_tokens('[NOMBRE LEGAL DE LA PLATAFORMA A COMPLETAR]|[COMPLETAR]|[tap_privacy_contact — COMPLETAR]');
+tap_t_assert(false !== strpos($resolved, 'ENTORNO DE PRUEBA') && !TAP_Legal::has_placeholders($resolved), 'demo mode fills tokens with labelled test text');
+update_option('tap_legal_demo_mode', $prev_demo);
+tap_t_assert(TAP_Legal::has_placeholders('[COMPLETAR]'), 'unfilled tokens still detected');
 foreach (['traveler_terms', 'agency_terms', 'cancellation_policy', 'privacy_notice'] as $key) {
     $file = $legal_dir . $key . '.es.html';
     tap_t_assert(is_readable($file), 'canonical legal file exists: ' . $key);
     $live = TAP_Legal::current($key, 'es');
-    $expected = hash('sha256', (string) file_get_contents($file));
+    // The seed fills canonical [TOKEN]s with the configured legal identity,
+    // so compare against the resolved text, not the raw template.
+    $expected = hash('sha256', TAP_Legal::resolve_tokens((string) file_get_contents($file)));
     tap_t_assert($live && $live->sha256 === $expected, 'seeded version matches the canonical file: ' . $key);
     tap_t_assert($live && strlen($live->body) > 2000, 'canonical text is complete, not the fallback: ' . $key);
 }
