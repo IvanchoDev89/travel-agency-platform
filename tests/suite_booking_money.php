@@ -77,6 +77,26 @@ if ((int) $tour > 0) {
     }
 }
 
+/* --- 3b) partial capture then balance capture closes the booking ------------- */
+$partial_booking = tap_t_seed_booking([
+    'booking_code'   => 'PART-' . $sfx,
+    'payment_status' => 'pending',
+    'status'         => 'confirmed',
+    'total_amount'   => 100,
+]);
+$cleanup_bookings[] = (int) $partial_booking;
+$first = (object) ['amount' => (object) ['value' => '40.00', 'currency_code' => 'USD']];
+$second = (object) ['amount' => (object) ['value' => '60.00', 'currency_code' => 'USD']];
+$r1 = TAP_Booking::record_paid_capture($partial_booking, 'paypal', 'CAP-P1-' . $sfx, $first);
+$row1 = TAP_Booking::get_booking($partial_booking);
+tap_t_assert(is_wp_error($r1) && 'partial' === $r1->get_error_code(), 'first capture is partial');
+tap_t_assert(abs(40.0 - (float) $row1->amount_paid) < 0.01, 'partial capture records 40');
+$r2 = TAP_Booking::record_paid_capture($partial_booking, 'paypal', 'CAP-P2-' . $sfx, $second);
+$row2 = TAP_Booking::get_booking($partial_booking);
+tap_t_assert(true === $r2, 'balance capture closes the booking');
+tap_t_assert('paid' === $row2->payment_status, 'balance capture marks payment paid');
+tap_t_assert(abs(100.0 - (float) $row2->amount_paid) < 0.01, 'cumulative amount_paid is 100, not just the 60 balance');
+
 /* --- 4) guests get contact fields; multiple forms get unique IDs ------------- */
 $form_service = wp_insert_post([
     'post_type' => 'tap_tour', 'post_status' => 'publish',

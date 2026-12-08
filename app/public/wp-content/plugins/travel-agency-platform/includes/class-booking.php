@@ -1561,10 +1561,12 @@ class TAP_Booking {
 
         $table = $wpdb->prefix . 'tap_bookings';
 
-        // Verify the captured amount and currency against the stored total.
-        // A shortfall becomes a 'partial' payment (no full commission earned),
-        // a currency mismatch is refunded back to the client on the spot.
-        $expected = round((float) $booking->total_amount, 2);
+        // Compare the new capture against the outstanding balance, not the
+        // full total: a partial payment already on file reduces what this
+        // capture must cover. The checkout itself charges remaining_amount().
+        $already_paid = self::amount_already_paid($booking);
+        $expected = round((float) $booking->total_amount - $already_paid, 2);
+        if ($expected <= 0) { $expected = round((float) $booking->total_amount, 2); }
         $captured = self::capture_amount($details);
         if ($captured) {
             // Charges are created in the service/booking currency, which can
@@ -1590,9 +1592,11 @@ class TAP_Booking {
                 // unless the accumulated sum already covers the remainder.
                 $paid_so_far = round((float) ($booking->amount_paid ?? 0) + $captured['value'], 2);
                 if ($paid_so_far >= $expected - 0.005) {
+                    // amount_paid is cumulative across partial captures: keep
+                    // the previous payments plus this one, not just the balance.
                     $completed = $wpdb->update(
                         $table,
-                        ['payment_status' => 'paid', 'amount_paid' => $expected],
+                        ['payment_status' => 'paid', 'amount_paid' => $paid_so_far],
                         ['id' => (int) $booking_id, 'payment_status' => $booking->payment_status]
                     );
                     if (1 !== $completed) {
@@ -1647,9 +1651,19 @@ class TAP_Booking {
             do_action('tap_payment_overpaid', (int) $booking_id, (string) $method, (string) $capture_id, $surplus);
         }
 
+        // Never absorb a surplus into the ledger: the overpayment is recorded
+        // separately for manual return, so amount_paid stays at the agreed
+        // total. Otherwise keep the cumulative sum of all partial captures.
+        $overpaid = $captured && null !== $captured['value']
+            && (float) $captured['value'] > $expected + 0.005;
+        $total_paid = $overpaid
+            ? round((float) $booking->total_amount, 2)
+            : ($captured && null !== $captured['value']
+                ? round($already_paid + (float) $captured['value'], 2)
+                : round((float) $booking->total_amount, 2));
         $updated = $wpdb->update(
             $table,
-            ['payment_status' => 'paid', 'amount_paid' => $expected],
+            ['payment_status' => 'paid', 'amount_paid' => $total_paid],
             ['id' => (int) $booking_id, 'payment_status' => $booking->payment_status]
         );
         if (1 !== $updated) {
