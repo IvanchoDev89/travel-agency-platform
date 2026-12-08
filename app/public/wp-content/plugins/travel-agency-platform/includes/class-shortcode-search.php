@@ -127,7 +127,18 @@ class TAP_Shortcode_Search {
                     }
                 }
                 $q = new WP_Query($pt_args);
+                $is_slot_service = in_array($pt, ['tap_tour', 'tap_experience'], true) && class_exists('TAP_Tour_Availability');
                 foreach ($q->posts as $p) {
+                    if ($is_slot_service && ($min_price !== null || $max_price !== null)) {
+                        // Slot-based services advertise the cheapest bookable
+                        // slot, so filter on that real price instead of the
+                        // stale base-price meta used by meta_query above.
+                        $real = TAP_Tour_Availability::lowest_available_price($pt, (int) $p->ID);
+                        $meta = (float) get_post_meta($p->ID, (string) $price_key, true);
+                        $effective = $real > 0 ? $real : $meta;
+                        if ($min_price !== null && $effective < $min_price) continue;
+                        if ($max_price !== null && $effective > $max_price) continue;
+                    }
                     $rows[] = $p;
                 }
                 wp_reset_postdata();
@@ -474,6 +485,16 @@ class TAP_Shortcode_Search {
                 }
                 $price_key = class_exists('TAP_API') ? TAP_API::get_price_key($pt) : null;
                 $price = $price_key ? (float) get_post_meta($post->ID, $price_key, true) : 0;
+                // A slot-based tour must advertise the cheapest bookable slot,
+                // not the base meta price (seasonal overrides can be higher).
+                if (in_array($pt, ['tap_tour', 'tap_experience'], true) && class_exists('TAP_Tour_Availability')) {
+                    $slot_min = TAP_Tour_Availability::lowest_available_price($pt, (int) $post->ID);
+                    // The bookable slot price is authoritative for slot-based
+                    // services: the base meta may be stale in either direction.
+                    if ($slot_min > 0) {
+                        $price = $slot_min;
+                    }
+                }
                 $price_label = $price > 0 ? 'desde ' . TAP_Currency::fmt0($price) : __('Consultar precio', 'travel-agency-platform');
                 $is_featured = class_exists('TAP_Promotions') ? TAP_Promotions::is_featured((int) $post->ID) : false;
                 $location_name = '';

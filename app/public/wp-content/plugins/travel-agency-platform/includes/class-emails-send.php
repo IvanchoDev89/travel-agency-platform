@@ -142,7 +142,11 @@ class TAP_Emails_Send {
         } elseif ($status === 'cancelled' && $prev === 'request') {
             $headline = __('Solicitud rechazada', 'travel-agency-platform');
             $intro = __('La agencia no pudo aceptar tu solicitud de reserva. No se realizó ningún cobro. Contacta a la agencia o prueba con otras fechas.', 'travel-agency-platform');
-        } elseif ($status === 'cancelled' && (float) ($booking->refund_amount ?? 0) > 0) {
+        } elseif ($status === 'cancelled' && (float) ($booking->refund_amount ?? 0) > 0
+                  && in_array($booking->payment_status, ['paid', 'refunded', 'partial'], true)) {
+            // Only claim a refund was applied when money actually reached the
+            // traveller: legacy rows can carry a policy refund_amount for a
+            // booking that was never paid (amount_paid = 0).
             $intro .= '<br><br>' . sprintf(
                 /* translators: %s: importe reembolsado */
                 __('Reembolso aplicado según la política de cancelación: %s.', 'travel-agency-platform'),

@@ -219,6 +219,14 @@ $map_items = [];
 foreach ($tap_query->posts as $tap_post) {
     $tap_id = (int) $tap_post->ID;
     $price = (float) get_post_meta($tap_id, '_tap_tour_price_adult', true);
+    // Slot-based tours must be filtered by the cheapest actually bookable
+    // slot, not the base meta (seasonal overrides can change the real price).
+    if (class_exists('TAP_Tour_Availability')) {
+        $slot_min = TAP_Tour_Availability::lowest_available_price('tap_tour', $tap_id);
+        if ($slot_min > 0) {
+            $price = $slot_min;
+        }
+    }
 
     if (null !== $min_price && $price < $min_price) {
         continue;

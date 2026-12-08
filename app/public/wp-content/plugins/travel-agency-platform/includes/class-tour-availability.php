@@ -524,4 +524,26 @@ $formats[] = '%s'; }
         $meta_key = $slot->service_type === 'tap_experience' ? '_tap_exp_price_adult' : '_tap_tour_price_adult';
         return (float) get_post_meta((int) $slot->service_id, $meta_key, true);
     }
+
+    /**
+     * Lowest price of an actually bookable slot for a service.
+     *
+     * Listings with per-date slots often carry seasonal overrides; showing the
+     * base meta price as "desde" can advertise a fare that cannot be booked.
+     * Returns 0 when the service has no slots or no priced availability, so
+     * callers keep their existing base-price fallback.
+     */
+    public static function lowest_available_price($service_type, $service_id) {
+        $slots = self::slots_for($service_type, (int) $service_id, current_time('Y-m-d'));
+        $min = 0;
+        foreach ($slots as $slot) {
+            if ((int) $slot->is_blocked === 1) continue;
+            if (!self::is_available((int) $slot->id, 1)) continue;
+            $price = self::slot_price($slot);
+            if ($price > 0 && (0 === $min || $price < $min)) {
+                $min = $price;
+            }
+        }
+        return $min;
+    }
 }
