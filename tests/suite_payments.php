@@ -282,8 +282,8 @@ try {
     $orig_cid = get_option('tap_paypal_client_id', '');
     $orig_sec = get_option('tap_paypal_secret', '');
     tap_t_guard_paypal_credentials();
-    update_option('tap_paypal_client_id', 'test-client');
-    update_option('tap_paypal_secret', 'test-secret');
+    update_option('tap_paypal_client_id', 'tap-e2e-client');
+    update_option('tap_paypal_secret', 'tap-e2e-secret');
     tap_t_install_paypal_mock();
 
     $pay_full = tap_t_seed_booking([

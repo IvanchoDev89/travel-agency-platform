@@ -622,10 +622,6 @@ if ($deepest && class_exists('TAP_Destinations')) {
             </div>
 
             <div class="tap-bw-total" id="bw-total" style="display:none;">
-              <div class="tap-bw-total-row tap-bw-fee-row" id="bw-fee" style="display:none;">
-                <span><?php esc_html_e('Tarifa de servicio', 'travel-agency-platform'); ?></span>
-                <span id="bw-fee-amount">$0</span>
-              </div>
               <div class="tap-bw-total-row tap-bw-total-final">
                 <span><?php esc_html_e('Total', 'travel-agency-platform'); ?></span>
                 <span id="bw-total-amount">$0</span>
@@ -663,7 +659,20 @@ if ($deepest && class_exists('TAP_Destinations')) {
           </form>
 
           <div class="tap-bw-footer">
-            <p><?php esc_html_e('You won\'t be charged yet', 'travel-agency-platform'); ?></p>
+            <?php if (TAP_Booking::booking_mode($pt, $id) === 'request'): ?>
+              <p><?php esc_html_e('You won\'t be charged yet', 'travel-agency-platform'); ?></p>
+            <?php else: ?>
+              <?php
+              $tap_gateways = [];
+              if (class_exists('TAP_Onvo') && TAP_Onvo::is_ready()) $tap_gateways[] = 'Onvo Pay';
+              if (class_exists('TAP_PayPal') && TAP_PayPal::is_ready()) $tap_gateways[] = 'PayPal';
+              ?>
+              <?php if ($tap_gateways): ?>
+                <p><?php printf(esc_html__('Pago seguro con %s.', 'travel-agency-platform'), esc_html(implode(' / ', $tap_gateways))); ?></p>
+              <?php else: ?>
+                <p><?php esc_html_e('Completa el pago en el siguiente paso.', 'travel-agency-platform'); ?></p>
+              <?php endif; ?>
+            <?php endif; ?>
           </div>
         </div>
         <?php if ($agency): ?>
@@ -707,13 +716,6 @@ jQuery(document).ready(function($) {
     }).done(function(res) {
       if (res && res.success) {
         $('#bw-total').show();
-        var fee = Number(res.data.fee || 0);
-        if (fee > 0) {
-          $('#bw-fee-amount').text(tapSym + fee.toFixed(tapDecimals));
-          $('#bw-fee').show();
-        } else {
-          $('#bw-fee').hide();
-        }
         $('#bw-total-amount').text(tapSym + res.data.total.toFixed(tapDecimals));
         tapFull = false;
         $('#bw-capacity').hide().empty();

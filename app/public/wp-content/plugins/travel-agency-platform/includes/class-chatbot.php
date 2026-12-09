@@ -127,14 +127,14 @@ class TAP_Chatbot {
                 'patterns' => [
                     ['voucher', 3], ['checkout', 3], ['check out', 3], ['pago.*reserva', 3], ['booking code', 3], ['codigo.*reserva', 3], ['completar.*reserva', 4], ['confirmar.*reserva', 3], ['como pago', 4], ['finalizar', 2], ['resumen', 2], ['pagar mi', 3],
                 ],
-                'reply' => 'After booking you get a code like TAP-XXXXXXXX-XXXXXX. Open the checkout or voucher page with that code to see the total (including the service fee) and pay by card or PayPal. If you have an account, the booking also appears in My Bookings.',
+                'reply' => 'After booking you get a code like TAP-XXXXXXXX-XXXXXX. Open the checkout or voucher page with that code to see the total and pay by card or PayPal. If you have an account, the booking also appears in My Bookings.',
                 'links' => [['Voucher page', $voucher], ['My bookings', $mybookings]],
             ],
             'payment' => [
                 'patterns' => [
                     ['paypal', 3], ['tarjeta', 2], ['card payment', 2], ['pago', 2], ['payment', 2], ['moneda', 3], ['currency', 3], ['metodo.*pago', 4], ['refund', 3], ['reembolso', 3], ['devolucion', 3], ['devolucion', 3],
                 ],
-                'reply' => 'We accept secure card or PayPal payments when you confirm a booking; agency plans also subscribe via PayPal. The total always includes the service fee. For refunds, check the cancellation policy of the agency (see My Bookings).',
+                'reply' => 'We accept secure card or PayPal payments when you confirm a booking; agency plans also subscribe via PayPal. The price you see is the final total: the platform commission is paid by the agency, not added on top. For refunds, check the cancellation policy of the agency (see My Bookings).',
                 'links' => [['My bookings', $mybookings]],
             ],
             'cancel' => [
@@ -176,7 +176,7 @@ class TAP_Chatbot {
                 'patterns' => [
                     ['precio', 2], ['price', 2], ['cuanto', 2], ['how much', 2], ['tarifa', 3], ['rate', 2], ['por noche', 4], ['per night', 4], ['por persona', 4], ['per person', 4], ['por adulto', 4], ['per adult', 4], ['service fee', 3], ['tarifa de servicio', 4], ['impuesto', 2], ['tax', 2],
                 ],
-                'reply' => 'Prices show per night (stays) or per person or adult (tours, trips) in the site currency. The final total adds the platform service fee. The booking widget updates the total live as you choose dates and guests.',
+                'reply' => 'Prices show per night (stays) or per person or adult (tours, trips) in the site currency. The total you see at checkout is final: the platform commission is paid by the agency, so it is not added on top. The booking widget updates the total live as you choose dates and guests.',
                 'links' => [['Open the search page', $search]],
             ],
             'recommend' => [

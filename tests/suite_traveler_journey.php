@@ -136,8 +136,8 @@ if ($booking_id) {
 /* --- 5) pay through the mocked PayPal order + capture ----------------------- */
 if ($booking_id) {
     tap_t_guard_paypal_credentials();
-    update_option('tap_paypal_client_id', 'test-client');
-    update_option('tap_paypal_secret', 'test-secret');
+    update_option('tap_paypal_client_id', 'tap-e2e-client');
+    update_option('tap_paypal_secret', 'tap-e2e-secret');
     tap_t_install_paypal_mock();
     $_POST = [
         'nonce' => wp_create_nonce('tap_nonce'),

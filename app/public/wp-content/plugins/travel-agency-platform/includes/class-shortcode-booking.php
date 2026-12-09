@@ -464,6 +464,13 @@ class TAP_Shortcode_Booking {
             $guest_verified = false;
         }
 
+        // Release the seat as soon as the payment window ends instead of
+        // leaving the traveller blocked by their own expired booking until
+        // the hourly cron runs.
+        if (class_exists('TAP_Booking') && TAP_Booking::expire_if_unpaid($booking)) {
+            $booking = TAP_Booking::get_booking((int) $booking->id) ?: $booking;
+        }
+
         $service = get_post($booking->service_id);
         $status_success = isset($_GET['status']) && $_GET['status'] === 'success';
         $status_cancel  = isset($_GET['status']) && $_GET['status'] === 'cancel';
@@ -1052,6 +1059,12 @@ class TAP_Shortcode_Booking {
                 );
             }
             $can = true;
+        }
+
+        // Same on-demand release as checkout: an expired hold must not keep
+        // its seat while the cron waits for the next hour.
+        if (class_exists('TAP_Booking') && TAP_Booking::expire_if_unpaid($booking)) {
+            $booking = TAP_Booking::get_booking((int) $booking->id) ?: $booking;
         }
 
         $user    = get_userdata($booking->client_id);

@@ -371,8 +371,8 @@ $pc_promo_order = 'ORD-PCP-' . $sfx;
 $orig_cid = get_option('tap_paypal_client_id', '');
 $orig_sec = get_option('tap_paypal_secret', '');
 tap_t_guard_paypal_credentials();
-update_option('tap_paypal_client_id', 'test-client');
-update_option('tap_paypal_secret', 'test-secret');
+update_option('tap_paypal_client_id', 'tap-e2e-client');
+update_option('tap_paypal_secret', 'tap-e2e-secret');
 tap_t_install_paypal_mock();
 
 $wpdb->insert($wpdb->prefix . 'tap_promos', [
@@ -417,8 +417,8 @@ wp_set_current_user(0);
 $pc_cid = get_option('tap_paypal_client_id', '');
 $pc_sec = get_option('tap_paypal_secret', '');
 tap_t_guard_paypal_credentials();
-update_option('tap_paypal_client_id', 'test-client');
-update_option('tap_paypal_secret', 'test-secret');
+update_option('tap_paypal_client_id', 'tap-e2e-client');
+update_option('tap_paypal_secret', 'tap-e2e-secret');
 tap_t_install_paypal_mock();
 
 $pc_paid_plan = 0;

@@ -184,6 +184,62 @@ tap_t_assert(TAP_Booking::get_booking_fee(120) === 12.0, 'fee percent 10 -> 12')
 update_option('tap_booking_fee_type', $orig_type);
 update_option('tap_booking_fee_value', $orig_value);
 
+// 5) Expired hold frees its seat on demand (checkout/voucher), not only cron --
+$expire_tour = wp_insert_post([
+    'post_type'   => 'tap_tour',
+    'post_status' => 'publish',
+    'post_title'  => 'Flow Expire E2E',
+]);
+$expire_slot = 0;
+if ($expire_tour && !is_wp_error($expire_tour)) {
+    update_post_meta($expire_tour, '_tap_tour_price_adult', 50);
+    update_post_meta($expire_tour, '_tap_tour_capacity', 8);
+    update_post_meta($expire_tour, '_tap_tour_min_people', 1);
+    update_post_meta($expire_tour, '_tap_tour_max_people', 8);
+    $expire_date = gmdate('Y-m-d', strtotime('+26 days'));
+    $expire_slot = TAP_Tour_Availability::create_slot([
+        'service_type' => 'tap_tour',
+        'service_id'   => (int) $expire_tour,
+        'date'         => $expire_date,
+        'time_slot'    => '09:00:00',
+        'capacity'     => 6,
+        'price'        => 50,
+    ]);
+    $expire_res = TAP_Booking::create([
+        'service_type' => 'tap_tour',
+        'service_id'   => (int) $expire_tour,
+        'slot_id'      => (int) $expire_slot,
+        'check_in'     => $expire_date,
+        'check_out'    => $expire_date,
+        'adults'       => 2,
+        'children'     => 0,
+        'guest_name'   => 'Expire Flow',
+        'guest_email'  => 'expire-flow-' . wp_generate_password(5, false) . '@example.test',
+    ]);
+    tap_t_assert(!is_wp_error($expire_res), 'booking with slot created for expiry test');
+    if (!is_wp_error($expire_res)) {
+        $expire_id = (int) $expire_res['booking_id'];
+        $booking_ids[] = $expire_id;
+        $booked_before = TAP_Tour_Availability::get_slot($expire_slot);
+        tap_t_assert($booked_before && (int) $booked_before->booked === 2, 'slot seats held before expiry');
+        TAP_Booking_Meta::update($expire_id, '_tap_payment_due_at', date('Y-m-d H:i:s', current_time('timestamp') - 40 * MINUTE_IN_SECONDS));
+        TAP_Booking_Meta::update($expire_id, '_tap_payment_window_minutes', 30);
+        $expire_booking = TAP_Booking::get_booking($expire_id);
+        tap_t_assert(!TAP_Booking::is_payable($expire_booking), 'expired payment window is not payable');
+        tap_t_assert(TAP_Booking::expire_if_unpaid($expire_booking), 'expire_if_unpaid cancels the expired booking');
+        $expired_row = TAP_Booking::get_booking($expire_id);
+        tap_t_assert($expired_row && 'cancelled' === $expired_row->status, 'expired booking marked cancelled immediately');
+        $booked_after = TAP_Tour_Availability::get_slot($expire_slot);
+        tap_t_assert($booked_after && (int) $booked_after->booked === 0, 'expired booking releases its seats immediately');
+    }
+}
+if ($expire_slot) {
+    TAP_Tour_Availability::delete_slot((int) $expire_slot);
+}
+if ($expire_tour && !is_wp_error($expire_tour)) {
+    wp_delete_post((int) $expire_tour, true);
+}
+
 tap_t_cleanup_bookings($booking_ids);
 wp_delete_user($uid);
 tap_t_finish();

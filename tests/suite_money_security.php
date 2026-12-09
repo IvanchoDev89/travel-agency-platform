@@ -37,8 +37,8 @@ if ('' === (string) TAP_Onvo::get_webhook_secret()) {
 
 /* --- 2) PayPal verification FAILURE path ------------------------------------ */
 tap_t_guard_paypal_credentials();
-update_option('tap_paypal_client_id', 'test-client');
-update_option('tap_paypal_secret', 'test-secret');
+update_option('tap_paypal_client_id', 'tap-e2e-client');
+update_option('tap_paypal_secret', 'tap-e2e-secret');
 tap_t_remove_paypal_mock();
 $failure_filter = static function ($pre, $args, $url) {
     $ok = ['headers' => [], 'response' => ['code' => 200, 'message' => 'OK'], 'cookies' => [], 'filename' => null];

@@ -466,7 +466,7 @@ class TAP_Dashboard_Settings {
                 </div>
 
                 <div class="tap-settings-tab-content" data-tab="booking" style="display:none;">
-                <h2 style="margin-top: 30px;"><?php esc_html_e('Booking Fee (client)', 'travel-agency-platform'); ?></h2>
+                <h2 style="margin-top: 30px;"><?php esc_html_e('Booking Fee (agency)', 'travel-agency-platform'); ?></h2>
                 <table class="form-table">
                     <tr>
                         <th><label for="tap_booking_fee_type"><?php esc_html_e('Fee Type', 'travel-agency-platform'); ?></label></th>
@@ -476,7 +476,7 @@ class TAP_Dashboard_Settings {
                                 <option value="fixed" <?php selected('fixed', get_option('tap_booking_fee_type', 'none')); ?>><?php esc_html_e('Fixed amount', 'travel-agency-platform'); ?></option>
                                 <option value="percent" <?php selected('percent', get_option('tap_booking_fee_type', 'none')); ?>><?php esc_html_e('Percentage of total', 'travel-agency-platform'); ?></option>
                             </select>
-                            <p class="description"><?php esc_html_e('Charged to the client on top of the booking total. This revenue belongs to the platform (not the agency).', 'travel-agency-platform'); ?></p>
+                            <p class="description"><?php esc_html_e('Se descuenta de la liquidación de la agencia y se registra en la reserva. No se suma al total que paga el viajero.', 'travel-agency-platform'); ?></p>
                         </td>
                     </tr>
                     <tr>

@@ -19,7 +19,12 @@ class TAP_PayPal {
 
     public static function is_ready() {
         self::init();
-        return !empty(self::$client_id) && !empty(self::$client_secret);
+        if ('' === trim((string) self::$client_id) || '' === trim((string) self::$client_secret)) {
+            return false;
+        }
+        // Sample installer keys look configured but every API call fails.
+        // Treat them as unavailable so checkout never offers a broken gateway.
+        return !self::has_placeholder_credentials();
     }
 
     /**

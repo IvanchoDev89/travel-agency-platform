@@ -643,6 +643,38 @@ $difficulty_labels = ['easy' => __('Fácil', 'travel-agency-platform'), 'moderat
                 if (checkIn) checkIn.dispatchEvent(new Event('change', { bubbles: true }));
             }
 
+            function requiredSeats() {
+                var a = document.getElementById('bw-adults');
+                var c = document.getElementById('bw-children');
+                return Math.max(1, parseInt(a ? a.value : 1, 10) || 1)
+                    + Math.max(0, parseInt(c ? c.value : 0, 10) || 0);
+            }
+
+            // Disable departures that cannot seat the whole party instead of
+            // letting the traveller hit a server error after submitting.
+            function refreshSlotAvailability() {
+                if (!hasSlots || !slotSel) return;
+                var seats = requiredSeats();
+                var anyBookable = false;
+                var hasSlotOptions = false;
+                Array.prototype.forEach.call(slotSel.options, function(opt){
+                    if (!opt.value) return;
+                    hasSlotOptions = true;
+                    var avail = Number(opt.dataset.avail || 0);
+                    opt.disabled = avail < seats;
+                    if (!opt.disabled) anyBookable = true;
+                });
+                if (slotSel.value && slotSel.options[slotSel.selectedIndex] && slotSel.options[slotSel.selectedIndex].disabled) {
+                    slotSel.value = '';
+                    if (slotId) slotId.value = '';
+                }
+                if (hasSlotOptions && slotSel.options[0]) {
+                    slotSel.options[0].textContent = anyBookable
+                        ? '<?php echo esc_js(__('— Selecciona horario —', 'travel-agency-platform')); ?>'
+                        : '<?php echo esc_js(__('No hay horarios con cupo para %d personas', 'travel-agency-platform')); ?>'.replace('%d', seats);
+                }
+            }
+
             dateSel.addEventListener('change', function(){
                 var d = dateSel.value;
                 if (!hasSlots || !slotSel) {
@@ -685,6 +717,7 @@ $difficulty_labels = ['easy' => __('Fácil', 'travel-agency-platform'), 'moderat
                     slotSel.appendChild(dispOpt);
                 }
                 slotSel.disabled = false;
+                refreshSlotAvailability();
                 syncDate(d);
             });
 
@@ -698,6 +731,11 @@ $difficulty_labels = ['easy' => __('Fácil', 'travel-agency-platform'), 'moderat
                     if (checkOut) checkOut.value = dateSel.value;
                 });
             }
+
+            ['bw-adults', 'bw-children'].forEach(function(inputId){
+                var input = document.getElementById(inputId);
+                if (input) input.addEventListener('change', refreshSlotAvailability);
+            });
 
             // The authoritative total comes from tap_calculate_booking_total
             // (fee, coupons, referral, extras and private upgrade included).
@@ -878,10 +916,6 @@ $difficulty_labels = ['easy' => __('Fácil', 'travel-agency-platform'), 'moderat
             </div>
 
             <div class="tap-bw-total" id="bw-total" style="display:none;">
-              <div class="tap-bw-total-row tap-bw-fee-row" id="bw-fee" style="display:none;">
-                <span><?php esc_html_e('Tarifa de servicio', 'travel-agency-platform'); ?></span>
-                <span id="bw-fee-amount">$0</span>
-              </div>
               <div class="tap-bw-total-row tap-bw-referral-row" id="bw-referral" style="display:none;">
                 <span><?php esc_html_e('Descuento referido', 'travel-agency-platform'); ?></span>
                 <span id="bw-referral-amount">$0</span>
@@ -942,7 +976,16 @@ $difficulty_labels = ['easy' => __('Fácil', 'travel-agency-platform'), 'moderat
             <?php if (TAP_Booking::booking_mode($pt, $id) === 'request'): ?>
               <p><?php esc_html_e('You won\'t be charged yet', 'travel-agency-platform'); ?></p>
             <?php else: ?>
-              <p><?php esc_html_e('Secure checkout with Onvo Pay or PayPal.', 'travel-agency-platform'); ?></p>
+              <?php
+              $tap_gateways = [];
+              if (class_exists('TAP_Onvo') && TAP_Onvo::is_ready()) $tap_gateways[] = 'Onvo Pay';
+              if (class_exists('TAP_PayPal') && TAP_PayPal::is_ready()) $tap_gateways[] = 'PayPal';
+              ?>
+              <?php if ($tap_gateways): ?>
+                <p><?php printf(esc_html__('Pago seguro con %s.', 'travel-agency-platform'), esc_html(implode(' / ', $tap_gateways))); ?></p>
+              <?php else: ?>
+                <p><?php esc_html_e('Completa el pago en el siguiente paso.', 'travel-agency-platform'); ?></p>
+              <?php endif; ?>
             <?php endif; ?>
           </div>
         </div>
@@ -1008,13 +1051,6 @@ jQuery(document).ready(function($) {
         tapQuoteReady = true;
         tapLastTotal = Number(res.data.total || 0);
         $('#bw-total').show();
-        var fee = Number(res.data.fee || 0);
-        if (fee > 0) {
-          $('#bw-fee-amount').text(tapSym + fee.toFixed(tapDecimals));
-          $('#bw-fee').show();
-        } else {
-          $('#bw-fee').hide();
-        }
         var referralDiscount = Number(res.data.referral_discount || 0);
         if (referralDiscount > 0) {
           $('#bw-referral-amount').text('-' + tapSym + referralDiscount.toFixed(tapDecimals));
@@ -1032,6 +1068,7 @@ jQuery(document).ready(function($) {
           $('#bw-coupon-status').text('<?php echo esc_js(__('Cupón inválido o expirado.', 'travel-agency-platform')); ?>').css('color', '#dc2626');
         } else {
           $('#bw-coupon').hide();
+          $('#bw-coupon-status').text('').css('color', '');
         }
         $('#bw-total-amount').text(tapSym + res.data.total.toFixed(tapDecimals));
         tapFull = false;

@@ -178,6 +178,21 @@ class TAP_Booking {
     }
 
     /**
+     * Cancel an unpaid booking whose payment window already elapsed.
+     *
+     * The cron is only a safety net; until it runs, an expired booking would
+     * keep holding its slot and the traveller could not rebook the same date.
+     * Returns true when this call actually cancelled the booking.
+     */
+    public static function expire_if_unpaid($booking) {
+        if (!$booking || 'paid' === $booking->payment_status) return false;
+        if (!in_array($booking->status, ['pending', 'confirmed'], true)) return false;
+        if (self::is_payable($booking)) return false;
+        $reason = __('La reserva se canceló automáticamente por no completarse el pago dentro del plazo.', 'travel-agency-platform');
+        return true === self::apply_cancellation((int) $booking->id, $booking, 'system', 'cancelled', $reason);
+    }
+
+    /**
      * A booking is payable once the agency has accepted it (status 'pending'
      * after a request, or a direct instant booking) and no payment was made.
      */

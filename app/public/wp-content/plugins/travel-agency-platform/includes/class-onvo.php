@@ -35,7 +35,12 @@ class TAP_Onvo {
 
     public static function is_ready() {
         self::init();
-        return !empty(self::$secret_key);
+        if (empty(self::$secret_key)) {
+            return false;
+        }
+        // A sample/placeholder key would fail every charge; hide the gateway
+        // instead of letting the traveller discover it at checkout.
+        return !self::has_placeholder_credentials();
     }
 
     public static function is_sandbox() {
