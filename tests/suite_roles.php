@@ -65,6 +65,47 @@ if ($admin_users) {
     tap_t_assert(true, 'no administrator present to test assign_client_role passthrough');
 }
 
+/* 3) guest bookings are claimed only with a matching email ------------------- */
+$claim_email = 'claim-' . tap_t_suffix() . '@example.test';
+$claim_code  = 'CLAIM-' . tap_t_suffix();
+$claim_booking = tap_t_seed_booking([
+    'booking_code' => $claim_code, 'client_id' => 0,
+    'guest_email' => $claim_email, 'status' => 'pending', 'payment_status' => 'pending',
+]);
+$claim_uid = wp_insert_user([
+    'user_login' => 'claim_' . wp_generate_password(6, false),
+    'user_email' => $claim_email, 'user_pass' => wp_generate_password(20),
+    'role' => 'subscriber',
+]);
+if (!is_wp_error($claim_uid)) {
+    $_POST['tap_claim_booking'] = $claim_code;
+    TAP_Roles::claim_guest_bookings((int) $claim_uid);
+    tap_t_assert((int) TAP_Booking::get_booking($claim_booking)->client_id === (int) $claim_uid, 'signup claims the guest booking with the same email');
+    unset($_POST['tap_claim_booking']);
+    require_once ABSPATH . 'wp-admin/includes/user.php';
+    wp_delete_user((int) $claim_uid);
+}
+// A different email must never take over the booking.
+$claim_booking2 = tap_t_seed_booking([
+    'booking_code' => 'CLAIM2-' . tap_t_suffix(), 'client_id' => 0,
+    'guest_email' => $claim_email, 'status' => 'pending', 'payment_status' => 'pending',
+]);
+$other_uid = wp_insert_user([
+    'user_login' => 'other_' . wp_generate_password(6, false),
+    'user_email' => 'other-' . tap_t_suffix() . '@example.test',
+    'user_pass' => wp_generate_password(20), 'role' => 'subscriber',
+]);
+if (!is_wp_error($other_uid)) {
+    $_POST['tap_claim_booking'] = $claim_code;
+    TAP_Roles::claim_guest_bookings((int) $other_uid);
+    tap_t_assert(0 === (int) TAP_Booking::get_booking($claim_booking2)->client_id, 'a different email cannot claim the guest booking');
+    unset($_POST['tap_claim_booking']);
+    require_once ABSPATH . 'wp-admin/includes/user.php';
+    wp_delete_user((int) $other_uid);
+}
+$wpdb->delete($wpdb->prefix . 'tap_bookings', ['id' => $claim_booking]);
+$wpdb->delete($wpdb->prefix . 'tap_bookings', ['id' => $claim_booking2]);
+
 /* cleanup -------------------------------------------------------------------- */
 if ($uid) {
     require_once ABSPATH . 'wp-admin/includes/user.php';

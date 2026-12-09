@@ -75,10 +75,32 @@ class TAP_Emails_Send {
         $ics = self::calendar_ics($booking);
         $ics_file = self::write_ics_temp($booking->booking_code, $ics);
 
+        // Guest-friendly links: view the voucher with their email and create
+        // an account that will own this booking. Logged-in users already have
+        // "Mis reservas", so keep their email clean.
+        $guest_links = '';
+        if ((int) $booking->client_id === 0 && is_email((string) $email)) {
+            $voucher_url = home_url('/booking-detail/?code=' . rawurlencode($booking->booking_code) . '&email=' . rawurlencode((string) $email));
+            $register_url = home_url('/register/?email=' . rawurlencode((string) $email) . '&booking=' . rawurlencode($booking->booking_code));
+            $guest_links = '<p>'
+                . sprintf(
+                    /* translators: %s: enlace al voucher */
+                    __('Puedes ver tu reserva y tu voucher en cualquier momento: <a href="%s" style="color:#0d9488;">ver mi reserva</a>.', 'travel-agency-platform'),
+                    esc_url($voucher_url)
+                )
+                . '<br>'
+                . sprintf(
+                    /* translators: %s: enlace para crear cuenta */
+                    __('¿Quieres crear una cuenta para gestionar todas tus reservas? <a href="%s" style="color:#0d9488;">Crear mi cuenta</a>.', 'travel-agency-platform'),
+                    esc_url($register_url)
+                )
+                . '</p>';
+        }
+
         if ($booking->status === 'request') {
             /* translators: %s: código de la reserva */
             $subject = sprintf(__('Solicitud de reserva %s recibida', 'travel-agency-platform'), $booking->booking_code);
-            $intro = __('La agencia revisará tu solicitud y te avisaremos por correo cuando sea aceptada. No se realizará ningún cobro hasta entonces.', 'travel-agency-platform') . $cal_html;
+            $intro = __('La agencia revisará tu solicitud y te avisaremos por correo cuando sea aceptada. No se realizará ningún cobro hasta entonces.', 'travel-agency-platform') . $cal_html . $guest_links;
             $body = self::template(
                 /* translators: %s: nombre del cliente */
                 sprintf(__('¡Gracias %s! Hemos recibido tu solicitud.', 'travel-agency-platform'), $name),
@@ -93,7 +115,7 @@ class TAP_Emails_Send {
 
         /* translators: %s: código de la reserva */
         $subject = sprintf(__('Reserva %s recibida', 'travel-agency-platform'), $booking->booking_code);
-        $intro = __('Estamos procesando tu solicitud. En breve recibirás la confirmación una vez el pago sea verificado.', 'travel-agency-platform') . $cal_html;
+        $intro = __('Estamos procesando tu solicitud. En breve recibirás la confirmación una vez el pago sea verificado.', 'travel-agency-platform') . $cal_html . $guest_links;
         $body = self::template(
             /* translators: %s: nombre del cliente */
             sprintf(__('¡Gracias %s! Tu reserva ha sido recibida.', 'travel-agency-platform'), $name),
@@ -132,12 +154,21 @@ class TAP_Emails_Send {
             'refunded'  => __('El monto pagado ha sido reembolsado a tu cuenta.', 'travel-agency-platform'),
         ][$status] ?? '';
 
+        // Guest bookings verify ownership with their email; embedding it in
+        // the checkout link takes them straight to the payment buttons instead
+        // of stopping at the verification form.
+        $guest_checkout_query = 'code=' . rawurlencode($booking->booking_code);
+        if ((int) $booking->client_id === 0 && is_email((string) $booking->guest_email)) {
+            $guest_checkout_query .= '&email=' . rawurlencode((string) $booking->guest_email);
+        }
+        $checkout_url = home_url('/checkout?' . $guest_checkout_query);
+
         if ($status === 'pending' && $prev === 'request') {
             $headline = __('¡Tu solicitud fue aceptada!', 'travel-agency-platform');
             $intro = sprintf(
                 /* translators: %s: enlace de pago */
                 __('La agencia aceptó tu solicitud de reserva. Completa el pago para confirmar: <a href="%s" style="color:#0d9488;">Pagar ahora</a>.', 'travel-agency-platform'),
-                esc_url(home_url('/checkout?code=' . rawurlencode($booking->booking_code)))
+                esc_url($checkout_url)
             );
         } elseif ($status === 'cancelled' && $prev === 'request') {
             $headline = __('Solicitud rechazada', 'travel-agency-platform');

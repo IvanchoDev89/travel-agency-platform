@@ -26,12 +26,38 @@ class TAP_Roles {
             update_option('tap_roles_version', self::SETUP_VERSION);
         }
         add_action('user_register', [__CLASS__, 'assign_client_role']);
+        add_action('user_register', [__CLASS__, 'claim_guest_bookings'], 20);
     }
 
     public static function assign_client_role($user_id) {
         $user = get_user_by('id', $user_id);
         if (!$user || !is_array($user->roles) || !in_array('subscriber', $user->roles, true)) return;
         $user->set_role('tap_client');
+    }
+
+    /**
+     * Associate a traveller's guest bookings with their new account.
+     *
+     * The signup form carries the booking code (tap_claim_booking) and email;
+     * only guest bookings with a strictly matching email are claimed, so a
+     * user can never take over someone else's reservation.
+     */
+    public static function claim_guest_bookings($user_id) {
+        $code = isset($_POST['tap_claim_booking'])
+            ? sanitize_text_field(wp_unslash($_POST['tap_claim_booking']))
+            : '';
+        if ('' === $code) return;
+        $user = get_user_by('id', $user_id);
+        if (!$user || !is_email($user->user_email)) return;
+        $booking = TAP_Booking::get_booking_by_code($code);
+        if (!$booking || (int) $booking->client_id !== 0) return;
+        if (strcasecmp((string) $booking->guest_email, $user->user_email) !== 0) return;
+        global $wpdb;
+        $wpdb->update(
+            $wpdb->prefix . 'tap_bookings',
+            ['client_id' => (int) $user_id],
+            ['id' => (int) $booking->id, 'client_id' => 0]
+        );
     }
 
     /** True when the user holds the tap_agency_admin role (not platform admins). */

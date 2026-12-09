@@ -550,6 +550,12 @@ class TAP_Shortcode_Booking {
                     <p><?php esc_html_e('Tu solicitud de reserva está pendiente de confirmación de la agencia. Te avisaremos por correo cuando sea aceptada para que completes el pago.', 'travel-agency-platform'); ?></p>
                 </div>
                 <?php return ob_get_clean(); ?>
+            <?php elseif (in_array($booking->status, ['pending', 'confirmed'], true) && 'paid' !== $booking->payment_status && !TAP_Booking::is_payable($booking)): ?>
+                <div class="tap-error">
+                    <p><?php esc_html_e('El plazo para pagar esta reserva expiró. Vuelve a reservar para completar el pago.', 'travel-agency-platform'); ?></p>
+                    <p><a href="<?php echo esc_url(home_url('/search-results/')); ?>" class="tap-btn tap-btn-primary"><?php esc_html_e('Buscar otras experiencias', 'travel-agency-platform'); ?></a></p>
+                </div>
+                <?php return ob_get_clean(); ?>
             <?php elseif (in_array($booking->status, ['cancelled', 'refunded'], true)): ?>
                 <div class="tap-error">
                     <p><?php esc_html_e('Esta reserva fue cancelada o rechazada y ya no puede pagarse.', 'travel-agency-platform'); ?></p>
@@ -1131,8 +1137,15 @@ class TAP_Shortcode_Booking {
                     ?>
                     <button type="button" class="tap-btn tap-btn-sm tap-btn-danger tap-cancel-booking-btn" data-booking-id="<?php echo (int) $booking->id; ?>" data-confirm="<?php echo esc_attr($booking->booking_code); ?>" data-guest-email="<?php echo !$uid ? esc_attr($booking->guest_email) : ''; ?>" data-policy="<?php echo esc_attr($cancel_policy); ?>" data-refund="<?php echo esc_attr($cancel_refund); ?>"><?php esc_html_e('Cancelar reserva', 'travel-agency-platform'); ?></button>
                 <?php endif; ?>
-                <?php if ($uid && (int) $booking->client_id === $uid && TAP_Booking::is_payable($booking) && $booking->total_amount > 0): ?>
-                    <a class="tap-btn tap-btn-sm tap-btn-primary" href="<?php echo esc_url(home_url('/checkout?code=' . $booking->booking_code)); ?>"><?php esc_html_e('Pagar ahora', 'travel-agency-platform'); ?></a>
+                <?php if (TAP_Booking::is_payable($booking) && $booking->total_amount > 0): ?>
+                    <?php $voucher_pay_url = home_url('/checkout?code=' . $booking->booking_code . (!$uid ? '&email=' . rawurlencode((string) $booking->guest_email) : '')); ?>
+                    <a class="tap-btn tap-btn-sm tap-btn-primary" href="<?php echo esc_url($voucher_pay_url); ?>"><?php esc_html_e('Pagar ahora', 'travel-agency-platform'); ?></a>
+                <?php elseif ('paid' !== $booking->payment_status && in_array($booking->status, ['pending', 'confirmed'], true) && !TAP_Booking::is_payable($booking)): ?>
+                    <span class="tap-refund-note"><?php esc_html_e('El plazo de pago expiró. Vuelve a reservar para completar el pago.', 'travel-agency-platform'); ?></span>
+                    <a class="tap-btn tap-btn-sm" href="<?php echo esc_url(home_url('/search-results/')); ?>"><?php esc_html_e('Buscar de nuevo', 'travel-agency-platform'); ?></a>
+                <?php endif; ?>
+                <?php if (!$uid && (int) $booking->client_id === 0 && is_email((string) $booking->guest_email)): ?>
+                    <a class="tap-btn tap-btn-sm" href="<?php echo esc_url(home_url('/register/?email=' . rawurlencode((string) $booking->guest_email) . '&booking=' . rawurlencode($booking->booking_code))); ?>"><?php esc_html_e('Crear cuenta para ver mis reservas', 'travel-agency-platform'); ?></a>
                 <?php endif; ?>
             </div>
             <div class="tap-voucher-inner">

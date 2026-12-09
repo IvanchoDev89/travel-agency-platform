@@ -756,7 +756,10 @@ $rating_count = 0;
                 </div>
                 <div class="tap-input-group">
                     <label for="tap_reg_email"><?php esc_html_e('Email', 'travel-agency-platform'); ?> *</label>
-                    <input type="email" id="tap_reg_email" name="email" class="tap-input" required>
+                    <input type="email" id="tap_reg_email" name="email" class="tap-input" required value="<?php echo esc_attr(sanitize_email(wp_unslash($_GET['email'] ?? ''))); ?>">
+                    <?php if (!empty($_GET['booking'])): ?>
+                        <input type="hidden" name="claim_booking" value="<?php echo esc_attr(sanitize_text_field(wp_unslash($_GET['booking']))); ?>">
+                    <?php endif; ?>
                 </div>
                 <div class="tap-input-group">
                     <label for="tap_reg_username"><?php esc_html_e('Username', 'travel-agency-platform'); ?> *</label>

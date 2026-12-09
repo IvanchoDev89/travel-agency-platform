@@ -31,12 +31,15 @@ get_header();
             <form name="registerform" id="registerform" class="tap-form" action="<?php echo esc_url(site_url('wp-login.php?action=register', 'login_post')); ?>" method="post">
                 <div class="tap-input-group">
                     <label for="user_login"><?php esc_html_e('Nombre de usuario o correo electrónico', 'travel-agency-platform'); ?></label>
-                    <input type="text" name="user_login" id="user_login" class="tap-input" autocomplete="username" required>
+                    <input type="text" name="user_login" id="user_login" class="tap-input" autocomplete="username" required value="<?php echo esc_attr(sanitize_email(wp_unslash($_GET['email'] ?? ''))); ?>">
                 </div>
                 <div class="tap-input-group">
                     <label for="user_email"><?php esc_html_e('Correo electrónico', 'travel-agency-platform'); ?></label>
-                    <input type="email" name="user_email" id="user_email" class="tap-input" autocomplete="email" required>
+                    <input type="email" name="user_email" id="user_email" class="tap-input" autocomplete="email" required value="<?php echo esc_attr(sanitize_email(wp_unslash($_GET['email'] ?? ''))); ?>">
                 </div>
+                <?php if (!empty($_GET['booking'])): ?>
+                    <input type="hidden" name="tap_claim_booking" value="<?php echo esc_attr(sanitize_text_field(wp_unslash($_GET['booking']))); ?>">
+                <?php endif; ?>
                 <p class="tap-reg-submit">
                     <input type="submit" name="wp-submit" id="wp-submit" class="tap-btn tap-btn-primary tap-btn-lg tap-btn-block" value="<?php esc_attr_e('Crear cuenta', 'travel-agency-platform'); ?>">
                 </p>
