@@ -165,11 +165,19 @@ class TAP_Emails_Send {
 
         if ($status === 'pending' && $prev === 'request') {
             $headline = __('¡Tu solicitud fue aceptada!', 'travel-agency-platform');
+            $pay_window = TAP_Booking::payment_window_minutes($booking);
+            $pay_deadline = $pay_window > 0
+                ? '<br><br>' . sprintf(
+                    /* translators: %s: tiempo disponible para pagar (por ejemplo "24 horas") */
+                    __('Tienes %s para completar el pago. Si el plazo vence, la reserva se cancela y el cupo se libera.', 'travel-agency-platform'),
+                    esc_html(human_time_diff(0, $pay_window * MINUTE_IN_SECONDS))
+                )
+                : '';
             $intro = sprintf(
                 /* translators: %s: enlace de pago */
                 __('La agencia aceptó tu solicitud de reserva. Completa el pago para confirmar: <a href="%s" style="color:#0d9488;">Pagar ahora</a>.', 'travel-agency-platform'),
                 esc_url($checkout_url)
-            );
+            ) . $pay_deadline;
         } elseif ($status === 'cancelled' && $prev === 'request') {
             $headline = __('Solicitud rechazada', 'travel-agency-platform');
             $intro = __('La agencia no pudo aceptar tu solicitud de reserva. No se realizó ningún cobro. Contacta a la agencia o prueba con otras fechas.', 'travel-agency-platform');

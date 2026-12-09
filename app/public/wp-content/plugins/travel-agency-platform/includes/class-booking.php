@@ -111,6 +111,73 @@ class TAP_Booking {
     }
 
     /**
+     * Payment window granted after a request is accepted (minutes).
+     *
+     * Requests are often accepted hours after they were created, so measuring
+     * their hold from created_at left the traveller with an already-expired
+     * link. Accepted requests get their own, longer window (24 h by default).
+     */
+    public static function request_payment_hold_minutes() {
+        $raw = get_option('tap_request_payment_hold_minutes', '');
+        if ('' === $raw || null === $raw || false === $raw) {
+            $minutes = 1440;
+        } else {
+            $minutes = max(0, (int) $raw);
+        }
+        return (int) apply_filters('tap_request_payment_hold_minutes', $minutes);
+    }
+
+    /**
+     * When this booking's payment window started (local MySQL datetime).
+     * Legacy bookings without the meta fall back to created_at.
+     */
+    public static function payment_due_at($booking) {
+        if (!$booking) return '';
+        $due = (string) TAP_Booking_Meta::get((int) $booking->id, '_tap_payment_due_at', true);
+        if ('' !== $due) return $due;
+        return (string) ($booking->created_at ?? '');
+    }
+
+    /** Effective payment window for this booking, in minutes. */
+    public static function payment_window_minutes($booking) {
+        if ($booking) {
+            $custom = (int) TAP_Booking_Meta::get((int) $booking->id, '_tap_payment_window_minutes', true);
+            if ($custom > 0) return $custom;
+        }
+        return self::payment_hold_minutes();
+    }
+
+    /** Unix timestamp when the payment window ends (0 = no expiry). */
+    public static function payment_deadline($booking) {
+        $window = self::payment_window_minutes($booking);
+        if ($window < 1) return 0;
+        $start = strtotime(self::payment_due_at($booking));
+        if (!$start) return 0;
+        return $start + $window * MINUTE_IN_SECONDS;
+    }
+
+    /** Seconds left to complete payment; 0 when expired or non-expiring. */
+    public static function payment_seconds_left($booking) {
+        $deadline = self::payment_deadline($booking);
+        if (!$deadline) return 0;
+        return max(0, $deadline - current_time('timestamp'));
+    }
+
+    /**
+     * Start (or restart) the payment window of a booking from now.
+     * The optional window is stored so the deadline survives later changes
+     * to the global setting.
+     */
+    public static function start_payment_window($booking_id, $minutes = null) {
+        $booking_id = (int) $booking_id;
+        if ($booking_id <= 0) return;
+        TAP_Booking_Meta::update($booking_id, '_tap_payment_due_at', current_time('mysql'));
+        if (null !== $minutes) {
+            TAP_Booking_Meta::update($booking_id, '_tap_payment_window_minutes', max(0, (int) $minutes));
+        }
+    }
+
+    /**
      * A booking is payable once the agency has accepted it (status 'pending'
      * after a request, or a direct instant booking) and no payment was made.
      */
@@ -119,14 +186,11 @@ class TAP_Booking {
         if ('paid' === $booking->payment_status) return false;
         if (!in_array($booking->status, ['pending', 'confirmed'], true)) return false;
         // The client-side countdown is cosmetic; the server is authoritative.
-        // Once the hold minutes elapse, payment must be refused (the hourly
-        // cron will cancel the booking shortly after).
-        $created = strtotime((string) ($booking->created_at ?? ''));
-        if ($created) {
-            $hold = self::payment_hold_minutes();
-            if ($hold > 0 && current_time('timestamp') > $created + $hold * MINUTE_IN_SECONDS) {
-                return false;
-            }
+        // Once the payment window elapses, payment must be refused (the cron
+        // will cancel the booking shortly after).
+        $deadline = self::payment_deadline($booking);
+        if ($deadline && current_time('timestamp') > $deadline) {
+            return false;
         }
         return true;
     }
@@ -140,6 +204,28 @@ class TAP_Booking {
             return home_url('/booking-detail/?code=' . rawurlencode($booking->booking_code));
         }
         return home_url('/checkout?code=' . rawurlencode($booking->booking_code));
+    }
+
+    /**
+     * One-click "book again" URL that reopens the same service with the same
+     * dates and party size, so an expired/cancelled booking is not a dead end.
+     */
+    public static function rebook_url($booking) {
+        $fallback = home_url('/search-results/');
+        if (!$booking || empty($booking->service_id)) return $fallback;
+        $permalink = get_permalink((int) $booking->service_id);
+        if (!$permalink) return $fallback;
+        $args = [];
+        if (!empty($booking->check_in))  $args['check_in']  = (string) $booking->check_in;
+        if (!empty($booking->check_out)) $args['check_out'] = (string) $booking->check_out;
+        $args['adults'] = max(1, (int) $booking->adults);
+        if ((int) $booking->children > 0) {
+            $args['children'] = (int) $booking->children;
+        }
+        if ((int) ($booking->slot_id ?? 0) > 0) {
+            $args['slot_id'] = (int) $booking->slot_id;
+        }
+        return add_query_arg($args, $permalink) . '#tap-booking-widget';
     }
 
     /**
@@ -601,6 +687,13 @@ class TAP_Booking {
                 } else {
                     $booking_id = $wpdb->insert_id;
 
+                    // Direct bookings are payable immediately; the window is
+                    // measured from creation. Request bookings get theirs when
+                    // the agency accepts (update_status()).
+                    if ($booking_id && !$is_request_mode) {
+                        self::start_payment_window($booking_id);
+                    }
+
                     // Reserve the departure seat for instant bookings. Request
                     // bookings keep the slot id but consume no seat until the
                     // agency accepts them (update_status() books it then).
@@ -721,11 +814,18 @@ class TAP_Booking {
         global $wpdb;
         $table  = $wpdb->prefix . 'tap_bookings';
 
-        // 1. Release payment holds: unpaid pending bookings older than the
-        //    hold window (default 30 min) are cancelled and their slots freed.
-        $hold_minutes = self::payment_hold_minutes();
-        if ($hold_minutes >= 1) {
-            $hold_cutoff = gmdate('Y-m-d H:i:s', current_time('timestamp') - $hold_minutes * MINUTE_IN_SECONDS);
+        // 1. Release payment holds: unpaid pending bookings whose own payment
+        //    window has elapsed are cancelled and their slots freed.
+        //    Requests accepted hours later have a fresh, longer window, so the
+        //    SQL cutoff uses the shortest configured window as a superset and
+        //    the per-booking deadline (is_payable) makes the final call.
+        $windows = array_filter(
+            [self::payment_hold_minutes(), self::request_payment_hold_minutes()],
+            static function ($minutes) { return $minutes > 0; }
+        );
+        if ($windows) {
+            $shortest = min($windows);
+            $hold_cutoff = gmdate('Y-m-d H:i:s', current_time('timestamp') - $shortest * MINUTE_IN_SECONDS);
             $hold_ids = $wpdb->get_col($wpdb->prepare(
                 "SELECT id FROM $table WHERE status = 'pending' AND payment_status = 'pending' AND created_at < %s",
                 $hold_cutoff
@@ -733,6 +833,9 @@ class TAP_Booking {
             foreach ($hold_ids as $id) {
                 $booking = self::get_booking((int) $id);
                 if (!$booking) continue;
+                // Still inside this booking's own payment window (for example
+                // a request accepted a few minutes ago): keep it alive.
+                if (self::is_payable($booking)) continue;
                 $reason = __('La reserva se canceló automáticamente por no completarse el pago dentro del plazo.', 'travel-agency-platform');
                 self::apply_cancellation((int) $id, $booking, 'system', 'cancelled', $reason);
             }
@@ -753,6 +856,13 @@ class TAP_Booking {
         foreach ($ids as $id) {
             $booking = self::get_booking((int) $id);
             if (!$booking) {
+                continue;
+            }
+            // A request accepted hours after creation carries a fresh payment
+            // window; the hold step above owns its expiry. Without this guard
+            // the 24h stale rule cancelled it immediately after acceptance.
+            if ('pending' === $booking->status && 'paid' !== $booking->payment_status
+                && '' !== (string) TAP_Booking_Meta::get((int) $id, '_tap_payment_due_at', true)) {
                 continue;
             }
             $reason = ('request' === $booking->status)
@@ -1329,6 +1439,11 @@ class TAP_Booking {
         // The CAS won: the request now owns the seat it just reserved.
         if ($accepted_slot_id) {
             TAP_Booking_Meta::update((int) $booking_id, '_tap_slot_booked', '1');
+        }
+        // An accepted request becomes payable now, not when it was created:
+        // its payment window starts today and lasts the request hold window.
+        if ('request' === $prev && in_array($status, ['pending', 'confirmed'], true)) {
+            self::start_payment_window((int) $booking_id, self::request_payment_hold_minutes());
         }
         // Release tour slot on cancellation only after winning the CAS
         // (unpaid bookings; paid ones are released in apply_cancellation()).

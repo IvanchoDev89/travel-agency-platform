@@ -253,6 +253,29 @@ $formats[] = '%s'; }
         return ($booked + (int) $adults) <= $capacity;
     }
 
+    /** Whether a slot row still has at least one free seat. */
+    public static function has_free_seat($slot) {
+        if (!$slot || (int) $slot->is_blocked === 1) return false;
+        return (int) $slot->booked < self::get_effective_capacity($slot);
+    }
+
+    /**
+     * Whether a slot's departure has already passed (site timezone).
+     * All-day slots (no time) remain bookable for today.
+     */
+    public static function is_in_past($slot) {
+        if (!$slot) return true;
+        $date = (string) ($slot->date ?? '');
+        if ('' === $date) return false;
+        $today = current_time('Y-m-d');
+        if ($date < $today) return true;
+        if ($date > $today) return false;
+        $time = trim((string) ($slot->time_slot ?? ''));
+        if ('' === $time || '00:00:00' === $time) return false;
+        $departure = strtotime($date . ' ' . $time);
+        return $departure && current_time('timestamp') > $departure;
+    }
+
     /** Book a slot (increment booked). Returns true on success. */
     public static function book_slot($slot_id, $adults = 1) {
         global $wpdb;

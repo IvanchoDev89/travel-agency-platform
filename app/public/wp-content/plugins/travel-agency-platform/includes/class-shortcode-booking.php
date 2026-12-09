@@ -33,12 +33,14 @@ class TAP_Shortcode_Booking {
         // For tours: load available slots.
         $tour_slots = [];
         if ($is_tour && class_exists('TAP_Tour_Availability')) {
-            $tour_slots = TAP_Tour_Availability::slots_for($atts['service_type'], (int) $atts['service_id']);
+            $tour_slots = TAP_Tour_Availability::slots_for($atts['service_type'], (int) $atts['service_id'], current_time('Y-m-d'));
         }
         // Group slots by date.
         $slots_by_date = [];
         foreach ($tour_slots as $sl) {
             if ((int) $sl->is_blocked) continue;
+            if (TAP_Tour_Availability::is_in_past($sl)) continue;
+            if (!TAP_Tour_Availability::has_free_seat($sl)) continue;
             $slots_by_date[$sl->date][] = $sl;
         }
         $available_dates = array_keys($slots_by_date);
@@ -553,7 +555,7 @@ class TAP_Shortcode_Booking {
             <?php elseif (in_array($booking->status, ['pending', 'confirmed'], true) && 'paid' !== $booking->payment_status && !TAP_Booking::is_payable($booking)): ?>
                 <div class="tap-error">
                     <p><?php esc_html_e('El plazo para pagar esta reserva expiró. Vuelve a reservar para completar el pago.', 'travel-agency-platform'); ?></p>
-                    <p><a href="<?php echo esc_url(home_url('/search-results/')); ?>" class="tap-btn tap-btn-primary"><?php esc_html_e('Buscar otras experiencias', 'travel-agency-platform'); ?></a></p>
+                    <p><a href="<?php echo esc_url(TAP_Booking::rebook_url($booking)); ?>" class="tap-btn tap-btn-primary"><?php esc_html_e('Volver a reservar', 'travel-agency-platform'); ?></a></p>
                 </div>
                 <?php return ob_get_clean(); ?>
             <?php elseif (in_array($booking->status, ['cancelled', 'refunded'], true)): ?>
@@ -562,7 +564,7 @@ class TAP_Shortcode_Booking {
                     <?php if (!empty($booking->cancel_reason)): ?>
                         <p><strong><?php esc_html_e('Motivo:', 'travel-agency-platform'); ?></strong> <?php echo esc_html($booking->cancel_reason); ?></p>
                     <?php endif; ?>
-                    <p><a href="<?php echo esc_url(home_url('/search-results/')); ?>" class="tap-btn tap-btn-primary"><?php esc_html_e('Buscar otras experiencias', 'travel-agency-platform'); ?></a></p>
+                    <p><a href="<?php echo esc_url(TAP_Booking::rebook_url($booking)); ?>" class="tap-btn tap-btn-primary"><?php esc_html_e('Volver a reservar', 'travel-agency-platform'); ?></a></p>
                 </div>
                 <?php return ob_get_clean(); ?>
             <?php endif; ?>
@@ -653,10 +655,11 @@ class TAP_Shortcode_Booking {
                 $tap_paypal_ready = TAP_PayPal::is_ready();
                 $tap_onvo_ready   = TAP_Onvo::is_ready();
                 $tap_both_ready   = $tap_paypal_ready && $tap_onvo_ready;
-                $tap_hold_minutes = TAP_Booking::payment_hold_minutes();
+                $tap_hold_minutes = TAP_Booking::payment_window_minutes($booking);
+                $tap_seconds_left = TAP_Booking::payment_seconds_left($booking);
                 ?>
                 <?php if ($tap_hold_minutes > 0): ?>
-                <div class="tap-checkout-hold-timer" id="tap-hold-timer" data-created="<?php echo esc_attr(get_date_from_gmt(get_gmt_from_date($booking->created_at), 'c')); ?>" data-hold-minutes="<?php echo esc_attr($tap_hold_minutes); ?>">
+                <div class="tap-checkout-hold-timer" id="tap-hold-timer" data-seconds-left="<?php echo esc_attr($tap_seconds_left); ?>" data-hold-minutes="<?php echo esc_attr($tap_hold_minutes); ?>">
                     <span class="tap-hold-timer-icon" aria-hidden="true">&#x23F1;</span>
                     <span class="tap-hold-timer-text"><?php esc_html_e('Tu reserva expira en', 'travel-agency-platform'); ?> <strong id="tap-hold-countdown">--:--</strong></span>
                 </div>
@@ -900,9 +903,13 @@ class TAP_Shortcode_Booking {
         jQuery(document).ready(function($) {
             var $timer = $('#tap-hold-timer');
             if (!$timer.length) return;
-            var created = new Date($timer.data('created'));
+            // The server sends the remaining seconds from the booking's own
+            // deadline, so a late-accepted request and any client clock skew
+            // cannot desynchronise the countdown.
+            var secondsLeft = parseInt($timer.data('seconds-left'), 10);
             var holdMinutes = parseInt($timer.data('hold-minutes'), 10) || 30;
-            var expiresAt = created.getTime() + holdMinutes * 60 * 1000;
+            if (isNaN(secondsLeft)) secondsLeft = holdMinutes * 60;
+            var expiresAt = Date.now() + secondsLeft * 1000;
             var $countdown = $('#tap-hold-countdown');
             var expired = false;
 
@@ -1142,7 +1149,7 @@ class TAP_Shortcode_Booking {
                     <a class="tap-btn tap-btn-sm tap-btn-primary" href="<?php echo esc_url($voucher_pay_url); ?>"><?php esc_html_e('Pagar ahora', 'travel-agency-platform'); ?></a>
                 <?php elseif ('paid' !== $booking->payment_status && in_array($booking->status, ['pending', 'confirmed'], true) && !TAP_Booking::is_payable($booking)): ?>
                     <span class="tap-refund-note"><?php esc_html_e('El plazo de pago expiró. Vuelve a reservar para completar el pago.', 'travel-agency-platform'); ?></span>
-                    <a class="tap-btn tap-btn-sm" href="<?php echo esc_url(home_url('/search-results/')); ?>"><?php esc_html_e('Buscar de nuevo', 'travel-agency-platform'); ?></a>
+                    <a class="tap-btn tap-btn-sm" href="<?php echo esc_url(TAP_Booking::rebook_url($booking)); ?>"><?php esc_html_e('Volver a reservar', 'travel-agency-platform'); ?></a>
                 <?php endif; ?>
                 <?php if (!$uid && (int) $booking->client_id === 0 && is_email((string) $booking->guest_email)): ?>
                     <a class="tap-btn tap-btn-sm" href="<?php echo esc_url(home_url('/register/?email=' . rawurlencode((string) $booking->guest_email) . '&booking=' . rawurlencode($booking->booking_code))); ?>"><?php esc_html_e('Crear cuenta para ver mis reservas', 'travel-agency-platform'); ?></a>

@@ -152,6 +152,31 @@ tap_t_assert('pending' === TAP_Booking::get_booking($req_id)->status, 'request a
 tap_t_assert(true === TAP_Booking::is_payable(TAP_Booking::get_booking($req_id)), 'accepted request is now payable');
 tap_t_assert(isset($fired['accepted']) && (int) $fired['accepted'] === $req_id, 'status_updated fired with prev=request on accept');
 
+/* --- A request accepted hours later gets a fresh payment window. ----------- */
+$late = $mk_booking($tour_request, 'late', 62);
+$late_id = (int) $late['booking_id'];
+// Pretend it was created 5 hours ago (the old 30-minute hold was long gone).
+$wpdb->update(
+    $wpdb->prefix . 'tap_bookings',
+    ['created_at' => date('Y-m-d H:i:s', current_time('timestamp') - 5 * HOUR_IN_SECONDS)],
+    ['id' => $late_id]
+);
+tap_t_assert(true === TAP_Booking::update_status($late_id, 'pending'), 'request created hours ago can still be accepted');
+$late_booking = TAP_Booking::get_booking($late_id);
+tap_t_assert(true === TAP_Booking::is_payable($late_booking), 'late acceptance opens a fresh payment window');
+tap_t_assert(1440 === TAP_Booking::payment_window_minutes($late_booking), 'accepted request gets the 24h window by default');
+// The 24h stale sweep must not cancel a freshly accepted request.
+$old_stale = get_option('tap_stale_booking_hours', 24);
+update_option('tap_stale_booking_hours', 1);
+TAP_Booking::cancel_stale_bookings();
+update_option('tap_stale_booking_hours', $old_stale);
+tap_t_assert('pending' === TAP_Booking::get_booking($late_id)->status, 'fresh payment window survives the stale sweep');
+// Once its own window expires, the hold step cancels it.
+TAP_Booking_Meta::update($late_id, '_tap_payment_due_at', date('Y-m-d H:i:s', current_time('timestamp') - 2 * HOUR_IN_SECONDS));
+TAP_Booking_Meta::update($late_id, '_tap_payment_window_minutes', 30);
+TAP_Booking::cancel_stale_bookings();
+tap_t_assert('cancelled' === TAP_Booking::get_booking($late_id)->status, 'accepted request is cancelled when its own window expires');
+
 /* --- Agency reject: request → cancelled → not payable. --- */
 $rej_id = (int) $mk_booking($tour_request, 'reject', 54)['booking_id'];
 tap_t_assert(true === TAP_Booking::update_status($rej_id, 'cancelled'), 'agency reject (request → cancelled) succeeds');
@@ -199,6 +224,7 @@ global $wpdb;
 foreach ($booking_codes as $code) {
     $bk = $wpdb->get_var($wpdb->prepare("SELECT id FROM {$wpdb->prefix}tap_bookings WHERE booking_code = %s", $code));
     if ($bk) {
+        TAP_Booking_Meta::delete_all_for_booking((int) $bk);
         $wpdb->delete($wpdb->prefix . 'tap_booking_items', ['booking_id' => (int) $bk]);
         $wpdb->delete($wpdb->prefix . 'tap_bookings', ['id' => (int) $bk]);
         delete_post_meta((int) $bk, '_tap_paypal_order_id');

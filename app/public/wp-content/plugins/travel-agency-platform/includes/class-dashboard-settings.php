@@ -55,6 +55,7 @@ class TAP_Dashboard_Settings {
         register_setting('tap_settings', 'tap_booking_auto_confirm');
         register_setting('tap_settings', 'tap_stale_booking_hours');
         register_setting('tap_settings', 'tap_payment_hold_minutes');
+        register_setting('tap_settings', 'tap_request_payment_hold_minutes');
         register_setting('tap_settings', 'tap_terms_page');
         register_setting('tap_settings', 'tap_paypal_enabled');
         register_setting('tap_settings', 'tap_paypal_sandbox');
@@ -442,6 +443,11 @@ class TAP_Dashboard_Settings {
                         <th><label for="tap_payment_hold_minutes"><?php esc_html_e('Hold de pago (minutos)', 'travel-agency-platform'); ?></label></th>
                         <td><input type="number" id="tap_payment_hold_minutes" name="tap_payment_hold_minutes" value="<?php echo esc_attr(get_option('tap_payment_hold_minutes', '30')); ?>" min="5" step="5" class="regular-text">
                         <p class="description"><?php esc_html_e('Tiempo que un usuario tiene para completar el pago antes de que la reserva se cancele automáticamente y se libere el slot.', 'travel-agency-platform'); ?></p></td>
+                    </tr>
+                    <tr>
+                        <th><label for="tap_request_payment_hold_minutes"><?php esc_html_e('Pago tras aceptar solicitud (minutos)', 'travel-agency-platform'); ?></label></th>
+                        <td><input type="number" id="tap_request_payment_hold_minutes" name="tap_request_payment_hold_minutes" value="<?php echo esc_attr(get_option('tap_request_payment_hold_minutes', '1440')); ?>" min="30" step="30" class="regular-text">
+                        <p class="description"><?php esc_html_e('Ventana de pago que se abre cuando la agencia acepta una solicitud. Por defecto 24 horas (1440 minutos), porque la aceptación puede ocurrir horas después de la reserva.', 'travel-agency-platform'); ?></p></td>
                     </tr>
                     <tr>
                         <th><label for="tap_terms_page"><?php esc_html_e('Terms & Conditions Page', 'travel-agency-platform'); ?></label></th>
