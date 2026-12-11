@@ -148,17 +148,18 @@ class TAP_Waiver {
         $min_age = self::min_sign_age($booking->service_type, (int) $booking->service_id);
         ob_start();
         ?>
-        <div class="tap-waiver-form" data-booking="<?php echo (int) $booking_id; ?>">
+        <div class="tap-waiver-form tap-waiver-panel" data-booking="<?php echo (int) $booking_id; ?>">
             <h3><?php esc_html_e('Descargo de responsabilidad (Waiver)', 'travel-agency-platform'); ?></h3>
+            <p class="tap-checkout-section-intro"><?php esc_html_e('Lee el descargo, firma y confirma que aceptas las condiciones antes de pagar.', 'travel-agency-platform'); ?></p>
             <div class="tap-waiver-text"><?php echo wp_kses_post(nl2br($text)); ?></div>
             <p class="tap-waiver-age"><?php printf(esc_html__('Debes tener al menos %d años para firmar.', 'travel-agency-platform'), $min_age); ?></p>
-            <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" class="tap-waiver-sign-form">
+            <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" class="tap-waiver-sign-form" novalidate>
                 <input type="hidden" name="action" value="tap_sign_waiver">
                 <input type="hidden" name="booking_id" value="<?php echo (int) $booking_id; ?>">
                 <?php wp_nonce_field('tap_sign_waiver_' . (int) $booking_id, 'tap_waiver_nonce'); ?>
                 <p>
-                    <label><?php esc_html_e('Nombre completo', 'travel-agency-platform'); ?>
-                        <input type="text" name="signed_name" required class="regular-text" style="width:100%;">
+                    <label><?php esc_html_e('Nombre completo', 'travel-agency-platform'); ?><br>
+                        <input type="text" name="signed_name" required class="regular-text" autocomplete="name" placeholder="<?php esc_attr_e('Como aparece en tu identificación', 'travel-agency-platform'); ?>">
                     </label>
                 </p>
                 <p>
@@ -166,30 +167,79 @@ class TAP_Waiver {
                 </p>
                 <p>
                     <label><?php esc_html_e('Firma (dibuja con el mouse o dedo)', 'travel-agency-platform'); ?></label>
-                    <canvas class="tap-waiver-canvas" width="400" height="150" style="border:1px solid #ccc;border-radius:6px;touch-action:none;"></canvas>
-                    <input type="hidden" name="signature_data" class="tap-waiver-sigdata">
                 </p>
-                <button type="submit" class="button button-primary"><?php esc_html_e('Firmar waiver', 'travel-agency-platform'); ?></button>
+                <div class="tap-waiver-canvas-wrap">
+                    <canvas class="tap-waiver-canvas" width="480" height="180" aria-label="<?php esc_attr_e('Área de firma', 'travel-agency-platform'); ?>"></canvas>
+                    <input type="hidden" name="signature_data" class="tap-waiver-sigdata">
+                </div>
+                <div class="tap-waiver-actions">
+                    <button type="button" class="button tap-waiver-clear" aria-label="<?php esc_attr_e('Limpiar firma', 'travel-agency-platform'); ?>"><?php esc_html_e('Limpiar firma', 'travel-agency-platform'); ?></button>
+                </div>
+                <div class="tap-waiver-actions" style="margin-top:16px;">
+                    <button type="submit" class="button button-primary"><?php esc_html_e('Firmar waiver', 'travel-agency-platform'); ?></button>
+                </div>
             </form>
             <script>
             (function(){
                 var form = document.querySelector('.tap-waiver-sign-form');
                 if (!form) return;
                 var canvas = form.querySelector('.tap-waiver-canvas');
+                if (!canvas) return;
                 var ctx = canvas.getContext('2d');
                 var drawing = false;
-                function pos(e){ var r=canvas.getBoundingClientRect(); var t=e.touches?e.touches[0]:e; return {x:t.clientX-r.left, y:t.clientY-r.top}; }
-                canvas.addEventListener('mousedown', function(e){ drawing=true; var p=pos(e); ctx.beginPath(); ctx.moveTo(p.x,p.y); });
-                canvas.addEventListener('mousemove', function(e){ if(!drawing) return; var p=pos(e); ctx.lineTo(p.x,p.y); ctx.stroke(); });
-                canvas.addEventListener('mouseup', function(){ drawing=false; save(); });
-                canvas.addEventListener('mouseleave', function(){ drawing=false; });
-                canvas.addEventListener('touchstart', function(e){ e.preventDefault(); drawing=true; var p=pos(e); ctx.beginPath(); ctx.moveTo(p.x,p.y); });
-                canvas.addEventListener('touchmove', function(e){ e.preventDefault(); if(!drawing) return; var p=pos(e); ctx.lineTo(p.x,p.y); ctx.stroke(); });
-                canvas.addEventListener('touchend', function(){ drawing=false; save(); });
+                function applyStyles(){
+                    ctx.lineWidth = 3;
+                    ctx.lineCap = 'round';
+                    ctx.lineJoin = 'round';
+                    ctx.strokeStyle = '#0f172a';
+                }
+                function resizeCanvas(){
+                    var rect = canvas.getBoundingClientRect();
+                    if (rect.width < 10) return;
+                    var dpr = window.devicePixelRatio || 1;
+                    var cssW = rect.width;
+                    var cssH = rect.height || 240;
+                    canvas.width = Math.floor(cssW * dpr);
+                    canvas.height = Math.floor(cssH * dpr);
+                    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                    applyStyles();
+                }
+                applyStyles();
+                requestAnimationFrame(resizeCanvas);
+                function pos(e){
+                    var r = canvas.getBoundingClientRect();
+                    var t = e.touches ? e.touches[0] : e;
+                    return {x: t.clientX - r.left, y: t.clientY - r.top};
+                }
                 function save(){ form.querySelector('.tap-waiver-sigdata').value = canvas.toDataURL('image/png'); }
+                function clearCanvas(){
+                    var dpr = window.devicePixelRatio || 1;
+                    ctx.setTransform(1,0,0,1,0,0);
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                    applyStyles();
+                    form.querySelector('.tap-waiver-sigdata').value = '';
+                }
+                canvas.addEventListener('mousedown', function(e){ drawing = true; var p = pos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); });
+                canvas.addEventListener('mousemove', function(e){ if (!drawing) return; var p = pos(e); ctx.lineTo(p.x, p.y); ctx.stroke(); });
+                canvas.addEventListener('mouseup', function(){ drawing = false; save(); });
+                canvas.addEventListener('mouseleave', function(){ drawing = false; });
+                canvas.addEventListener('touchstart', function(e){ e.preventDefault(); drawing = true; var p = pos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); }, {passive:false});
+                canvas.addEventListener('touchmove', function(e){ e.preventDefault(); if (!drawing) return; var p = pos(e); ctx.lineTo(p.x, p.y); ctx.stroke(); }, {passive:false});
+                canvas.addEventListener('touchend', function(){ drawing = false; save(); });
+                var clearBtn = form.querySelector('.tap-waiver-clear');
+                if (clearBtn) clearBtn.addEventListener('click', clearCanvas);
                 form.addEventListener('submit', function(e){
-                    if (!form.querySelector('[name="accept"]').checked) { e.preventDefault(); alert('Debes aceptar los términos.'); return; }
-                    if (form.querySelector('.tap-waiver-sigdata').value === '') { e.preventDefault(); alert('Dibuja tu firma.'); return; }
+                    var name = (form.querySelector('[name="signed_name"]').value || '').trim();
+                    if (name.length < 3) { e.preventDefault(); alert('<?php echo esc_js(__('Ingresa tu nombre completo para firmar.', 'travel-agency-platform')); ?>'); return; }
+                    if (!form.querySelector('[name="accept"]').checked) { e.preventDefault(); alert('<?php echo esc_js(__('Debes aceptar los términos del waiver.', 'travel-agency-platform')); ?>'); return; }
+                    save();
+                    if (!form.querySelector('.tap-waiver-sigdata').value || form.querySelector('.tap-waiver-sigdata').value.length < 200) { e.preventDefault(); alert('<?php echo esc_js(__('Dibuja tu firma antes de enviar.', 'travel-agency-platform')); ?>'); return; }
+                });
+                var resizeTimer;
+                window.addEventListener('resize', function(){
+                    clearTimeout(resizeTimer);
+                    resizeTimer = setTimeout(resizeCanvas, 200);
                 });
             })();
             </script>

@@ -443,7 +443,11 @@ final class TravelAgencyPlatform {
         $page_content = ($post && is_singular()) ? (string) $post->post_content : '';
         $needs_legal = false !== strpos($page_content, 'tap_privacy')
             || false !== strpos($page_content, 'tap_legal_doc')
-            || false !== strpos($page_content, 'tap_waiver');
+            || false !== strpos($page_content, 'tap_waiver')
+            || false !== strpos($page_content, '[tap_checkout')
+            || false !== strpos($page_content, '[tap_booking')
+            || false !== strpos($page_content, '[tap_booking_form')
+            || false !== strpos($page_content, '[tap_my_bookings');
         if ($needs_legal) {
             wp_enqueue_style('tap-legal', TAP_PLUGIN_URL . 'assets/css/legal.css', ['tap-tokens'], TAP_VERSION);
         }

@@ -621,41 +621,44 @@ class TAP_Shortcode_Booking {
             </div>
 
         <?php
-        // A required waiver is not optional marketing copy: collect it here
-        // and block payment until a current-version signature exists.
         $tap_waiver_required = class_exists('TAP_Waiver')
             && TAP_Waiver::is_required($booking->service_type, (int) $booking->service_id)
             && !TAP_Waiver::has_valid((int) $booking->id);
-        if ($tap_waiver_required):
-        ?>
-            <div class="tap-checkout-waiver">
-                <h3><?php esc_html_e('Descargo de responsabilidad (Waiver)', 'travel-agency-platform'); ?></h3>
-                <?php echo TAP_Waiver::render_form((int) $booking->id); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in the renderer ?>
-            </div>
-        <?php endif; ?>
-
-        <?php
-        // Traveler terms are a condition of payment, just like the waiver.
         $tap_terms_pending = class_exists('TAP_Legal') && !TAP_Legal::booking_current((int) $booking->id);
-        if ($tap_terms_pending) {
-            if (isset($_GET['tap_legal_ok'])) {
-                echo '<div class="notice notice-success is-dismissible"><p>'
-                    . esc_html__('Términos aceptados correctamente.', 'travel-agency-platform')
-                    . '</p></div>';
-            }
-            if (isset($_GET['tap_legal_error'])) {
-                $legal_error = 'name' === sanitize_key($_GET['tap_legal_error'])
-                    ? __('Escribe el nombre del firmante.', 'travel-agency-platform')
-                    : __('Debes aceptar todos los documentos para continuar.', 'travel-agency-platform');
-                echo '<div class="notice notice-error is-dismissible"><p>'
-                    . esc_html($legal_error)
-                    . '</p></div>';
-            }
-            echo '<div class="tap-checkout-legal">'
-                . TAP_Legal::render_acceptance(TAP_Legal::CONTEXT_TRAVELER, (int) $booking->id) // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in the renderer
-                . '</div>';
-        }
+        if ($tap_waiver_required || $tap_terms_pending):
         ?>
+            <section class="tap-checkout-confirmations" aria-labelledby="tap-checkout-confirmations-title">
+                <h2 class="tap-checkout-section-title" id="tap-checkout-confirmations-title"><?php esc_html_e('Antes de pagar', 'travel-agency-platform'); ?></h2>
+                <p class="tap-checkout-section-intro"><?php esc_html_e('Completa estos pasos obligatorios para habilitar el pago seguro. Guardamos cada firma con su fecha y versión del documento.', 'travel-agency-platform'); ?></p>
+
+                <?php if ($tap_waiver_required): ?>
+                <div class="tap-checkout-waiver">
+                    <?php echo TAP_Waiver::render_form((int) $booking->id); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in the renderer ?>
+                </div>
+                <?php endif; ?>
+
+                <?php
+                if ($tap_terms_pending) {
+                    if (isset($_GET['tap_legal_ok'])) {
+                        echo '<div class="notice notice-success is-dismissible" style="margin:0 0 16px;"><p>'
+                            . esc_html__('Términos aceptados correctamente.', 'travel-agency-platform')
+                            . '</p></div>';
+                    }
+                    if (isset($_GET['tap_legal_error'])) {
+                        $legal_error = 'name' === sanitize_key($_GET['tap_legal_error'])
+                            ? __('Escribe el nombre del firmante.', 'travel-agency-platform')
+                            : __('Debes aceptar todos los documentos para continuar.', 'travel-agency-platform');
+                        echo '<div class="notice notice-error is-dismissible" style="margin:0 0 16px;"><p>'
+                            . esc_html($legal_error)
+                            . '</p></div>';
+                    }
+                    echo '<div class="tap-checkout-legal">'
+                        . TAP_Legal::render_acceptance(TAP_Legal::CONTEXT_TRAVELER, (int) $booking->id) // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in the renderer
+                        . '</div>';
+                }
+                ?>
+            </section>
+        <?php endif; ?>
 
         <?php if ($booking->total_amount > 0 && $booking->payment_status !== 'paid' && $booking->status !== 'request' && !in_array($booking->status, ['cancelled', 'refunded'], true)): ?>
                 <?php
