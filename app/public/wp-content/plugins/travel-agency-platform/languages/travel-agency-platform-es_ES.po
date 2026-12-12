@@ -22860,3 +22860,68 @@ msgstr ""
 #: includes/class-waiver.php
 msgid "Firma (dibuja con el mouse o dedo)"
 msgstr "Firma (dibuja con el mouse o dedo)"
+
+#: includes/class-tour-availability.php
+msgid "Ejemplos: "
+msgstr "Ejemplos: "
+
+#: includes/class-tour-availability.php
+msgid "Indica el rango de fechas, los días y al menos un horario válido (HH:MM)."
+msgstr "Indica el rango de fechas, los días y al menos un horario válido (HH:MM)."
+
+#: includes/class-tour-availability.php
+#, php-format
+msgid "Se crearán %1$d horarios nuevos. Se omitirán %2$d que ya existen."
+msgstr "Se crearán %1$d horarios nuevos. Se omitirán %2$d que ya existen."
+
+#: includes/class-tour-wizard-steps.php
+msgid "Calendario de salidas"
+msgstr "Calendario de salidas"
+
+#: includes/class-tour-wizard-steps.php
+msgid "Calendario mensual de salidas"
+msgstr "Calendario mensual de salidas"
+
+#: includes/class-tour-wizard-steps.php
+msgid "Haz clic en un día para ver y gestionar sus salidas de ese día."
+msgstr "Haz clic en un día para ver y gestionar sus salidas de ese día."
+
+#: includes/class-tour-wizard.php
+msgid "sal."
+msgstr "sal."
+
+#: includes/class-tour-wizard.php
+msgid "Salidas del "
+msgstr "Salidas del "
+
+#: includes/class-tour-wizard-steps.php
+msgid "Ver todo el mes"
+msgstr "Ver todo el mes"
+
+#: includes/class-tour-wizard.php
+msgid "Salidas de este mes"
+msgstr "Salidas de este mes"
+
+#: includes/class-tour-wizard.php
+msgid " en el mes"
+msgstr " en el mes"
+
+#: includes/class-tour-wizard-steps.php
+msgid "Separa varios horarios con comas. Hora local del sitio."
+msgstr "Separa varios horarios con comas. Hora local del sitio."
+
+#: includes/class-tour-wizard-steps.php
+msgid "La capacidad por salida se define en el paso 3 (Precios y fechas)."
+msgstr "La capacidad por salida se define en el paso 3 (Precios y fechas)."
+
+#: includes/class-tour-wizard.php
+msgid "Reservados: %1. La capacidad no puede ser menor a ese número."
+msgstr "Reservados: %1. La capacidad no puede ser menor a ese número."
+
+#: includes/class-tour-wizard.php
+msgid "La hora de fin debe ser posterior a la hora de inicio."
+msgstr "La hora de fin debe ser posterior a la hora de inicio."
+
+#: includes/class-tour-wizard.php
+msgid "La capacidad no puede ser menor a los reservados (%1)."
+msgstr "La capacidad no puede ser menor a los reservados (%1)."

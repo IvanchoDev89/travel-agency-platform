@@ -209,8 +209,10 @@ class TAP_Tour_Wizard_Steps {
                         echo self::field('_tap_tour_min_people', $listing_id, ['label' => __('Mínimo de personas para operar', 'travel-agency-platform'), 'hint' => __('Si no se alcanza, el tour no sale. 0 = sin mínimo.', 'travel-agency-platform')]);
                         echo self::field('_tap_tour_max_people', $listing_id, ['label' => __('Máximo de personas por grupo', 'travel-agency-platform')]);
                         echo self::field('_tap_tour_max_per_booking', $listing_id, ['label' => __('Máximo por reserva', 'travel-agency-platform'), 'hint' => __('Limita compras grandes o grupos privados.', 'travel-agency-platform')]);
-                        echo self::field('_tap_tour_capacity', $listing_id, ['label' => __('Capacidad por horario', 'travel-agency-platform'), 'hint' => __('Plazas disponibles en cada salida.', 'travel-agency-platform')]);
                         ?>
+                        <div class="tap-field tap-span-2">
+                            <span class="tap-field-hint"><?php esc_html_e('La capacidad por salida se define en el paso 3 (Precios y fechas).', 'travel-agency-platform'); ?></span>
+                        </div>
                     </div>
                 </section>
             </div>
@@ -422,7 +424,7 @@ class TAP_Tour_Wizard_Steps {
                         <label class="tap-sched-field">
                             <span><?php esc_html_e('Horarios', 'travel-agency-platform'); ?></span>
                             <input type="text" class="tap-sched-times" value="<?php echo esc_attr('' !== $start_time ? substr($start_time, 0, 5) : '09:00'); ?>" placeholder="09:00, 14:00">
-                            <small><?php esc_html_e('Separa varios horarios con comas.', 'travel-agency-platform'); ?></small>
+                            <small><?php esc_html_e('Separa varios horarios con comas. Hora local del sitio.', 'travel-agency-platform'); ?></small>
                         </label>
                         <label class="tap-sched-field">
                             <span><?php esc_html_e('Capacidad por salida', 'travel-agency-platform'); ?></span>
@@ -460,11 +462,28 @@ class TAP_Tour_Wizard_Steps {
                     </fieldset>
 
                     <div class="tap-sched-actions">
+                        <button type="button" class="tap-btn tap-btn-sm tap-sched-preview"><?php esc_html_e('Vista previa', 'travel-agency-platform'); ?></button>
                         <button type="button" class="tap-btn tap-btn-primary tap-btn-sm tap-sched-generate"><?php esc_html_e('Generar horarios', 'travel-agency-platform'); ?></button>
                         <span class="tap-sched-msg" role="status" aria-live="polite"></span>
                     </div>
+                    <div class="tap-sched-preview-msg" role="status" aria-live="polite" style="margin-top:8px;font-size:13px;color:#334155;"></div>
                 </div>
 
+                <div class="tap-sched-calendar-wrap" style="margin:16px 0 20px;padding:16px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;">
+                    <div class="tap-sched-cal-header" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+                        <strong style="font-size:15px;color:#0f172a;"><?php esc_html_e('Calendario de salidas', 'travel-agency-platform'); ?></strong>
+                        <div style="display:flex;gap:6px;align-items:center;">
+                            <button type="button" class="tap-btn tap-btn-sm tap-cal-prev" aria-label="<?php esc_attr_e('Mes anterior', 'travel-agency-platform'); ?>">‹</button>
+                            <span class="tap-cal-title" style="font-weight:600;min-width:180px;text-align:center;color:#0f172a;"></span>
+                            <button type="button" class="tap-btn tap-btn-sm tap-cal-next" aria-label="<?php esc_attr_e('Mes siguiente', 'travel-agency-platform'); ?>">›</button>
+                        </div>
+                    </div>
+                    <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:6px;font-size:11px;font-weight:600;color:#64748b;text-align:center;">
+                        <span><?php esc_html_e('Lun', 'travel-agency-platform'); ?></span><span><?php esc_html_e('Mar', 'travel-agency-platform'); ?></span><span><?php esc_html_e('Mié', 'travel-agency-platform'); ?></span><span><?php esc_html_e('Jue', 'travel-agency-platform'); ?></span><span><?php esc_html_e('Vie', 'travel-agency-platform'); ?></span><span><?php esc_html_e('Sáb', 'travel-agency-platform'); ?></span><span><?php esc_html_e('Dom', 'travel-agency-platform'); ?></span>
+                    </div>
+                    <div class="tap-sched-cal-grid" role="grid" aria-label="<?php esc_attr_e('Calendario mensual de salidas', 'travel-agency-platform'); ?>" style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;"></div>
+                    <p style="font-size:12px;color:#64748b;margin:10px 0 0;"><?php esc_html_e('Haz clic en un día para ver y gestionar sus salidas de ese día.', 'travel-agency-platform'); ?></p>
+                </div>
                 <div class="tap-sched-list-wrap">
                     <div class="tap-sched-bulk-bar" id="tap-sched-bulk-bar" style="display:none;">
                         <span class="tap-sched-bulk-count">0 <?php esc_html_e('seleccionados', 'travel-agency-platform'); ?></span>
@@ -472,9 +491,12 @@ class TAP_Tour_Wizard_Steps {
                         <button type="button" class="tap-btn tap-btn-sm" data-bulk-op="unblock"><?php esc_html_e('Desbloquear', 'travel-agency-platform'); ?></button>
                         <button type="button" class="tap-btn tap-btn-sm tap-btn-danger" data-bulk-op="delete"><?php esc_html_e('Eliminar', 'travel-agency-platform'); ?></button>
                     </div>
-                    <div class="tap-sched-list-head">
-                        <strong><?php esc_html_e('Próximas salidas', 'travel-agency-platform'); ?></strong>
-                        <span class="tap-sched-count"></span>
+                    <div class="tap-sched-list-head" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                        <strong class="tap-sched-list-title"><?php esc_html_e('Salidas de este mes', 'travel-agency-platform'); ?></strong>
+                        <span style="display:flex;align-items:center;gap:8px;">
+                            <button type="button" class="tap-btn tap-btn-sm tap-cal-clear-filter" style="display:none;"><?php esc_html_e('Ver todo el mes', 'travel-agency-platform'); ?></button>
+                            <span class="tap-sched-count"></span>
+                        </span>
                     </div>
                     <ul class="tap-sched-list">
                         <?php

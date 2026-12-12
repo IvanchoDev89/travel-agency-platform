@@ -1216,6 +1216,9 @@
             (slot.price_label ? '<span class="tap-sched-price">' + escapeHtml(slot.price_label) + '</span>' : '') +
             (slot.label ? '<span class="tap-sched-tag">' + escapeHtml(slot.label) + '</span>' : '') +
             '<span class="tap-sched-item-actions">' +
+                '<button type="button" class="tap-btn tap-btn-sm tap-sched-edit" data-slot-id="' + (parseInt(slot.id, 10) || 0) + '">' +
+                    escapeHtml(t('edit', 'Editar') || 'Editar') +
+                '</button>' +
                 '<button type="button" class="tap-btn tap-btn-sm tap-sched-op" data-op="' + (slot.is_blocked ? 'unblock' : 'block') + '">' +
                     escapeHtml(slot.is_blocked ? t('unblock', 'Desbloquear') : t('block', 'Bloquear')) +
                 '</button>' +
@@ -1235,6 +1238,16 @@
             var count = qs('.tap-sched-count', panel);
             var status = qs('.tap-sched-msg', panel);
             var generate = qs('.tap-sched-generate', panel);
+            var calGrid = qs('.tap-sched-cal-grid', panel);
+            var calTitle = qs('.tap-cal-title', panel);
+            var calPrev = qs('.tap-cal-prev', panel);
+            var calNext = qs('.tap-cal-next', panel);
+            var listTitle = qs('.tap-sched-list-title', panel);
+            var clearFilterBtn = qs('.tap-cal-clear-filter', panel);
+            var calMonth = new Date();
+            calMonth.setDate(1);
+            var calSlots = [];
+            var selectedDate = null;
 
             function setStatus(message, isError) {
                 if (!status) { return; }
@@ -1242,23 +1255,262 @@
                 status.classList.toggle('is-error', !!isError);
             }
 
-            function render(slots) {
-                slots = slots || [];
-                if (list) {
-                    list.innerHTML = slots.map(slotItemHtml).join('');
+            var allSlots = [];
+
+            function renderCalendar() {
+                if (!calGrid || !calTitle) return;
+                var year = calMonth.getFullYear();
+                var month = calMonth.getMonth();
+                var monthNames = (i18n.monthNames && i18n.monthNames.length === 12) ? i18n.monthNames : ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+                calTitle.textContent = monthNames[month] + ' ' + year;
+                var byDate = {};
+                allSlots.forEach(function (s) {
+                    if (!byDate[s.date]) byDate[s.date] = 0;
+                    byDate[s.date]++;
+                });
+                var firstDay = new Date(year, month, 1);
+                var startDow = (firstDay.getDay() + 6) % 7; // Mon=0
+                var daysInMonth = new Date(year, month + 1, 0).getDate();
+                var html = '';
+                for (var i = 0; i < startDow; i++) {
+                    html += '<div style="min-height:44px;"></div>';
                 }
-                if (empty) { empty.hidden = slots.length > 0; }
-                if (count) { count.textContent = slots.length ? String(slots.length) : ''; }
+                var todayStr = new Date().toISOString().slice(0,10);
+                for (var d = 1; d <= daysInMonth; d++) {
+                    var dateStr = year + '-' + String(month+1).padStart(2,'0') + '-' + String(d).padStart(2,'0');
+                    var countD = byDate[dateStr] || 0;
+                    var isSel = selectedDate === dateStr;
+                    var isToday = dateStr === todayStr;
+                    var isPast = dateStr < todayStr;
+                    var bg = isSel ? '#eff6ff' : (isToday ? '#fffbeb' : '#fff');
+                    var border = isSel ? '2px solid #2563eb' : (isToday ? '2px solid #f59e0b' : '1px solid #e5e7eb');
+                    html += '<button type="button" class="tap-cal-day" data-date="' + dateStr + '" style="min-height:52px;border:' + border + ';border-radius:8px;background:' + bg + ';cursor:pointer;padding:6px 8px;text-align:left;font-size:12px;opacity:' + (isPast ? '0.5' : '1') + ';transition:box-shadow 0.15s;" onmouseover="this.style.boxShadow=\'0 2px 8px rgba(0,0,0,0.08)\'" onmouseout="this.style.boxShadow=\'none\'">';
+                    html += '<div style="font-weight:700;color:#1e293b;font-size:13px;">' + d + '</div>';
+                    if (countD > 0) html += '<div style="font-size:10px;color:#0f5c75;margin-top:4px;font-weight:600;">' + countD + ' ' + (countD === 1 ? (t('schedOne','sal.') || 'sal.') : (t('schedMany','sal.') || 'sal.')) + '</div>';
+                    html += '</button>';
+                }
+                calGrid.innerHTML = html;
+                qsa('.tap-cal-day', calGrid).forEach(function (btn) {
+                    btn.addEventListener('click', function () {
+                        var dt = btn.getAttribute('data-date');
+                        selectedDate = (selectedDate === dt) ? null : dt;
+                        // Pre-fill generator with selected date
+                        if (selectedDate) {
+                            var startEl = qs('.tap-sched-start', panel);
+                            var endEl = qs('.tap-sched-end', panel);
+                            if (startEl) startEl.value = selectedDate;
+                            if (endEl) endEl.value = selectedDate;
+                            // set day of week checkbox
+                            try {
+                                var dObj = new Date(selectedDate + 'T12:00:00');
+                                var dow = dObj.getDay();
+                                var isoDow = dow === 0 ? 7 : dow;
+                                qsa('.tap-sched-day-input', panel).forEach(function (cb) {
+                                    cb.checked = (parseInt(cb.value,10) === isoDow);
+                                });
+                                var daySlots = allSlots.filter(function(s){ return s.date === selectedDate && s.time_slot; }).sort(function(a,b){ return (a.time_slot||'').localeCompare(b.time_slot||''); });
+                                if (daySlots.length > 0) {
+                                    var timesEl = qs('.tap-sched-times', panel);
+                                    if (timesEl) {
+                                        var uniqueTimes = [];
+                                        daySlots.forEach(function(s){
+                                            var t = String(s.time_slot).slice(0,5);
+                                            if (uniqueTimes.indexOf(t) < 0) uniqueTimes.push(t);
+                                        });
+                                        timesEl.value = uniqueTimes.join(', ');
+                                    }
+                                }
+                            } catch(e) {}
+                        }
+                        renderCalendar();
+                        render();
+                    });
+                });
             }
+
+            function loadMonthSlots() {
+                var year = calMonth.getFullYear();
+                var month = calMonth.getMonth();
+                var from = year + '-' + String(month+1).padStart(2,'0') + '-01';
+                var lastDay = new Date(year, month + 1, 0).getDate();
+                var to = year + '-' + String(month+1).padStart(2,'0') + '-' + String(lastDay).padStart(2,'0');
+                var fd = new FormData();
+                fd.append('service_id', serviceId);
+                fd.append('from', from);
+                fd.append('to', to);
+                post('tap_agency_tour_slots_list', fd, cfg.listingNonce)
+                    .then(function (json) {
+                        if (json && json.success && json.data && json.data.slots) {
+                            allSlots = json.data.slots;
+                            renderCalendar();
+                            render();
+                        }
+                    })
+                    .catch(function () { /* silent */ });
+            }
+
+            function render(slots) {
+                if (Array.isArray(slots)) {
+                    allSlots = slots;
+                }
+                var shown = allSlots;
+                var limited = false;
+                if (selectedDate) {
+                    shown = allSlots.filter(function (s) { return s.date === selectedDate; });
+                } else {
+                    if (shown.length > 30) {
+                        shown = shown.slice(0, 30);
+                        limited = true;
+                    }
+                }
+                if (list) {
+                    if (selectedDate) {
+                        list.innerHTML = shown.map(slotItemHtml).join('');
+                    } else {
+                        // group by date
+                        var groups = {};
+                        var order = [];
+                        shown.forEach(function (s) {
+                            if (!groups[s.date]) { groups[s.date] = []; order.push(s.date); }
+                            groups[s.date].push(s);
+                        });
+                        var html = '';
+                        order.forEach(function (date) {
+                            var parts = date.split('-');
+                            var dObj = new Date(parseInt(parts[0],10), parseInt(parts[1],10)-1, parseInt(parts[2],10));
+                            var monthNames = (i18n.monthNames && i18n.monthNames.length === 12) ? i18n.monthNames : ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+                            var label = parseInt(parts[2],10) + ' ' + monthNames[dObj.getMonth()].substring(0,3);
+                            html += '<li style="list-style:none;padding:6px 0 2px;font-weight:600;color:#475569;font-size:12px;border-top:1px solid #e2e8f0;margin-top:4px;">' + label + '</li>';
+                            html += groups[date].map(slotItemHtml).join('');
+                        });
+                        list.innerHTML = html;
+                    }
+                }
+                if (empty) { empty.hidden = shown.length > 0; }
+                var blockedCount = shown.filter(function(s){ return s.is_blocked; }).length;
+                if (count) {
+                    if (selectedDate) {
+                        count.textContent = shown.length + (blockedCount > 0 ? ' (' + blockedCount + ' bloq.)' : '');
+                    } else if (limited) {
+                        count.textContent = (shown.length + ' de ' + allSlots.length + (t('schedInMonth',' en el mes') || ' en el mes'));
+                    } else {
+                        count.textContent = shown.length ? String(shown.length) : '';
+                    }
+                }
+                if (clearFilterBtn) {
+                    clearFilterBtn.style.display = selectedDate ? 'inline-flex' : 'none';
+                }
+                if (listTitle) {
+                    if (selectedDate) {
+                        try {
+                            var parts = selectedDate.split('-');
+                            var dObj = new Date(parseInt(parts[0],10), parseInt(parts[1],10)-1, parseInt(parts[2],10));
+                            var monthNames = (i18n.monthNames && i18n.monthNames.length === 12) ? i18n.monthNames : ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+                            var label = parseInt(parts[2],10) + ' de ' + monthNames[dObj.getMonth()] + ' ' + parts[0];
+                            listTitle.textContent = (t('schedForDate', 'Salidas del ') || 'Salidas del ') + label;
+                        } catch(e) {
+                            listTitle.textContent = (t('schedForDate', 'Salidas del ') || 'Salidas del ') + selectedDate;
+                        }
+                    } else {
+                        listTitle.textContent = t('schedThisMonth', 'Salidas de este mes') || 'Salidas de este mes';
+                    }
+                }
+            }
+
+            function normalizeTimes() {
+                return (qs('.tap-sched-times', panel).value || '').split(',').map(function (value) {
+                    return value.trim();
+                }).filter(function (value) {
+                    return /^\d{1,2}:\d{2}$/.test(value);
+                }).map(function (value) {
+                    var parts = value.split(':');
+                    var h = parseInt(parts[0], 10);
+                    var m = parseInt(parts[1], 10);
+                    if (isNaN(h) || isNaN(m) || h < 0 || h > 23 || m < 0 || m > 59) return null;
+                    return (h < 10 ? '0' : '') + h + ':' + (m < 10 ? '0' : '') + m;
+                }).filter(function (v) { return v !== null; }).filter(function (v, i, a) { return a.indexOf(v) === i; });
+            }
+
+            var previewBtn = qs('.tap-sched-preview', panel);
+            var previewMsg = qs('.tap-sched-preview-msg', panel);
+            function setPreviewMsg(message, isError) {
+                if (!previewMsg) return;
+                previewMsg.textContent = message || '';
+                previewMsg.style.color = isError ? '#991b1b' : '#334155';
+            }
+
+            on(previewBtn, 'click', function () {
+                var start = (qs('.tap-sched-start', panel).value || '').trim();
+                var end = (qs('.tap-sched-end', panel).value || '').trim();
+                var times = normalizeTimes();
+                var days = qsa('.tap-sched-day-input', panel).filter(function (input) {
+                    return input.checked;
+                }).map(function (input) {
+                    return input.value;
+                });
+                setPreviewMsg('');
+                if ('' === start || '' === end) {
+                    setPreviewMsg(t('schedBadRange', 'Revisa el rango de fechas.'), true);
+                    return;
+                }
+                if (!days.length) {
+                    setPreviewMsg(t('schedNeedDays', 'Selecciona al menos un día de la semana.'), true);
+                    return;
+                }
+                if (!times.length) {
+                    setPreviewMsg(t('schedNeedTimes', 'Indica al menos un horario válido (HH:MM).'), true);
+                    return;
+                }
+                var fd = new FormData();
+                fd.append('service_id', serviceId);
+                fd.append('start_date', start);
+                fd.append('end_date', end);
+                days.forEach(function (day) { fd.append('days[]', day); });
+                fd.append('times', JSON.stringify(times));
+                setBusy(previewBtn, true);
+                post('tap_agency_tour_schedule_preview', fd, cfg.listingNonce)
+                    .then(function (json) {
+                        setBusy(previewBtn, false);
+                        if (!json || !json.success) {
+                            var message = (json && json.data && json.data.message) || t('error', 'Error');
+                            setPreviewMsg(message, true);
+                            return;
+                        }
+                        var msg = (json.data.message || '');
+                        if (json.data.sample && json.data.sample.length) {
+                            msg += ' ' + (t('schedPreviewSample', 'Ejemplos: ') || 'Ejemplos: ') + json.data.sample.join(', ');
+                            if ((json.data.to_create || 0) > json.data.sample.length) {
+                                msg += '…';
+                            }
+                        }
+                        setPreviewMsg(msg, false);
+                    })
+                    .catch(function () {
+                        setBusy(previewBtn, false);
+                        setPreviewMsg(t('networkError', 'Error de conexión.'), true);
+                    });
+            });
+
+            on(calPrev, 'click', function () {
+                calMonth.setMonth(calMonth.getMonth() - 1);
+                loadMonthSlots();
+            });
+            on(calNext, 'click', function () {
+                calMonth.setMonth(calMonth.getMonth() + 1);
+                loadMonthSlots();
+            });
+            on(clearFilterBtn, 'click', function () {
+                selectedDate = null;
+                renderCalendar();
+                render();
+            });
+            // initial load
+            loadMonthSlots();
 
             on(generate, 'click', function () {
                 var start = (qs('.tap-sched-start', panel).value || '').trim();
                 var end = (qs('.tap-sched-end', panel).value || '').trim();
-                var times = (qs('.tap-sched-times', panel).value || '').split(',').map(function (value) {
-                    return value.trim();
-                }).filter(function (value) {
-                    return /^\d{1,2}:\d{2}$/.test(value);
-                });
+                var times = normalizeTimes();
                 var days = qsa('.tap-sched-day-input', panel).filter(function (input) {
                     return input.checked;
                 }).map(function (input) {
@@ -1266,6 +1518,7 @@
                 });
 
                 setStatus('');
+                setPreviewMsg('');
                 if ('' === start || '' === end) {
                     setStatus(t('schedBadRange', 'Revisa el rango de fechas.'), true);
                     return;
@@ -1302,12 +1555,9 @@
                             return;
                         }
                         render(json.data.slots);
+                        loadMonthSlots();
                         var shown = (json.data.slots || []).length;
-                        var total = parseInt(json.data.total || 0, 10);
                         var notice = json.data.message || t('schedDone', 'Horarios actualizados.');
-                        if (total > shown) {
-                            notice += ' ' + t('schedShowing', 'Mostrando %1 de %2.').replace('%1', shown).replace('%2', total);
-                        }
                         setStatus(notice);
                         toast(json.data.message || t('schedDone', 'Horarios actualizados.'), 'success');
                     })
@@ -1319,6 +1569,59 @@
             });
 
             on(list, 'click', function (ev) {
+                var editBtn = ev.target && ev.target.closest ? ev.target.closest('.tap-sched-edit') : null;
+                if (editBtn) {
+                    var slotIdEdit = parseInt(editBtn.getAttribute('data-slot-id'), 10);
+                    var slot = allSlots.find(function (s) { return parseInt(s.id, 10) === slotIdEdit; });
+                    if (!slot) { toast(t('error', 'Error'), 'error'); return; }
+                    var bookedCount = parseInt(slot.booked || 0, 10);
+                    formModal({
+                        title: t('editSlot', 'Editar horario') || 'Editar horario',
+                        subtitle: t('editSlotHint', 'Reservados: %1. La capacidad no puede ser menor a ese número.') .replace('%1', bookedCount),
+                        fields: [
+                            { name: 'time_slot', label: t('time', 'Hora') || 'Hora', type: 'time', value: (slot.time_slot || '').slice(0,5) },
+                            { name: 'time_end', label: t('timeEnd', 'Hora fin') || 'Hora fin', type: 'time', value: (slot.time_end || '').slice(0,5), hint: t('optional', 'Opcional') || 'Opcional' },
+                            { name: 'capacity', label: t('capacity', 'Capacidad') || 'Capacidad', type: 'number', value: slot.capacity_raw || slot.capacity || '', min: String(bookedCount) },
+                            { name: 'price', label: t('priceOverride', 'Precio (vacío = base)') || 'Precio (vacío = base)', type: 'number', value: slot.price != null ? slot.price : '', min: '0', step: '0.01' },
+                            { name: 'label', label: t('label', 'Etiqueta') || 'Etiqueta', type: 'text', value: slot.label || '' },
+                        ],
+                        okText: t('save', 'Guardar'),
+                        cancelText: t('cancel', 'Cancelar')
+                    }).then(function (values) {
+                        if (!values) return;
+                        if (values.time_slot && values.time_end && values.time_slot >= values.time_end) {
+                            toast(t('timeOrder', 'La hora de fin debe ser posterior a la hora de inicio.') || 'La hora de fin debe ser posterior a la hora de inicio.', 'error');
+                            return;
+                        }
+                        var newCap = parseInt(values.capacity || '0', 10);
+                        if (!isNaN(newCap) && newCap < bookedCount) {
+                            toast((t('capTooLow', 'La capacidad no puede ser menor a los reservados (%1).') || 'La capacidad no puede ser menor a los reservados (%1).').replace('%1', bookedCount), 'error');
+                            return;
+                        }
+                        var fd = new FormData();
+                        fd.append('service_id', serviceId);
+                        fd.append('slot_id', String(slotIdEdit));
+                        fd.append('op', 'update');
+                        fd.append('time_slot', values.time_slot || '');
+                        fd.append('time_end', values.time_end || '');
+                        fd.append('capacity', values.capacity || '0');
+                        fd.append('price', values.price || '');
+                        fd.append('label', values.label || '');
+                        fd.append('is_blocked', slot.is_blocked ? '1' : '0');
+                        post('tap_agency_tour_slot', fd, cfg.listingNonce)
+                            .then(function (json) {
+                                if (!json || !json.success) {
+                                    toast((json && json.data && json.data.message) || t('error', 'Error'), 'error');
+                                    return;
+                                }
+                                render(json.data.slots);
+                                loadMonthSlots();
+                                toast(json.data.message || t('saved', 'Guardado.'), 'success');
+                            })
+                            .catch(function () { toast(t('networkError', 'Error de conexión.'), 'error'); });
+                    });
+                    return;
+                }
                 var button = ev.target && ev.target.closest ? ev.target.closest('.tap-sched-op') : null;
                 if (!button || button.disabled) { return; }
 
@@ -1344,6 +1647,7 @@
                                 return false;
                             }
                             render(json.data.slots);
+                            loadMonthSlots();
                             toast(json.data.message || t('saved', 'Guardado.'), 'success');
                             return true;
                         })

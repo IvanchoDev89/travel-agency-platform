@@ -385,19 +385,23 @@ $formats[] = '%s'; }
     }
 
     /**
-     * Upcoming slots as a JSON-friendly payload, shared by the wizard initial
+     * Slots as a JSON-friendly payload, shared by the wizard initial
      * render and the AJAX refresh.
      *
-     * @param int $service_id Tour id.
-     * @param int $limit      Max rows.
+     * @param int    $service_id Tour id.
+     * @param int    $limit      Max rows.
+     * @param string $from       Optional Y-m-d start.
+     * @param string $to         Optional Y-m-d end.
      * @return array<int,array<string,mixed>>
      */
-    public static function slots_payload($service_id, $limit = 60) {
+    public static function slots_payload($service_id, $limit = 120, $from = '', $to = '') {
         $today = current_time('Y-m-d');
-        $slots = self::slots_for('tap_tour', (int) $service_id, $today);
+        $from_q = $from ? sanitize_text_field($from) : $today;
+        $to_q = $to ? sanitize_text_field($to) : '';
+        $slots = self::slots_for('tap_tour', (int) $service_id, $from_q, $to_q);
         $out   = [];
         foreach (array_slice($slots, 0, max(1, (int) $limit)) as $slot) {
-            if ((string) $slot->date < $today) {
+            if ((string) $slot->date < $today && !$from) {
                 continue;
             }
             $out[] = self::slot_payload($slot);
@@ -438,6 +442,89 @@ $formats[] = '%s'; }
         ];
     }
 
+    /** AJAX: preview how many recurring slots would be generated. */
+    public static function ajax_schedule_preview() {
+        check_ajax_referer('tap_agency_listing_nonce', 'nonce');
+        $service_id = isset($_POST['service_id']) ? absint($_POST['service_id']) : 0;
+        if (!self::can_manage($service_id)) {
+            wp_send_json_error(['message' => __('No tienes permiso para gestionar este tour.', 'travel-agency-platform')], 403);
+        }
+
+        $start = isset($_POST['start_date']) ? sanitize_text_field(wp_unslash($_POST['start_date'])) : '';
+        $end   = isset($_POST['end_date']) ? sanitize_text_field(wp_unslash($_POST['end_date'])) : '';
+        $days  = isset($_POST['days']) ? array_map('intval', (array) $_POST['days']) : [];
+        $days  = array_values(array_filter($days, static function ($d) {
+            return $d >= 1 && $d <= 7;
+        }));
+
+        $times = isset($_POST['times']) ? json_decode(wp_unslash((string) $_POST['times']), true) : [];
+        $times = is_array($times) ? $times : [];
+        $times = array_values(array_unique(array_filter(array_map(static function ($time) {
+            $time = trim((string) $time);
+            if (preg_match('/^(\d{1,2}):(\d{2})$/', $time, $m)) {
+                $h = (int) $m[1];
+                $i = (int) $m[2];
+                if ($h >= 0 && $h <= 23 && $i >= 0 && $i <= 59) {
+                    return sprintf('%02d:%02d', $h, $i);
+                }
+            }
+            return '';
+        }, $times))));
+
+        if (!$start || !$end || !$days || !$times) {
+            wp_send_json_error(['message' => __('Indica el rango de fechas, los días y al menos un horario válido (HH:MM).', 'travel-agency-platform')]);
+        }
+
+        try {
+            $from = new DateTime($start);
+            $to   = new DateTime($end);
+        } catch (Exception $e) {
+            wp_send_json_error(['message' => __('Las fechas no son válidas.', 'travel-agency-platform')]);
+        }
+        if ($to < $from) {
+            wp_send_json_error(['message' => __('La fecha final debe ser posterior a la inicial.', 'travel-agency-platform')]);
+        }
+        $max_days = 366;
+        if ((int) $from->diff($to)->days > $max_days) {
+            wp_send_json_error(['message' => __('Genera como máximo un año de disponibilidad por vez.', 'travel-agency-platform')]);
+        }
+
+        $to_create = 0;
+        $skipped = 0;
+        $sample = [];
+        $cur = clone $from;
+        while ($cur <= $to) {
+            $dow = (int) $cur->format('N');
+            if (in_array($dow, $days, true)) {
+                foreach ($times as $time) {
+                    $date = $cur->format('Y-m-d');
+                    if (self::slot_exists('tap_tour', $service_id, $date, $time)) {
+                        $skipped++;
+                    } else {
+                        $to_create++;
+                        if (count($sample) < 8) {
+                            $sample[] = date_i18n(get_option('date_format'), strtotime($date)) . ' ' . $time;
+                        }
+                    }
+                }
+            }
+            $cur->modify('+1 day');
+        }
+
+        $message = sprintf(
+            /* translators: 1: number of slots to create, 2: number skipped (already exist) */
+            __('Se crearán %1$d horarios nuevos. Se omitirán %2$d que ya existen.', 'travel-agency-platform'),
+            $to_create,
+            $skipped
+        );
+        wp_send_json_success([
+            'to_create' => $to_create,
+            'skipped'   => $skipped,
+            'sample'    => $sample,
+            'message'   => $message,
+        ]);
+    }
+
     /** AJAX: generate recurring slots for a tour. */
     public static function ajax_schedule() {
         check_ajax_referer('tap_agency_listing_nonce', 'nonce');
@@ -457,11 +544,18 @@ $formats[] = '%s'; }
         $times = is_array($times) ? $times : [];
         $times = array_values(array_unique(array_filter(array_map(static function ($time) {
             $time = trim((string) $time);
-            return preg_match('/^\d{2}:\d{2}$/', $time) ? $time : '';
+            if (preg_match('/^(\d{1,2}):(\d{2})$/', $time, $m)) {
+                $h = (int) $m[1];
+                $i = (int) $m[2];
+                if ($h >= 0 && $h <= 23 && $i >= 0 && $i <= 59) {
+                    return sprintf('%02d:%02d', $h, $i);
+                }
+            }
+            return '';
         }, $times))));
 
         if (!$start || !$end || !$days || !$times) {
-            wp_send_json_error(['message' => __('Indica el rango de fechas, los días y al menos un horario.', 'travel-agency-platform')]);
+            wp_send_json_error(['message' => __('Indica el rango de fechas, los días y al menos un horario válido (HH:MM).', 'travel-agency-platform')]);
         }
 
         try {
@@ -508,7 +602,20 @@ $formats[] = '%s'; }
         ]);
     }
 
-    /** AJAX: block, unblock or delete a single slot. */
+    /** AJAX: list slots for a range (calendar). */
+    public static function ajax_slots_list() {
+        check_ajax_referer('tap_agency_listing_nonce', 'nonce');
+        $service_id = isset($_POST['service_id']) ? absint($_POST['service_id']) : 0;
+        if (!self::can_manage($service_id)) {
+            wp_send_json_error(['message' => __('No tienes permiso para gestionar este tour.', 'travel-agency-platform')], 403);
+        }
+        $from = isset($_POST['from']) ? sanitize_text_field(wp_unslash($_POST['from'])) : '';
+        $to   = isset($_POST['to']) ? sanitize_text_field(wp_unslash($_POST['to'])) : '';
+        $slots = self::slots_payload($service_id, 200, $from, $to);
+        wp_send_json_success(['slots' => $slots]);
+    }
+
+    /** AJAX: block, unblock, delete or update a single slot. */
     public static function ajax_slot() {
         check_ajax_referer('tap_agency_listing_nonce', 'nonce');
         $service_id = isset($_POST['service_id']) ? absint($_POST['service_id']) : 0;
@@ -530,6 +637,40 @@ $formats[] = '%s'; }
             $message = 'block' === $op
                 ? __('Horario bloqueado.', 'travel-agency-platform')
                 : __('Horario disponible de nuevo.', 'travel-agency-platform');
+        } elseif ('update' === $op) {
+            $data = [];
+            if (isset($_POST['time_slot'])) {
+                $ts = sanitize_text_field(wp_unslash($_POST['time_slot']));
+                $data['time_slot'] = (preg_match('/^\d{1,2}:\d{2}$/', $ts)) ? sprintf('%02d:%02d', (int)substr($ts,0,2), (int)substr($ts,3,2)) : $ts;
+            }
+            if (isset($_POST['time_end'])) {
+                $te = sanitize_text_field(wp_unslash($_POST['time_end']));
+                $data['time_end'] = $te === '' ? null : (preg_match('/^\d{1,2}:\d{2}$/', $te) ? sprintf('%02d:%02d', (int)substr($te,0,2), (int)substr($te,3,2)) : $te);
+            }
+            if (!empty($data['time_slot']) && !empty($data['time_end']) && $data['time_end'] <= $data['time_slot']) {
+                wp_send_json_error(['message' => __('La hora de fin debe ser posterior a la hora de inicio.', 'travel-agency-platform')]);
+            }
+            if (isset($_POST['capacity'])) {
+                $data['capacity'] = max(0, absint($_POST['capacity']));
+            }
+            if (array_key_exists('price', $_POST)) {
+                $p = wp_unslash((string) $_POST['price']);
+                $data['price'] = ($p === '' ? null : (float) $p);
+            }
+            if (isset($_POST['label'])) {
+                $data['label'] = sanitize_text_field(wp_unslash($_POST['label']));
+            }
+            if (isset($_POST['is_blocked'])) {
+                $data['is_blocked'] = !empty($_POST['is_blocked']) ? 1 : 0;
+            }
+            if (empty($data)) {
+                wp_send_json_error(['message' => __('No hay cambios.', 'travel-agency-platform')]);
+            }
+            $ok = self::update_slot($slot_id, $data);
+            if (false === $ok) {
+                wp_send_json_error(['message' => __('No se pudo actualizar. Verifica capacidad (no menor a reservados) o que no haya otro horario igual ese día.', 'travel-agency-platform')]);
+            }
+            $message = __('Horario actualizado.', 'travel-agency-platform');
         } else {
             wp_send_json_error(['message' => __('Acción no válida.', 'travel-agency-platform')]);
         }

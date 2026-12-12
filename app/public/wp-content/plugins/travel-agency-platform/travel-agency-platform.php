@@ -296,6 +296,8 @@ final class TravelAgencyPlatform {
         add_action('wp_ajax_tap_agency_media_delete', ['TAP_Agency_Media', 'agency_media_delete']);
         add_action('wp_ajax_tap_agency_toggle_publish', ['TAP_Ajax_Listing', 'agency_toggle_publish']);
         add_action('wp_ajax_tap_agency_tour_schedule', ['TAP_Tour_Availability', 'ajax_schedule']);
+        add_action('wp_ajax_tap_agency_tour_schedule_preview', ['TAP_Tour_Availability', 'ajax_schedule_preview']);
+        add_action('wp_ajax_tap_agency_tour_slots_list', ['TAP_Tour_Availability', 'ajax_slots_list']);
         add_action('wp_ajax_tap_agency_tour_slot', ['TAP_Tour_Availability', 'ajax_slot']);
         add_action('wp_ajax_tap_toggle_favorite', ['TAP_Ajax', 'toggle_favorite']);
         add_action('wp_ajax_tap_transport_status', ['TAP_Transport_Ajax', 'update_status']);
