@@ -2557,7 +2557,12 @@ endif;
             "SELECT * FROM {$wpdb->prefix}tap_commission_payments WHERE agency_id = %d ORDER BY created_at DESC",
             $agency_id
         ));
-        $out = "id,monto,metodo,origen,nota,estado,fecha\n";
+        $fh = fopen('php://temp', 'r+');
+        if (class_exists('TAP_Csv')) {
+            TAP_Csv::row($fh, ['id', 'monto', 'metodo', 'origen', 'nota', 'estado', 'fecha']);
+        } else {
+            fputcsv($fh, ['id', 'monto', 'metodo', 'origen', 'nota', 'estado', 'fecha']);
+        }
         foreach ((array) $history as $h) {
             $fields = [
                 (int) $h->id,
@@ -2568,9 +2573,16 @@ endif;
                 $h->status,
                 $h->created_at,
             ];
-            $out .= implode(',', array_map([__CLASS__, 'csv_cell'], $fields)) . "\n";
+            if (class_exists('TAP_Csv')) {
+                TAP_Csv::row($fh, $fields);
+            } else {
+                fputcsv($fh, $fields);
+            }
         }
-        return $out;
+        rewind($fh);
+        $out = stream_get_contents($fh);
+        fclose($fh);
+        return (string) $out;
     }
 
     public static function finances_csv_download() {
