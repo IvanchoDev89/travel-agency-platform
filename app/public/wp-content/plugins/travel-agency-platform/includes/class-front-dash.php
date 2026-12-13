@@ -1080,8 +1080,9 @@ exit; }
 
         // Monthly revenue for the last 6 months (for the chart).
         $monthly = [];
+        $now_ts = current_time('timestamp');
         for ($i = 5; $i >= 0; $i--) {
-            $monthly[gmdate('Y-m', strtotime("-{$i} months"))] = 0.0;
+            $monthly[wp_date('Y-m', strtotime('-' . $i . ' months', $now_ts))] = 0.0;
         }
         $mrows = $wpdb->get_results($wpdb->prepare(
             "SELECT DATE_FORMAT(created_at, '%Y-%m') ym, COALESCE(SUM(commission_amount),0) amt
@@ -1985,8 +1986,9 @@ exit; }
 
         // Monthly revenue for the last 6 months (for the chart).
         $monthly = [];
+        $now_ts = current_time('timestamp');
         for ($i = 5; $i >= 0; $i--) {
-            $monthly[gmdate('Y-m', strtotime("-{$i} months"))] = 0.0;
+            $monthly[wp_date('Y-m', strtotime('-' . $i . ' months', $now_ts))] = 0.0;
         }
         if ($agency_id) {
             $mrows = $wpdb->get_results($wpdb->prepare(
