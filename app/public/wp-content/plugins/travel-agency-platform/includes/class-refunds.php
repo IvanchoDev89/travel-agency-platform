@@ -85,7 +85,13 @@ class TAP_Refunds {
         }
 
         if (is_wp_error($refunded)) {
-            TAP_Booking_Meta::update($booking_id, '_tap_refund_error', $refunded->get_error_message());
+            $err_msg = $refunded->get_error_message();
+            if (function_exists('error_log')) {
+                // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+                error_log('TAP execute_refund failed for booking#' . $booking_id . ': ' . $err_msg);
+            }
+            TAP_Booking_Meta::update($booking_id, '_tap_refund_error', $err_msg);
+            TAP_Booking_Meta::update($booking_id, '_tap_refund_pending', current_time('mysql'));
             return $refunded;
         }
 
@@ -103,6 +109,7 @@ class TAP_Refunds {
             TAP_Booking_Meta::update($booking_id, '_tap_onvo_refund_id', $refund_id);
         }
         TAP_Booking_Meta::update($booking_id, '_tap_refund_error', '');
+        TAP_Booking_Meta::delete($booking_id, '_tap_refund_pending');
         return true;
     }
 
