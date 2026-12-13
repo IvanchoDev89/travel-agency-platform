@@ -54,11 +54,27 @@ class TAP_Finance_Exceptions {
                 $key
             ));
             foreach ((array) $rows as $r) {
+                $detail = (string) $r->detail;
+                if ('_tap_overpayment' === $key && '' !== $detail) {
+                    $data = json_decode($detail, true);
+                    if (is_array($data)) {
+                        $surplus = isset($data['surplus']) ? (float) $data['surplus'] : 0;
+                        $captured = isset($data['captured']) ? (float) $data['captured'] : 0;
+                        $expected = isset($data['expected']) ? (float) $data['expected'] : 0;
+                        $detail = sprintf(
+                            /* translators: 1: surplus, 2: captured, 3: expected */
+                            __('Excedente %1$s (cobrado %2$s, esperado %3$s). Revisión manual requerida.', 'travel-agency-platform'),
+                            TAP_Currency::fmt($surplus, null, (string) ($r->currency ?? null)),
+                            TAP_Currency::fmt($captured, null, (string) ($r->currency ?? null)),
+                            TAP_Currency::fmt($expected, null, (string) ($r->currency ?? null))
+                        );
+                    }
+                }
                 $out[] = [
                     'type'   => $label,
                     'booking'=> (int) $r->id,
                     'code'   => (string) $r->booking_code,
-                    'detail' => (string) $r->detail,
+                    'detail' => $detail,
                 ];
             }
         }
