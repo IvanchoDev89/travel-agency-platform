@@ -271,6 +271,8 @@ final class TravelAgencyPlatform {
         add_action('wp_ajax_nopriv_tap_capture_paypal_order', ['TAP_Ajax_Commerce', 'capture_paypal_order']);
         add_action('wp_ajax_tap_calculate_booking_total', ['TAP_Ajax_Public', 'calculate_booking_total']);
         add_action('wp_ajax_nopriv_tap_calculate_booking_total', ['TAP_Ajax_Public', 'calculate_booking_total']);
+        add_action('wp_ajax_tap_get_tour_slots', ['TAP_Ajax_Public', 'get_tour_slots']);
+        add_action('wp_ajax_nopriv_tap_get_tour_slots', ['TAP_Ajax_Public', 'get_tour_slots']);
         add_action('wp_ajax_tap_set_currency', ['TAP_Ajax_Public', 'set_currency']);
         add_action('wp_ajax_nopriv_tap_set_currency', ['TAP_Ajax_Public', 'set_currency']);
         add_action('wp_ajax_tap_push_subscribe_client', ['TAP_Ajax_Public', 'push_subscribe_client']);

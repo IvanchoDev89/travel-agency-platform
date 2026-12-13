@@ -171,19 +171,51 @@ class TAP_Shortcode_Booking {
             var tourHasSlots = <?php echo $has_tour_slots ? 'true' : 'false'; ?>;
             var slotsData = {};
             try { slotsData = JSON.parse($form.find('#tap-tour-slots-data-<?php echo (int) $n; ?>').text() || '{}'); } catch(e) {}
-            function populateSlots(date) {
+            var tapTourServiceType = '<?php echo esc_js($atts['service_type']); ?>';
+            var tapTourServiceId = '<?php echo esc_js((string) $atts['service_id']); ?>';
+            function renderSlotOptions(slots) {
                 var $slot = $form.find('#tap_tour_slot_<?php echo (int) $n; ?>');
                 $slot.empty();
-                if (!date || !slotsData[date]) {
-                    $slot.append('<option value=""><?php echo esc_js(__('— Selecciona fecha primero —', 'travel-agency-platform')); ?></option>').prop('disabled', true);
+                if (!slots || !slots.length) {
+                    $slot.append('<option value=""><?php echo esc_js(__('— Sin horarios disponibles —', 'travel-agency-platform')); ?></option>').prop('disabled', true);
                     return;
                 }
                 $slot.append('<option value=""><?php echo esc_js(__('— Selecciona horario —', 'travel-agency-platform')); ?></option>').prop('disabled', false);
-                slotsData[date].forEach(function(sl) {
-                    var cap = sl.capacity > 0 ? sl.booked + '/' + sl.capacity : '';
-                    var label = (sl.time_slot ? sl.time_slot.substring(0,5) : '') + (sl.label ? ' - ' + sl.label : '') + (cap ? ' (' + cap + ')' : '');
-                    if (sl.is_blocked) label = (sl.time_slot ? sl.time_slot.substring(0,5) : '') + ' - BLOQUEADO';
+                slots.forEach(function(sl) {
+                    var cap = (sl.capacity && sl.capacity > 0) ? (sl.booked + '/' + sl.capacity) : '';
+                    var timeLabel = (sl.time_slot ? String(sl.time_slot).substring(0,5) : '');
+                    var label = timeLabel + (sl.label ? ' - ' + sl.label : '') + (cap ? ' (' + cap + ')' : '');
+                    if (sl.is_blocked) label = timeLabel + ' - BLOQUEADO';
                     $slot.append('<option value="' + sl.id + '" data-price="' + (sl.price || 0) + '" ' + (sl.is_blocked ? 'disabled' : '') + '>' + label + '</option>');
+                });
+            }
+            function populateSlots(date) {
+                var $slot = $form.find('#tap_tour_slot_<?php echo (int) $n; ?>');
+                if (!date) {
+                    $slot.empty().append('<option value=""><?php echo esc_js(__('— Selecciona fecha primero —', 'travel-agency-platform')); ?></option>').prop('disabled', true);
+                    return;
+                }
+                // Try cached slots first, then fetch fresh from server.
+                if (slotsData && slotsData[date] && slotsData[date].length) {
+                    renderSlotOptions(slotsData[date]);
+                    return;
+                }
+                $slot.empty().append('<option value=""><?php echo esc_js(__('Cargando horarios...', 'travel-agency-platform')); ?></option>').prop('disabled', true);
+                $.post(tap_ajax.ajax_url, {
+                    action: 'tap_get_tour_slots',
+                    service_type: tapTourServiceType,
+                    service_id: tapTourServiceId,
+                    date: date,
+                    nonce: tap_ajax.nonce
+                }).done(function(res) {
+                    if (res && res.success && res.data && Array.isArray(res.data.slots)) {
+                        renderSlotOptions(res.data.slots);
+                        slotsData[date] = res.data.slots;
+                    } else {
+                        $slot.empty().append('<option value=""><?php echo esc_js(__('— Sin horarios disponibles —', 'travel-agency-platform')); ?></option>').prop('disabled', true);
+                    }
+                }).fail(function() {
+                    $slot.empty().append('<option value=""><?php echo esc_js(__('— Error al cargar horarios —', 'travel-agency-platform')); ?></option>').prop('disabled', true);
                 });
             }
             $form.find('#tap_tour_date_<?php echo (int) $n; ?>').on('change', function() {

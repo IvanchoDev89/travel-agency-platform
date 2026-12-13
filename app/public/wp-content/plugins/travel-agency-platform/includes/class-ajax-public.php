@@ -235,6 +235,33 @@ class TAP_Ajax_Public {
     }
 
 
+    public static function get_tour_slots() {
+        check_ajax_referer('tap_nonce', 'nonce');
+        self::throttle('search', 120);
+        $service_type = sanitize_text_field(wp_unslash($_POST['service_type'] ?? ''));
+        $service_id   = intval($_POST['service_id'] ?? 0);
+        $date         = sanitize_text_field(wp_unslash($_POST['date'] ?? ''));
+        if (!in_array($service_type, ['tap_tour', 'tap_experience'], true) || !$service_id || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
+            wp_send_json_error(['message' => __('Solicitud inválida.', 'travel-agency-platform')]);
+        }
+        if (!class_exists('TAP_Tour_Availability')) {
+            wp_send_json_success(['slots' => [], 'has_slots' => false]);
+        }
+        $has_ledger = TAP_Tour_Availability::has_slots($service_type, $service_id);
+        if (!$has_ledger) {
+            wp_send_json_success(['slots' => [], 'has_slots' => false]);
+        }
+        $slots = TAP_Tour_Availability::slots_for($service_type, $service_id, $date, $date);
+        $out = [];
+        foreach ($slots as $sl) {
+            if ((int) $sl->is_blocked) continue;
+            if (TAP_Tour_Availability::is_in_past($sl)) continue;
+            if (!TAP_Tour_Availability::has_free_seat($sl)) continue;
+            $out[] = TAP_Tour_Availability::slot_payload($sl);
+        }
+        wp_send_json_success(['slots' => $out, 'has_slots' => true]);
+    }
+
     public static function calculate_booking_total() {
         check_ajax_referer('tap_nonce', 'nonce');
         self::throttle('pricing', 120);
