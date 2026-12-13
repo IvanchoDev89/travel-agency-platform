@@ -92,18 +92,30 @@ class TAP_Payment {
         $headers = self::get_webhook_headers();
 
         if (empty($body)) {
+            if (function_exists('error_log')) {
+                // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+                error_log('TAP PayPal webhook: empty body');
+            }
             status_header(400);
             exit;
         }
 
         $event = json_decode($body);
         if (!$event || empty($event->event_type)) {
+            if (function_exists('error_log')) {
+                // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+                error_log('TAP PayPal webhook: invalid JSON or missing event_type');
+            }
             status_header(400);
             exit;
         }
 
         $verified = TAP_PayPal::verify_webhook($headers, $body);
         if (!$verified) {
+            if (function_exists('error_log')) {
+                // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+                error_log('TAP PayPal webhook: verification failed (event_id=' . (string) ($event->id ?? '') . ', type=' . (string) ($event->event_type ?? '') . ')');
+            }
             status_header(403);
             exit;
         }
@@ -136,8 +148,10 @@ class TAP_Payment {
         if (self::$webhook_resolved && '' !== $event_id) {
             self::mark_event_processed($event_id);
         } elseif (!self::$webhook_resolved) {
-            // Let PayPal retry: the event arrived before its booking/order was
-            // visible. Do NOT mark it processed in that case.
+            if (function_exists('error_log')) {
+                // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+                error_log('TAP PayPal webhook: unresolved event (id=' . $event_id . ', type=' . (string) ($event->event_type ?? '') . ')');
+            }
             status_header(500);
             exit;
         }
@@ -154,6 +168,10 @@ class TAP_Payment {
         $raw_body = file_get_contents('php://input');
 
         if (empty($raw_body)) {
+            if (function_exists('error_log')) {
+                // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+                error_log('TAP Onvo webhook: empty body');
+            }
             status_header(400);
             exit;
         }
@@ -162,12 +180,20 @@ class TAP_Payment {
 
         $verified = TAP_Onvo::verify_webhook($raw_body, $signature);
         if (!$verified) {
+            if (function_exists('error_log')) {
+                // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+                error_log('TAP Onvo webhook: verification failed');
+            }
             status_header(403);
             exit;
         }
 
         $event = json_decode($raw_body);
         if (!$event || empty($event->type)) {
+            if (function_exists('error_log')) {
+                // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+                error_log('TAP Onvo webhook: invalid JSON or missing type');
+            }
             status_header(400);
             exit;
         }
@@ -203,6 +229,10 @@ class TAP_Payment {
         if (self::$webhook_resolved && !empty($event_id)) {
             self::mark_event_processed($event_id);
         } elseif (!self::$webhook_resolved) {
+            if (function_exists('error_log')) {
+                // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+                error_log('TAP Onvo webhook: unresolved event (id=' . (string) $event_id . ', type=' . (string) $type . ')');
+            }
             status_header(500);
             exit;
         }
