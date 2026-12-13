@@ -581,13 +581,16 @@
         margin-top: 1rem;
     }
     .tap-dash-sidebar {
-        position: static;
+        position: sticky;
+        top: 0.5rem;
+        z-index: 40;
         flex-direction: row;
         border-radius: 14px;
         padding: 0.5rem;
         overflow-x: auto;
         gap: 0;
         max-height: none;
+        -webkit-overflow-scrolling: touch;
     }
     .tap-dash-sidebar-header,
     .tap-dash-sidebar-footer { display: none; }
@@ -610,8 +613,8 @@
     .tap-dash-nav-item {
         flex-direction: column;
         gap: 2px;
-        min-width: 72px;
-        padding: 0.5rem 0.6rem;
+        min-width: 76px;
+        padding: 0.45rem 0.5rem;
     }
     .tap-dash-nav-item > span:not(.tap-chat-global-badge) {
         display: block;
@@ -624,9 +627,12 @@
         clip: auto;
         white-space: nowrap;
         border: 0;
-        font-size: 10px;
+        font-size: 11px;
         line-height: 1.2;
         text-align: center;
+        max-width: 92px;
+        overflow: hidden;
+        text-overflow: ellipsis;
     }
     .tap-dash-nav-active { background: rgba(13,148,136,0.18) !important; }
     .tap-dash-nav-active svg { stroke: var(--tap-primary, #0d9488); }
@@ -976,6 +982,43 @@
 }
 .tap-dash-toast-error { background: var(--tap-danger, #dc2626); }
 .tap-dash-toast-success { background: var(--tap-success, #10b981); }
+
+/* ── Onboarding checklist (dashboard) ──────────────────────────── */
+.tap-onboarding-checklist {
+    border: 1px solid var(--tap-border, #e2e8f0);
+    border-radius: 12px;
+    padding: 0.75rem 1rem;
+    margin-bottom: 1rem;
+    background: var(--tap-surface, #fff);
+}
+.tap-onboarding-checklist[open] { padding-bottom: 1rem; }
+.tap-onboarding-summary {
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    font-weight: 600;
+    color: var(--tap-neutral-900, #0f172a);
+    list-style: none;
+}
+.tap-onboarding-summary::-webkit-details-marker { display: none; }
+.tap-onboarding-summary::after {
+    content: '▾';
+    color: var(--tap-neutral-500, #64748b);
+    font-size: 0.9rem;
+}
+.tap-onboarding-checklist:not([open]) .tap-onboarding-summary::after { content: '▸'; }
+.tap-onboarding-progress {
+    font-size: 0.85rem;
+    color: var(--tap-primary, #0d9488);
+    font-weight: 700;
+}
+.tap-onboarding-body { margin-top: 0.75rem; }
+.tap-onboarding-body ul { margin: 0.5rem 0 0.75rem; padding-left: 1.25rem; }
+.tap-onboarding-body li { margin: 0.35rem 0; }
+.tap-onboarding-body li.is-done a { text-decoration: line-through; color: var(--tap-neutral-500, #64748b); }
+.tap-onboarding-note { font-size: 0.85rem; color: var(--tap-neutral-500, #64748b); margin: 0; }
 
 /* ================================================================
    Mobile Dashboard Polish (2026)

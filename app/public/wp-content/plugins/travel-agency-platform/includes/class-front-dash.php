@@ -2053,27 +2053,32 @@ endif;
 			?>
 
             <?php if ($agency_id && $onboarding_done < 5) : ?>
-            <div class="tap-onboarding-checklist" data-onboarding="checklist">
-                <h3><?php esc_html_e('Primeros pasos', 'travel-agency-platform'); ?></h3>
-                <p><?php esc_html_e('Completa estos pasos para empezar a recibir reservas.', 'travel-agency-platform'); ?></p>
-                <ul>
-                    <?php
-                    $onboarding_links = [
-                        'create_listing' => [__('Crear tu primer servicio', 'travel-agency-platform'), home_url('/manage-listing/?new=tap_tour')],
-                        'add_photos'     => [__('Añadir fotos', 'travel-agency-platform'), home_url('/manage-listing/')],
-                        'set_prices'     => [__('Configurar precios', 'travel-agency-platform'), home_url('/manage-listing/')],
-                        'set_availability'=> [__('Configurar disponibilidad', 'travel-agency-platform'), home_url('/manage-listing/')],
-                        'publish'        => [__('Publicar tu primer servicio', 'travel-agency-platform'), home_url('/manage-listing/')],
-                    ];
-                    foreach ($onboarding_links as $step => $link):
-                    ?>
-                        <li class="<?php echo $onboarding[$step] ? 'is-done' : ''; ?>">
-                            <a href="<?php echo esc_url($link[1]); ?>"><?php echo esc_html($link[0]); ?></a>
-                        </li>
-                    <?php endforeach; ?>
-                </ul>
-                <p class="tap-onboarding-note"><?php esc_html_e('Tu agencia será revisada en 24-48h. Podrás preparar tus listados mientras tanto.', 'travel-agency-platform'); ?></p>
-            </div>
+            <details class="tap-onboarding-checklist" data-onboarding="checklist"<?php echo $onboarding_done === 0 ? ' open' : ''; ?>>
+                <summary class="tap-onboarding-summary">
+                    <span><?php esc_html_e('Primeros pasos', 'travel-agency-platform'); ?></span>
+                    <span class="tap-onboarding-progress"><?php echo esc_html($onboarding_done . '/5'); ?></span>
+                </summary>
+                <div class="tap-onboarding-body">
+                    <p><?php esc_html_e('Completa estos pasos para empezar a recibir reservas.', 'travel-agency-platform'); ?></p>
+                    <ul>
+                        <?php
+                        $onboarding_links = [
+                            'create_listing' => [__('Crear tu primer servicio', 'travel-agency-platform'), home_url('/manage-listing/?new=tap_tour')],
+                            'add_photos'     => [__('Añadir fotos', 'travel-agency-platform'), home_url('/manage-listing/')],
+                            'set_prices'     => [__('Configurar precios', 'travel-agency-platform'), home_url('/manage-listing/')],
+                            'set_availability'=> [__('Configurar disponibilidad', 'travel-agency-platform'), home_url('/manage-listing/')],
+                            'publish'        => [__('Publicar tu primer servicio', 'travel-agency-platform'), home_url('/manage-listing/')],
+                        ];
+                        foreach ($onboarding_links as $step => $link):
+                        ?>
+                            <li class="<?php echo $onboarding[$step] ? 'is-done' : ''; ?>">
+                                <a href="<?php echo esc_url($link[1]); ?>"><?php echo esc_html($link[0]); ?></a>
+                            </li>
+                        <?php endforeach; ?>
+                    </ul>
+                    <p class="tap-onboarding-note"><?php esc_html_e('Tu agencia será revisada en 24-48h. Podrás preparar tus listados mientras tanto.', 'travel-agency-platform'); ?></p>
+                </div>
+            </details>
             <?php endif; ?>
 
             <?php if ($agency_id) : ?>
