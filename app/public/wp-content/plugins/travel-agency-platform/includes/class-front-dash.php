@@ -2155,30 +2155,49 @@ endif;
                 <?php if (!$recent): ?>
                     <p class="tap-agency-meta"><?php echo esc_html(sprintf(/* translators: %s: porcentaje de comisión de la agencia */ __('Aún no tienes reservas. Comparte tus listados para empezar a recibir solicitudes. Comisión: %s%%', 'travel-agency-platform'), esc_html($commission))); ?></p>
                 <?php else: ?>
-                <div class="tap-table-scroll"><table class="tap-table tap-table-compact">
-                    <thead><tr>
-                        <th><?php esc_html_e('Código', 'travel-agency-platform'); ?></th>
-                        <th><?php esc_html_e('Servicio', 'travel-agency-platform'); ?></th>
-                        <th><?php esc_html_e('Fechas', 'travel-agency-platform'); ?></th>
-                        <th><?php esc_html_e('Total', 'travel-agency-platform'); ?></th>
-                        <th><?php esc_html_e('Estado', 'travel-agency-platform'); ?></th>
-                    </tr></thead>
-                    <tbody>
-                    <?php
-                    foreach ($recent as $b):
+                <div class="tap-table-scroll tap-dash-recent-table-wrap">
+                    <table class="tap-table tap-table-compact tap-dash-recent-table">
+                        <thead><tr>
+                            <th><?php esc_html_e('Código', 'travel-agency-platform'); ?></th>
+                            <th><?php esc_html_e('Servicio', 'travel-agency-platform'); ?></th>
+                            <th><?php esc_html_e('Fechas', 'travel-agency-platform'); ?></th>
+                            <th><?php esc_html_e('Total', 'travel-agency-platform'); ?></th>
+                            <th><?php esc_html_e('Estado', 'travel-agency-platform'); ?></th>
+                        </tr></thead>
+                        <tbody>
+                        <?php
+                        foreach ($recent as $b):
+                            $b_title = get_the_title($b->service_id);
+                            $b_title = $b_title ?: __('Listado eliminado', 'travel-agency-platform');
+                            ?>
+                            <tr>
+                                <td><a class="tap-booking-code" href="<?php echo esc_url(home_url('/booking-detail/?code=' . rawurlencode($b->booking_code))); ?>"><?php echo esc_html($b->booking_code); ?></a></td>
+                                <td><?php echo esc_html($b_title); ?></td>
+                                <td><?php echo esc_html($b->check_in . ($b->check_out ? ' &rarr; ' . $b->check_out : '')); ?></td>
+                                <td><?php echo esc_html(TAP_Currency::fmt($b->total_amount)); ?></td>
+                                <td><span class="tap-status tap-status-<?php echo in_array($b->status, ['confirmed', 'completed'], true) ? 'confirmed' : 'pending'; ?>"><?php echo esc_html(TAP_Emails_Send::status_label($b->status)); ?></span></td>
+                            </tr>
+                        <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="tap-dash-recent-cards">
+                    <?php foreach ($recent as $b):
                         $b_title = get_the_title($b->service_id);
                         $b_title = $b_title ?: __('Listado eliminado', 'travel-agency-platform');
+                        $b_status_class = in_array($b->status, ['confirmed', 'completed'], true) ? 'confirmed' : 'pending';
                         ?>
-                        <tr>
-                            <td><a class="tap-booking-code" href="<?php echo esc_url(home_url('/booking-detail/?code=' . rawurlencode($b->booking_code))); ?>"><?php echo esc_html($b->booking_code); ?></a></td>
-                            <td><?php echo esc_html($b_title); ?></td>
-                            <td><?php echo esc_html($b->check_in . ($b->check_out ? ' &rarr; ' . $b->check_out : '')); ?></td>
-                            <td><?php echo esc_html(TAP_Currency::fmt($b->total_amount)); ?></td>
-                            <td><span class="tap-status tap-status-<?php echo in_array($b->status, ['confirmed', 'completed'], true) ? 'confirmed' : 'pending'; ?>"><?php echo esc_html(TAP_Emails_Send::status_label($b->status)); ?></span></td>
-                        </tr>
+                        <div class="tap-dash-recent-card">
+                            <div class="tap-dash-recent-card-top">
+                                <a class="tap-booking-code" href="<?php echo esc_url(home_url('/booking-detail/?code=' . rawurlencode($b->booking_code))); ?>"><?php echo esc_html($b->booking_code); ?></a>
+                                <span class="tap-status tap-status-<?php echo esc_attr($b_status_class); ?>"><?php echo esc_html(TAP_Emails_Send::status_label($b->status)); ?></span>
+                            </div>
+                            <div class="tap-dash-recent-card-title"><?php echo esc_html($b_title); ?></div>
+                            <div class="tap-dash-recent-card-meta"><?php echo esc_html($b->check_in . ($b->check_out ? ' → ' . $b->check_out : '')); ?></div>
+                            <div class="tap-dash-recent-card-amount"><?php echo esc_html(TAP_Currency::fmt($b->total_amount)); ?></div>
+                        </div>
                     <?php endforeach; ?>
-                    </tbody>
-                </table></div>
+                </div>
                 <?php endif; ?>
             </div>
 

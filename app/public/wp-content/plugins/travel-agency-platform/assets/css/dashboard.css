@@ -1022,6 +1022,40 @@
 .tap-onboarding-body li.is-done a { text-decoration: line-through; color: var(--tap-neutral-500, #64748b); }
 .tap-onboarding-note { font-size: 0.85rem; color: var(--tap-neutral-500, #64748b); margin: 0; }
 
+/* ── Recent bookings: table vs cards ────────────────────────────── */
+.tap-dash-recent-cards { display: none; }
+.tap-dash-recent-card {
+    border: 1px solid var(--tap-border, #e2e8f0);
+    border-radius: 12px;
+    padding: 0.85rem 1rem;
+    background: var(--tap-surface, #fff);
+}
+.tap-dash-recent-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 0.4rem;
+}
+.tap-dash-recent-card-title {
+    font-weight: 600;
+    color: var(--tap-neutral-900, #0f172a);
+    margin-bottom: 0.25rem;
+}
+.tap-dash-recent-card-meta {
+    font-size: 0.85rem;
+    color: var(--tap-neutral-500, #64748b);
+    margin-bottom: 0.35rem;
+}
+.tap-dash-recent-card-amount {
+    font-weight: 700;
+    color: var(--tap-neutral-900, #0f172a);
+}
+@media (max-width: 768px) {
+    .tap-dash-recent-table-wrap { display: none; }
+    .tap-dash-recent-cards { display: grid; gap: 0.75rem; }
+}
+
 /* ================================================================
    Mobile Dashboard Polish (2026)
    ================================================================ */
