@@ -1920,24 +1920,49 @@ class TAP_Booking {
      * gateway refund itself fails.
      */
     private static function auto_refund_capture($booking_id, $capture_id, $reason) {
-        if (!$capture_id || !class_exists('TAP_PayPal') || !TAP_PayPal::is_ready()) {
+        $booking_id = (int) $booking_id;
+        $capture_id = is_string($capture_id) ? trim($capture_id) : '';
+        if ('' === $capture_id) {
+            $msg = '[auto_refund] booking#' . $booking_id . ' missing capture_id: ' . (string) $reason;
+            if (function_exists('error_log')) {
+                // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+                error_log('TAP ' . $msg);
+            }
+            TAP_Booking_Meta::update($booking_id, '_tap_refund_error', '[' . (string) $reason . '] Missing capture_id; manual review required.');
+            TAP_Booking_Meta::update($booking_id, '_tap_refund_pending', current_time('mysql'));
             return;
         }
-        TAP_Booking_Meta::update((int) $booking_id, '_tap_paypal_capture_id', $capture_id);
-        $booking = self::get_booking((int) $booking_id);
+        if (!class_exists('TAP_PayPal') || !TAP_PayPal::is_ready()) {
+            $msg = '[auto_refund] booking#' . $booking_id . ' PayPal not available for capture ' . $capture_id . ': ' . (string) $reason;
+            if (function_exists('error_log')) {
+                // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+                error_log('TAP ' . $msg);
+            }
+            TAP_Booking_Meta::update($booking_id, '_tap_paypal_capture_id', $capture_id);
+            TAP_Booking_Meta::update($booking_id, '_tap_refund_error', '[' . (string) $reason . '] PayPal not available; manual refund required for capture ' . $capture_id);
+            TAP_Booking_Meta::update($booking_id, '_tap_refund_pending', current_time('mysql'));
+            return;
+        }
+        TAP_Booking_Meta::update($booking_id, '_tap_paypal_capture_id', $capture_id);
+        $booking = self::get_booking($booking_id);
         $currency = $booking && !empty($booking->currency) ? (string) $booking->currency : 'USD';
         $result = TAP_PayPal::refund_capture($capture_id, null, $currency);
         if (is_wp_error($result)) {
-            TAP_Booking_Meta::update((int) $booking_id, '_tap_refund_error', '[' . $reason . '] ' . $result->get_error_message());
-            TAP_Booking_Meta::update((int) $booking_id, '_tap_refund_pending', current_time('mysql'));
+            $msg = '[auto_refund] booking#' . $booking_id . ' refund failed for capture ' . $capture_id . ': ' . $result->get_error_message();
+            if (function_exists('error_log')) {
+                // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+                error_log('TAP ' . $msg);
+            }
+            TAP_Booking_Meta::update($booking_id, '_tap_refund_error', '[' . (string) $reason . '] ' . $result->get_error_message());
+            TAP_Booking_Meta::update($booking_id, '_tap_refund_pending', current_time('mysql'));
             return;
         }
-        TAP_Booking_Meta::update((int) $booking_id, '_tap_paypal_refund_id', $result['refund_id']);
+        TAP_Booking_Meta::update($booking_id, '_tap_paypal_refund_id', $result['refund_id']);
         // Success must mirror TAP_Refunds::execute_refund(): clear the error so
         // the nightly retry cron (retry_pending_refunds) never refunds this
         // capture a second time.
-        TAP_Booking_Meta::delete((int) $booking_id, '_tap_refund_pending');
-        TAP_Booking_Meta::update((int) $booking_id, '_tap_refund_error', '');
+        TAP_Booking_Meta::delete($booking_id, '_tap_refund_pending');
+        TAP_Booking_Meta::update($booking_id, '_tap_refund_error', '');
     }
 
     public static function get_booking($booking_id) {
