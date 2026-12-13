@@ -292,27 +292,12 @@ class TAP_Ajax_Public {
                 $base_total = $quote['base_total'];
                 $savings    = $quote['savings'];
                 $discounts  = $quote['discounts'];
-            } else {
-                $unit_total = TAP_Booking_Pricing::calculate_price($service_type, $service_id, $check_in, $check_out, $adults, $children, $room_id);
-                $base_total = $unit_total;
             }
             $range_result = TAP_Pricing::get_prices_for_range($room_id, $check_in, $check_out);
             if ($range_result['available']) {
                 $price_breakdown = $range_result['prices'];
             }
             $min_stay = TAP_Pricing::get_max_min_stay_for_range($room_id, $check_in, $check_out);
-        } elseif (in_array($service_type, ['tap_tour', 'tap_experience'], true) && $slot_id && class_exists('TAP_Tour_Availability')) {
-            $slot = TAP_Tour_Availability::get_valid_slot_for_service($service_type, $service_id, $check_in, $slot_id, false);
-            if ($slot) {
-                $unit = TAP_Tour_Availability::slot_price($slot);
-                $prefix = $service_type === 'tap_experience' ? '_tap_exp' : '_tap_tour';
-                $child_price = floatval(get_post_meta($service_id, $prefix . '_price_child', true));
-                // Must mirror TAP_Booking_Pricing::calculate_price(): tours use
-                // 70% and experiences 50% when no child tariff is configured.
-                if ($child_price <= 0) { $child_price = $unit * ('tap_experience' === $service_type ? 0.5 : 0.7); }
-                $unit_total = ($unit * $adults) + ($child_price * $children);
-                $base_total = $unit_total;
-            }
         }
         if ($unit_total <= 0) {
             $unit_total = TAP_Booking_Pricing::calculate_price(
