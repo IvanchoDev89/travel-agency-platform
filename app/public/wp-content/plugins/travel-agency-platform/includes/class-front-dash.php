@@ -219,8 +219,8 @@ class TAP_Front_Dash {
         if ($pending) {
             $items[] = [
                 'count' => $pending,
-                'text'  => sprintf(/* translators: %d: número de solicitudes */ __('Tienes %d solicitudes por revisar.', 'travel-agency-platform'), $pending),
-                'url'   => add_query_arg(['seccion' => 'bo-operations', 'bo_status' => 'request'], $base),
+                'text'  => sprintf(/* translators: %d: número de reservas */ __('Tienes %d reservas por atender (solicitudes y pendientes).', 'travel-agency-platform'), $pending),
+                'url'   => add_query_arg(['seccion' => 'bo-operations', 'bo_status' => 'all'], $base),
             ];
         }
         $unread = (int) TAP_Chat::unread_total_for_agency($agency);
