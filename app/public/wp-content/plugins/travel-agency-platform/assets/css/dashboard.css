@@ -913,6 +913,8 @@
 }
 @media (max-width: 640px) {
     .tap-profile-grid { grid-template-columns: 1fr; }
+    .tap-table-compact { font-size: 0.78rem; }
+    .tap-table-compact th, .tap-table-compact td { padding: 0.45rem 0.4rem; }
 }
 
 /* Client profile feedback */

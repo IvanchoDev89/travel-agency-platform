@@ -402,6 +402,7 @@ class TAP_Front_Dash {
                             <?php else: ?>
                                 <?php esc_html_e('Contacta a soporte para corregir tus datos y volver a solicitar la revisión.', 'travel-agency-platform'); ?>
                             <?php endif; ?>
+                            <a class="tap-btn tap-btn-sm" style="margin-left:0.5rem;" href="<?php echo esc_url(add_query_arg('seccion', 'bo-profile', home_url('/mi-cuenta/'))); ?>"><?php esc_html_e('Ir al perfil', 'travel-agency-platform'); ?></a>
                         </span></div>
                         <?php
                     }
