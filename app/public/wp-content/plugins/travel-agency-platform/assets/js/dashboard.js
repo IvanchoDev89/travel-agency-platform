@@ -260,8 +260,9 @@
         var $form = $(this);
         var $btn  = $form.find('button[type="submit"]');
         var $msg  = $form.find('.tap-form-msg');
+        var originalText = $btn.text();
 
-        $btn.prop('disabled', true);
+        $btn.prop('disabled', true).text(cfg.i18n && cfg.i18n.saving ? cfg.i18n.saving : 'Guardando...');
         $msg.removeClass('is-error').text('');
 
         $.post(cfg.ajax_url, {
@@ -282,7 +283,7 @@
         }).fail(function () {
             $msg.addClass('is-error').text(cfg.i18n && cfg.i18n.error ? cfg.i18n.error : 'Error');
         }).always(function () {
-            $btn.prop('disabled', false);
+            $btn.prop('disabled', false).text(originalText);
         });
     });
 

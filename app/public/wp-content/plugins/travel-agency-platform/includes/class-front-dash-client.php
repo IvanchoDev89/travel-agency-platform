@@ -723,20 +723,20 @@ class TAP_Front_Dash_Client {
         </div>
 
         <div class="tap-dash-section">
-            <div class="tap-dash-card" style="margin-top:16px;">
+            <div class="tap-dash-card tap-card-spaced">
                 <form class="tap-dash-profile-form">
                     <div class="tap-profile-grid">
                         <div class="tap-profile-field">
-                            <label for="tap-profile-name"><?php esc_html_e('Nombre', 'travel-agency-platform'); ?></label>
-                            <input type="text" id="tap-profile-name" name="name" value="<?php echo esc_attr($user->display_name); ?>" required>
+                            <label for="tap-profile-name"><?php esc_html_e('Nombre', 'travel-agency-platform'); ?> <span class="tap-required" aria-hidden="true">*</span></label>
+                            <input type="text" id="tap-profile-name" name="name" value="<?php echo esc_attr($user->display_name); ?>" required autocomplete="name">
                         </div>
                         <div class="tap-profile-field">
-                            <label for="tap-profile-email"><?php esc_html_e('Correo electrónico', 'travel-agency-platform'); ?></label>
-                            <input type="email" id="tap-profile-email" name="email" value="<?php echo esc_attr($user->user_email); ?>" required>
+                            <label for="tap-profile-email"><?php esc_html_e('Correo electrónico', 'travel-agency-platform'); ?> <span class="tap-required" aria-hidden="true">*</span></label>
+                            <input type="email" id="tap-profile-email" name="email" value="<?php echo esc_attr($user->user_email); ?>" required autocomplete="email">
                         </div>
                         <div class="tap-profile-field tap-profile-field--full">
                             <label for="tap-profile-current"><?php esc_html_e('Contraseña actual', 'travel-agency-platform'); ?></label>
-                            <input type="password" id="tap-profile-current" name="current_password" autocomplete="current-password" placeholder="<?php esc_attr_e('Requerida para cambiar la contraseña', 'travel-agency-platform'); ?>">
+                            <input type="password" id="tap-profile-current" name="current_password" autocomplete="current-password" placeholder="<?php esc_attr_e('Requerida solo si cambias la contraseña', 'travel-agency-platform'); ?>">
                         </div>
                         <div class="tap-profile-field tap-profile-field--full">
                             <label for="tap-profile-pass"><?php esc_html_e('Nueva contraseña', 'travel-agency-platform'); ?></label>
@@ -744,13 +744,13 @@ class TAP_Front_Dash_Client {
                             <span class="tap-field-hint"><?php esc_html_e('Mínimo 8 caracteres. Deja vacío si no quieres cambiarla.', 'travel-agency-platform'); ?></span>
                         </div>
                         <div class="tap-profile-field tap-profile-field--full">
-                            <label for="tap-profile-pass2"><?php esc_html_e('Confirmar contraseña', 'travel-agency-platform'); ?></label>
+                            <label for="tap-profile-pass2"><?php esc_html_e('Confirmar nueva contraseña', 'travel-agency-platform'); ?></label>
                             <input type="password" id="tap-profile-pass2" name="password2" autocomplete="new-password">
                         </div>
                     </div>
                     <div class="tap-profile-actions">
                         <button type="submit" class="tap-btn tap-btn-primary"><?php esc_html_e('Guardar cambios', 'travel-agency-platform'); ?></button>
-                        <span class="tap-form-msg" style="margin-left:8px;"></span>
+                        <span class="tap-form-msg tap-msg-spaced" role="status" aria-live="polite"></span>
                     </div>
                 </form>
             </div>

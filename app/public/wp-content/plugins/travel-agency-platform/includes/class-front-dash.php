@@ -142,6 +142,7 @@ class TAP_Front_Dash {
                 'no_messages'    => __('Aún no hay mensajes en esta conversación.', 'travel-agency-platform'),
                 'error'          => __('Ocurrió un error. Intenta de nuevo.', 'travel-agency-platform'),
                 'saved'          => __('Guardado', 'travel-agency-platform'),
+                'saving'         => __('Guardando...', 'travel-agency-platform'),
                 'confirm_team_remove' => __('¿Quitar a este usuario del equipo?', 'travel-agency-platform'),
                 'confirm_title'  => __('Confirma la acción', 'travel-agency-platform'),
                 'prompt_title'   => __('Indica los datos', 'travel-agency-platform'),
