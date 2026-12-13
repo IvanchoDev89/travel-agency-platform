@@ -2502,8 +2502,12 @@ endif;
             "SELECT * FROM {$wpdb->prefix}tap_bookings WHERE agency_id = %d ORDER BY created_at DESC",
             $agency_id
         ));
-        $out = 'codigo,servicio,check_in,check_out,adultos,ninos,total,pago,estado,creado
-';
+        $fh = fopen('php://temp', 'r+');
+        if (class_exists('TAP_Csv')) {
+            TAP_Csv::row($fh, ['codigo', 'servicio', 'check_in', 'check_out', 'adultos', 'ninos', 'total', 'pago', 'estado', 'creado']);
+        } else {
+            fputcsv($fh, ['codigo', 'servicio', 'check_in', 'check_out', 'adultos', 'ninos', 'total', 'pago', 'estado', 'creado']);
+        }
         foreach ((array) $rows as $r) {
             $title = get_the_title((int) $r->service_id);
             $fields = [
@@ -2518,9 +2522,16 @@ endif;
                 $r->status,
                 $r->created_at,
             ];
-            $out .= implode(',', array_map([__CLASS__, 'csv_cell'], $fields)) . "\n";
+            if (class_exists('TAP_Csv')) {
+                TAP_Csv::row($fh, $fields);
+            } else {
+                fputcsv($fh, $fields);
+            }
         }
-        return $out;
+        rewind($fh);
+        $out = stream_get_contents($fh);
+        fclose($fh);
+        return (string) $out;
     }
 
     public static function csv_cell($value) {
