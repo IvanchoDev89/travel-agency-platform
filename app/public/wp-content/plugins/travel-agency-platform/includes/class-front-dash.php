@@ -708,7 +708,7 @@ class TAP_Front_Dash {
                                 <div class="tap-chat-thread"><p class="tap-empty"><?php esc_html_e('Cargando conversación...', 'travel-agency-platform'); ?></p></div>
                                 <form class="tap-dash-chat-form" data-booking-id="<?php echo (int) $b->id; ?>">
                                     <div class="tap-chat-input">
-                                        <textarea name="message" rows="2" maxlength="2000" placeholder="<?php esc_attr_e('Responder al huésped...', 'travel-agency-platform'); ?>"></textarea>
+                                        <textarea name="message" rows="2" maxlength="2000" placeholder="<?php esc_attr_e('Responder al huésped...', 'travel-agency-platform'); ?>" aria-label="<?php esc_attr_e('Mensaje para el huésped', 'travel-agency-platform'); ?>"></textarea>
                                         <button type="submit" class="tap-btn tap-btn-sm tap-btn-primary"><?php esc_html_e('Enviar', 'travel-agency-platform'); ?></button>
                                     </div>
                                 </form>
