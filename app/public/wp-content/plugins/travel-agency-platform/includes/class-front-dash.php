@@ -1098,7 +1098,11 @@ exit; }
                 $monthly[$mr->ym] = (float) $mr->amt;
             }
         }
-        $chart_labels = array_keys($monthly);
+        $chart_labels = [];
+        foreach (array_keys($monthly) as $ym) {
+            $dt = DateTime::createFromFormat('Y-m', $ym);
+            $chart_labels[] = $dt ? date_i18n('M Y', $dt->getTimestamp()) : $ym;
+        }
         $chart_data   = array_values($monthly);
         // Simple projection: average of last 3 months * 3.
         $last3 = array_slice($chart_data, -3);
@@ -2000,7 +2004,11 @@ exit; }
                 }
             }
         }
-        $chart_labels = array_keys($monthly);
+        $chart_labels = [];
+        foreach (array_keys($monthly) as $ym) {
+            $dt = DateTime::createFromFormat('Y-m', $ym);
+            $chart_labels[] = $dt ? date_i18n('M Y', $dt->getTimestamp()) : $ym;
+        }
         $chart_data   = array_values($monthly);
 
         ob_start();
