@@ -586,11 +586,13 @@
         z-index: 40;
         flex-direction: row;
         border-radius: 14px;
-        padding: 0.5rem;
+        padding: 0.5rem 0.75rem 0.5rem 0.5rem;
         overflow-x: auto;
         gap: 0;
         max-height: none;
         -webkit-overflow-scrolling: touch;
+        mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+        -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
     }
     .tap-dash-sidebar-header,
     .tap-dash-sidebar-footer { display: none; }
