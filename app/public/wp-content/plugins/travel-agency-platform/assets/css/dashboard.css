@@ -925,6 +925,7 @@
 .tap-form-msg { font-size: 0.875rem; font-weight: 600; margin-left: 0.5rem; }
 .tap-form-msg.is-error { color: var(--tap-danger-dark, #b91c1c); }
 .tap-form-msg:not(.is-error):not(:empty) { color: var(--tap-success-dark, #047857); }
+.tap-required { color: var(--tap-danger, #dc2626); }
 
 /* Bookings pagination */
 .tap-dash-pagination {

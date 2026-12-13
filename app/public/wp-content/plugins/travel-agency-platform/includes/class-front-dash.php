@@ -1447,50 +1447,51 @@ exit; }
             <div class="tap-dash-section-header">
                 <h2><?php esc_html_e('Perfil de la agencia', 'travel-agency-platform'); ?></h2>
             </div>
+            <p class="tap-agency-meta" style="margin-top:-0.25rem;margin-bottom:1rem;"><?php esc_html_e('Actualiza la información pública y de contacto de tu agencia. Los cambios se reflejan en tu perfil visible para viajeros.', 'travel-agency-platform'); ?></p>
             <div class="tap-dash-card tap-card-spaced">
                 <form id="tap-agency-profile-form" class="tap-profile-form">
                     <input type="hidden" name="agency_id" value="<?php echo (int) $agency_id; ?>">
                     <div class="tap-profile-grid">
                         <div class="tap-profile-field tap-profile-field--full">
-                            <label><?php esc_html_e('Nombre de la agencia', 'travel-agency-platform'); ?></label>
-                            <input type="text" name="name" value="<?php echo esc_attr($name); ?>" required>
+                            <label for="tap-agency-name"><?php esc_html_e('Nombre de la agencia', 'travel-agency-platform'); ?> <span class="tap-required" aria-hidden="true">*</span></label>
+                            <input type="text" id="tap-agency-name" name="name" value="<?php echo esc_attr($name); ?>" required autocomplete="organization">
                         </div>
                         <div class="tap-profile-field tap-profile-field--full">
-                            <label><?php esc_html_e('Descripción', 'travel-agency-platform'); ?></label>
-                            <textarea name="description" rows="4"><?php echo esc_textarea($desc); ?></textarea>
+                            <label for="tap-agency-desc"><?php esc_html_e('Descripción', 'travel-agency-platform'); ?></label>
+                            <textarea id="tap-agency-desc" name="description" rows="4" placeholder="<?php esc_attr_e('Describe tu agencia, servicios y experiencia...', 'travel-agency-platform'); ?>"><?php echo esc_textarea($desc); ?></textarea>
                         </div>
                         <div class="tap-profile-field">
-                            <label><?php esc_html_e('Email', 'travel-agency-platform'); ?></label>
-                            <input type="email" name="email" value="<?php echo esc_attr($email); ?>">
+                            <label for="tap-agency-email"><?php esc_html_e('Email de contacto', 'travel-agency-platform'); ?></label>
+                            <input type="email" id="tap-agency-email" name="email" value="<?php echo esc_attr($email); ?>" autocomplete="email">
                         </div>
                         <div class="tap-profile-field">
-                            <label><?php esc_html_e('Teléfono', 'travel-agency-platform'); ?></label>
-                            <input type="text" name="phone" value="<?php echo esc_attr($phone); ?>">
+                            <label for="tap-agency-phone"><?php esc_html_e('Teléfono', 'travel-agency-platform'); ?></label>
+                            <input type="text" id="tap-agency-phone" name="phone" value="<?php echo esc_attr($phone); ?>" autocomplete="tel">
                         </div>
                         <div class="tap-profile-field">
-                            <label><?php esc_html_e('WhatsApp', 'travel-agency-platform'); ?></label>
-                            <input type="text" name="whatsapp" value="<?php echo esc_attr($whatsapp); ?>">
+                            <label for="tap-agency-whatsapp"><?php esc_html_e('WhatsApp', 'travel-agency-platform'); ?></label>
+                            <input type="text" id="tap-agency-whatsapp" name="whatsapp" value="<?php echo esc_attr($whatsapp); ?>" placeholder="<?php esc_attr_e('Ej: +506 8888 8888', 'travel-agency-platform'); ?>" autocomplete="tel">
                         </div>
                         <div class="tap-profile-field">
-                            <label><?php esc_html_e('Sitio web', 'travel-agency-platform'); ?></label>
-                            <input type="url" name="website" value="<?php echo esc_url($website); ?>">
+                            <label for="tap-agency-website"><?php esc_html_e('Sitio web', 'travel-agency-platform'); ?></label>
+                            <input type="url" id="tap-agency-website" name="website" value="<?php echo esc_url($website); ?>" placeholder="https://..." autocomplete="url">
                         </div>
                         <div class="tap-profile-field tap-profile-field--full">
-                            <label><?php esc_html_e('Dirección', 'travel-agency-platform'); ?></label>
-                            <input type="text" name="address" value="<?php echo esc_attr($address); ?>">
+                            <label for="tap-agency-address"><?php esc_html_e('Dirección', 'travel-agency-platform'); ?></label>
+                            <input type="text" id="tap-agency-address" name="address" value="<?php echo esc_attr($address); ?>" autocomplete="street-address">
                         </div>
                         <div class="tap-profile-field">
-                            <label><?php esc_html_e('Ciudad', 'travel-agency-platform'); ?></label>
-                            <input type="text" name="city" value="<?php echo esc_attr($city); ?>">
+                            <label for="tap-agency-city"><?php esc_html_e('Ciudad', 'travel-agency-platform'); ?></label>
+                            <input type="text" id="tap-agency-city" name="city" value="<?php echo esc_attr($city); ?>" autocomplete="address-level2">
                         </div>
                         <div class="tap-profile-field">
-                            <label><?php esc_html_e('País', 'travel-agency-platform'); ?></label>
-                            <input type="text" name="country" value="<?php echo esc_attr($country); ?>">
+                            <label for="tap-agency-country"><?php esc_html_e('País', 'travel-agency-platform'); ?></label>
+                            <input type="text" id="tap-agency-country" name="country" value="<?php echo esc_attr($country); ?>" autocomplete="country-name">
                         </div>
                     </div>
                     <div class="tap-profile-actions">
                         <button type="submit" class="tap-btn tap-btn-primary"><?php esc_html_e('Guardar perfil', 'travel-agency-platform'); ?></button>
-                        <span class="tap-form-msg tap-msg-spaced"></span>
+                        <span class="tap-form-msg tap-msg-spaced" role="status" aria-live="polite"></span>
                     </div>
                 </form>
             </div>
@@ -1504,33 +1505,45 @@ exit; }
                 var fd = new FormData(form);
                 fd.append('action', 'tap_dash_agency_profile_save');
                 fd.append('nonce', (window.tapDash && window.tapDash.nonce) || '');
-                var btn = form.querySelector('button[type="submit"]'); btn.disabled = true;
+                var btn = form.querySelector('button[type="submit"]');
+                var msg = form.querySelector('.tap-form-msg');
+                var originalText = btn.textContent;
+                btn.disabled = true;
+                btn.textContent = <?php echo wp_json_encode(__('Guardando...', 'travel-agency-platform')); ?>;
+                if (msg) { msg.textContent = ''; msg.classList.remove('is-error'); }
                 fetch((window.tapDash && window.tapDash.ajax_url) || '/wp-admin/admin-ajax.php', {method:'POST', body:fd, credentials:'same-origin'})
                 .then(function(r){return r.json();})
                 .then(function(j){
                     btn.disabled = false;
-                    var msg = form.querySelector('.tap-form-msg');
-                    if (msg) msg.textContent = (j && j.data && j.data.message) || (j && j.success ? 'Guardado' : 'Error');
-                    if (j && j.success) msg.style.color = '#047857'; else msg.style.color = '#b91c1c';
+                    btn.textContent = originalText;
+                    if (msg) {
+                        msg.textContent = (j && j.data && j.data.message) || (j && j.success ? <?php echo wp_json_encode(__('Guardado', 'travel-agency-platform')); ?> : <?php echo wp_json_encode(__('Error al guardar.', 'travel-agency-platform')); ?>);
+                        msg.classList.toggle('is-error', !(j && j.success));
+                    }
                 })
-                .catch(function(){ btn.disabled = false; });
+                .catch(function(){
+                    btn.disabled = false;
+                    btn.textContent = originalText;
+                    if (msg) { msg.textContent = <?php echo wp_json_encode(__('Error de conexión.', 'travel-agency-platform')); ?>; msg.classList.add('is-error'); }
+                });
             });
         })();
         </script>
         <?php
         if (class_exists('TAP_KYC_Docs')) {
-            echo '<div class="tap-dash-section"><h3>' . esc_html__('Verificación de identidad', 'travel-agency-platform') . '</h3>'
+            echo '<div class="tap-dash-section"><div class="tap-dash-card tap-card-spaced"><h3 style="margin-top:0;">' . esc_html__('Verificación de identidad', 'travel-agency-platform') . '</h3>'
+                . '<p class="tap-agency-meta" style="margin-bottom:1rem;">' . esc_html__('Sube los documentos requeridos para verificar tu agencia. Esto aumenta la confianza de los viajeros.', 'travel-agency-platform') . '</p>'
                 . TAP_KYC_Docs::render_upload_form((int) $agency_id, TAP_Approval::status($agency_id)) // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in renderer
-                . '</div>';
+                . '</div></div>';
             if (isset($_GET['kyc_ok'])) {
-                echo '<p class="notice notice-success inline">' . esc_html__('Documentos enviados para revisión.', 'travel-agency-platform') . '</p>';
+                echo '<p class="notice notice-success inline" style="margin:0 0 1rem;">' . esc_html__('Documentos enviados para revisión.', 'travel-agency-platform') . '</p>';
             }
         }
         if (class_exists('TAP_Legal') && !TAP_Legal::agency_current((int) $agency_id)) {
-            echo '<div class="tap-dash-section"><h3>' . esc_html__('Contrato de agencia', 'travel-agency-platform') . '</h3>'
+            echo '<div class="tap-dash-section"><div class="tap-dash-card tap-card-spaced"><h3 style="margin-top:0;">' . esc_html__('Contrato de agencia', 'travel-agency-platform') . '</h3>'
                 . '<p class="tap-agency-meta">' . esc_html__('Debes aceptar el contrato antes de contratar un plan o publicar destacados.', 'travel-agency-platform') . '</p>'
                 . TAP_Legal::render_acceptance(TAP_Legal::CONTEXT_AGENCY, 0, (int) $agency_id) // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in the renderer
-                . '</div>';
+                . '</div></div>';
         }
         return ob_get_clean();
     }
