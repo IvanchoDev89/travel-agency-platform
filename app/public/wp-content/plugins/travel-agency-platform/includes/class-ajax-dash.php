@@ -190,6 +190,18 @@ continue;
         $city     = sanitize_text_field(wp_unslash($_POST['city'] ?? ''));
         $country  = sanitize_text_field(wp_unslash($_POST['country'] ?? ''));
 
+        $payout_holder = sanitize_text_field(wp_unslash($_POST['payout_holder'] ?? ''));
+        $payout_method = sanitize_key(wp_unslash($_POST['payout_method'] ?? ''));
+        $allowed_methods = ['transfer_local', 'transfer_international', 'other', ''];
+        if (!in_array($payout_method, $allowed_methods, true)) { $payout_method = ''; }
+        $payout_bank = sanitize_text_field(wp_unslash($_POST['payout_bank'] ?? ''));
+        $payout_account_type = sanitize_text_field(wp_unslash($_POST['payout_account_type'] ?? ''));
+        $payout_account_number = preg_replace('/\s+/', ' ', trim(sanitize_text_field(wp_unslash($_POST['payout_account_number'] ?? ''))));
+        $payout_iban = strtoupper(preg_replace('/\s+/', '', sanitize_text_field(wp_unslash($_POST['payout_iban'] ?? ''))));
+        $payout_swift = strtoupper(preg_replace('/\s+/', '', sanitize_text_field(wp_unslash($_POST['payout_swift'] ?? ''))));
+        $payout_currency = strtoupper(sanitize_text_field(wp_unslash($_POST['payout_currency'] ?? '')));
+        $payout_notes = sanitize_textarea_field(wp_unslash($_POST['payout_notes'] ?? ''));
+
         if ($name) {
             wp_update_post(['ID' => $agency_id, 'post_title' => $name, 'post_content' => $desc]);
         }
@@ -202,6 +214,15 @@ continue;
             '_tap_agency_address'  => $address,
             '_tap_agency_city'     => $city,
             '_tap_agency_country'  => $country,
+            '_tap_payout_holder'   => $payout_holder,
+            '_tap_payout_method'   => $payout_method,
+            '_tap_payout_bank'     => $payout_bank,
+            '_tap_payout_account_type' => $payout_account_type,
+            '_tap_payout_account_number' => $payout_account_number,
+            '_tap_payout_iban'     => $payout_iban,
+            '_tap_payout_swift'    => $payout_swift,
+            '_tap_payout_currency' => $payout_currency,
+            '_tap_payout_notes'    => $payout_notes,
         ];
         foreach ($metas as $k => $v) {
             update_post_meta($agency_id, $k, $v);

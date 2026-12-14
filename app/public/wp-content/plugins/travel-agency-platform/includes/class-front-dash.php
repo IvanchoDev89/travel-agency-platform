@@ -1139,16 +1139,30 @@ exit; }
                         <div class="tap-stat-card"><span class="tap-stat-number tap-stat-success"><?php echo esc_html(TAP_Currency::fmt($earn['net'])); ?></span><span class="tap-stat-label"><?php esc_html_e('Neto para tu agencia', 'travel-agency-platform'); ?></span></div>
                         <div class="tap-stat-card"><span class="tap-stat-number tap-stat-success"><?php echo esc_html(TAP_Currency::fmt($earn['available'])); ?></span><span class="tap-stat-label"><?php esc_html_e('Disponible para cobrar', 'travel-agency-platform'); ?></span></div>
                     </div>
-                    <?php if ($earn['available'] > 0): ?>
+                    <?php $has_payout_details = TAP_Agency_Payouts::has_payout_details((int) $agency); ?>
+                    <?php if (!$has_payout_details): ?>
+                        <div class="tap-notice tap-notice-warning" style="margin-top:0.75rem;">
+                            <span class="tap-notice-icon" aria-hidden="true">⚠</span>
+                            <span><?php esc_html_e('Para solicitar liquidaciones, completa tus datos de cobro (titular y cuenta/IBAN).', 'travel-agency-platform'); ?>
+                                <a href="<?php echo esc_url(add_query_arg('seccion', 'bo-profile', home_url('/mi-cuenta/'))); ?>"><?php esc_html_e('Ir a Perfil de la agencia', 'travel-agency-platform'); ?></a>
+                            </span>
+                        </div>
+                    <?php endif; ?>
+                    <?php if ($earn['available'] > 0 && $has_payout_details): ?>
                         <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" class="tap-form-spaced">
                             <input type="hidden" name="action" value="tap_agency_payout_request">
                             <input type="hidden" name="agency_id" value="<?php echo (int) $agency; ?>">
                             <?php wp_nonce_field('tap_agency_payout_' . (int) $agency, 'tap_agency_nonce'); ?>
                             <button class="button button-primary"><?php echo esc_html(sprintf(__('Solicitar liquidación de %s', 'travel-agency-platform'), TAP_Currency::fmt($earn['available']))); ?></button>
                         </form>
+                    <?php elseif ($earn['available'] > 0 && !$has_payout_details): ?>
+                        <p class="tap-agency-meta" style="margin-top:0.5rem;"><?php esc_html_e('Tienes saldo disponible, pero debes completar tus datos de cobro antes de solicitar la liquidación.', 'travel-agency-platform'); ?></p>
                     <?php endif; ?>
                     <?php if (isset($_GET['payout_ok'])): ?>
-                        <p class="tap-agency-meta" class="tap-stat-success"><?php esc_html_e('Solicitud enviada. El administrador procesará el pago.', 'travel-agency-platform'); ?></p>
+                        <p class="tap-agency-meta tap-stat-success"><?php esc_html_e('Solicitud enviada. El administrador procesará el pago usando tus datos de cobro registrados.', 'travel-agency-platform'); ?></p>
+                    <?php endif; ?>
+                    <?php if (isset($_GET['payout_error'])): ?>
+                        <p class="tap-agency-meta" style="color:var(--tap-danger,#dc2626);"><?php echo esc_html(sanitize_text_field(wp_unslash($_GET['payout_error'])) === 'missing_payout_details' ? __('Completa tus datos de cobro antes de solicitar la liquidación.', 'travel-agency-platform') : __('No se pudo procesar la solicitud de liquidación. Intenta de nuevo.', 'travel-agency-platform')); ?></p>
                     <?php endif; ?>
                     <?php if ($payouts): ?>
                         <table class="tap-table tap-table-compact tap-table-spaced"><thead><tr>
@@ -1442,6 +1456,16 @@ exit; }
         $city     = $row ? $row->city : get_post_meta($agency_id, '_tap_agency_city', true);
         $country  = $row ? $row->country : get_post_meta($agency_id, '_tap_agency_country', true);
 
+        $payout_holder = (string) get_post_meta($agency_id, '_tap_payout_holder', true);
+        $payout_method = (string) get_post_meta($agency_id, '_tap_payout_method', true);
+        $payout_bank = (string) get_post_meta($agency_id, '_tap_payout_bank', true);
+        $payout_account_type = (string) get_post_meta($agency_id, '_tap_payout_account_type', true);
+        $payout_account_number = (string) get_post_meta($agency_id, '_tap_payout_account_number', true);
+        $payout_iban = (string) get_post_meta($agency_id, '_tap_payout_iban', true);
+        $payout_swift = (string) get_post_meta($agency_id, '_tap_payout_swift', true);
+        $payout_currency = (string) get_post_meta($agency_id, '_tap_payout_currency', true);
+        $payout_notes = (string) get_post_meta($agency_id, '_tap_payout_notes', true);
+
         ob_start();
         ?>
         <div class="tap-dash-section">
@@ -1490,6 +1514,55 @@ exit; }
                             <input type="text" id="tap-agency-country" name="country" value="<?php echo esc_attr($country); ?>" autocomplete="country-name">
                         </div>
                     </div>
+
+                    <hr style="margin:1.5rem 0;border:0;border-top:1px solid var(--tap-border,#e2e8f0);">
+                    <h3 style="margin:0 0 0.25rem;"><?php esc_html_e('Datos de cobro para liquidaciones', 'travel-agency-platform'); ?></h3>
+                    <p class="tap-agency-meta" style="margin:0 0 1rem;"><?php esc_html_e('Esta información la usa el administrador para transferirte tus liquidaciones. Manténla actualizada y verificada.', 'travel-agency-platform'); ?></p>
+                    <div class="tap-profile-grid">
+                        <div class="tap-profile-field">
+                            <label for="tap-payout-holder"><?php esc_html_e('Titular de la cuenta', 'travel-agency-platform'); ?></label>
+                            <input type="text" id="tap-payout-holder" name="payout_holder" value="<?php echo esc_attr($payout_holder); ?>" autocomplete="name" placeholder="<?php esc_attr_e('Nombre completo o razón social', 'travel-agency-platform'); ?>">
+                        </div>
+                        <div class="tap-profile-field">
+                            <label for="tap-payout-method"><?php esc_html_e('Método de pago preferido', 'travel-agency-platform'); ?></label>
+                            <select id="tap-payout-method" name="payout_method">
+                                <option value=""><?php esc_html_e('Seleccionar...', 'travel-agency-platform'); ?></option>
+                                <option value="transfer_local" <?php selected($payout_method, 'transfer_local'); ?>><?php esc_html_e('Transferencia local', 'travel-agency-platform'); ?></option>
+                                <option value="transfer_international" <?php selected($payout_method, 'transfer_international'); ?>><?php esc_html_e('Transferencia internacional', 'travel-agency-platform'); ?></option>
+                                <option value="other" <?php selected($payout_method, 'other'); ?>><?php esc_html_e('Otro (acordar con administrador)', 'travel-agency-platform'); ?></option>
+                            </select>
+                        </div>
+                        <div class="tap-profile-field">
+                            <label for="tap-payout-bank"><?php esc_html_e('Banco / Entidad', 'travel-agency-platform'); ?></label>
+                            <input type="text" id="tap-payout-bank" name="payout_bank" value="<?php echo esc_attr($payout_bank); ?>">
+                        </div>
+                        <div class="tap-profile-field">
+                            <label for="tap-payout-account-type"><?php esc_html_e('Tipo de cuenta', 'travel-agency-platform'); ?></label>
+                            <input type="text" id="tap-payout-account-type" name="payout_account_type" value="<?php echo esc_attr($payout_account_type); ?>" placeholder="<?php esc_attr_e('Ej: Ahorros, Corriente', 'travel-agency-platform'); ?>">
+                        </div>
+                        <div class="tap-profile-field">
+                            <label for="tap-payout-account-number"><?php esc_html_e('Número de cuenta', 'travel-agency-platform'); ?></label>
+                            <input type="text" id="tap-payout-account-number" name="payout_account_number" value="<?php echo esc_attr($payout_account_number); ?>" autocomplete="off">
+                        </div>
+                        <div class="tap-profile-field">
+                            <label for="tap-payout-iban"><?php esc_html_e('IBAN (si aplica)', 'travel-agency-platform'); ?></label>
+                            <input type="text" id="tap-payout-iban" name="payout_iban" value="<?php echo esc_attr($payout_iban); ?>" autocomplete="off">
+                        </div>
+                        <div class="tap-profile-field">
+                            <label for="tap-payout-swift"><?php esc_html_e('SWIFT/BIC (si aplica)', 'travel-agency-platform'); ?></label>
+                            <input type="text" id="tap-payout-swift" name="payout_swift" value="<?php echo esc_attr($payout_swift); ?>" autocomplete="off">
+                        </div>
+                        <div class="tap-profile-field">
+                            <label for="tap-payout-currency"><?php esc_html_e('Moneda preferida', 'travel-agency-platform'); ?></label>
+                            <input type="text" id="tap-payout-currency" name="payout_currency" value="<?php echo esc_attr($payout_currency); ?>" placeholder="<?php esc_attr_e('Ej: USD, CRC', 'travel-agency-platform'); ?>">
+                        </div>
+                        <div class="tap-profile-field tap-profile-field--full">
+                            <label for="tap-payout-notes"><?php esc_html_e('Notas adicionales para el pago', 'travel-agency-platform'); ?></label>
+                            <textarea id="tap-payout-notes" name="payout_notes" rows="2" placeholder="<?php esc_attr_e('Instrucciones o datos adicionales (opcional)', 'travel-agency-platform'); ?>"><?php echo esc_textarea($payout_notes); ?></textarea>
+                        </div>
+                    </div>
+                    <p class="tap-agency-meta" style="margin-top:0.75rem;font-size:0.8rem;"><?php esc_html_e('Por seguridad, estos datos solo son visibles para ti y para los administradores autorizados a procesar liquidaciones.', 'travel-agency-platform'); ?></p>
+
                     <div class="tap-profile-actions">
                         <button type="submit" class="tap-btn tap-btn-primary"><?php esc_html_e('Guardar perfil', 'travel-agency-platform'); ?></button>
                         <span class="tap-form-msg tap-msg-spaced" role="status" aria-live="polite"></span>

@@ -33,6 +33,40 @@ class TAP_Agency_Payouts {
         );
     }
 
+    /** Bank/payout details stored on the agency profile. */
+    public static function payout_details($agency_id) {
+        $agency_id = (int) $agency_id;
+        return [
+            'holder'         => (string) get_post_meta($agency_id, '_tap_payout_holder', true),
+            'method'         => (string) get_post_meta($agency_id, '_tap_payout_method', true),
+            'bank'           => (string) get_post_meta($agency_id, '_tap_payout_bank', true),
+            'account_type'   => (string) get_post_meta($agency_id, '_tap_payout_account_type', true),
+            'account_number' => (string) get_post_meta($agency_id, '_tap_payout_account_number', true),
+            'iban'           => (string) get_post_meta($agency_id, '_tap_payout_iban', true),
+            'swift'          => (string) get_post_meta($agency_id, '_tap_payout_swift', true),
+            'currency'       => (string) get_post_meta($agency_id, '_tap_payout_currency', true),
+            'notes'          => (string) get_post_meta($agency_id, '_tap_payout_notes', true),
+        ];
+    }
+
+    /** Whether the agency has the minimum payout details to receive a transfer. */
+    public static function has_payout_details($agency_id) {
+        $d = self::payout_details($agency_id);
+        $has_holder = '' !== trim((string) $d['holder']);
+        $has_destination = '' !== trim((string) $d['account_number']) || '' !== trim((string) $d['iban']);
+        $has_bank_or_method = '' !== trim((string) $d['bank']) || '' !== trim((string) $d['method']);
+        return $has_holder && $has_destination && $has_bank_or_method;
+    }
+
+    public static function payout_method_label($method) {
+        $map = [
+            'transfer_local'         => __('Transferencia local', 'travel-agency-platform'),
+            'transfer_international' => __('Transferencia internacional', 'travel-agency-platform'),
+            'other'                  => __('Otro (acordado)', 'travel-agency-platform'),
+        ];
+        return $map[$method] ?? $method;
+    }
+
     /** Gross, fee, commission, net, already paid and available for an agency. */
     public static function earnings($agency_id) {
         global $wpdb;
@@ -91,6 +125,9 @@ class TAP_Agency_Payouts {
             if ($linked !== $agency_id) {
                 return new WP_Error('forbidden', __('No tienes permiso sobre esta agencia.', 'travel-agency-platform'));
             }
+        }
+        if (!self::has_payout_details($agency_id)) {
+            return new WP_Error('missing_payout_details', __('Completa tus datos de cobro en Perfil de la agencia antes de solicitar una liquidación.', 'travel-agency-platform'));
         }
         // Two simultaneous requests must never grant the same balance twice.
         $lock = TAP_Payouts::acquire_lock('agency_payout', $agency_id);
@@ -213,28 +250,47 @@ class TAP_Agency_Payouts {
              WHERE p.status = "pending" ORDER BY p.requested_at DESC LIMIT 50'
         );
         echo '<div class="wrap"><h1>' . esc_html__('Liquidaciones de agencias', 'travel-agency-platform') . '</h1>';
-        echo '<table class="wp-list-table widefat fixed striped"><thead><tr>'
+        echo '<p class="description">' . esc_html__('Revisa los datos de cobro de la agencia, realiza la transferencia fuera de la plataforma y luego marca la solicitud como pagada con una referencia.', 'travel-agency-platform') . '</p>';
+        echo '<table class="wp-list-table widefat fixed striped" style="margin-top:12px;"><thead><tr>'
             . '<th>' . esc_html__('Agencia', 'travel-agency-platform') . '</th>'
             . '<th>' . esc_html__('Monto', 'travel-agency-platform') . '</th>'
             . '<th>' . esc_html__('Fecha', 'travel-agency-platform') . '</th>'
+            . '<th>' . esc_html__('Datos de cobro', 'travel-agency-platform') . '</th>'
             . '<th>' . esc_html__('Acciones', 'travel-agency-platform') . '</th></tr></thead><tbody>';
         foreach ((array) $pending as $p) {
-            echo '<tr><td>' . esc_html($p->agency_name ?: ('#' . (int) $p->agency_id)) . '</td><td>'
+            $d = self::payout_details((int) $p->agency_id);
+            $has = self::has_payout_details((int) $p->agency_id);
+            echo '<tr><td><strong>' . esc_html($p->agency_name ?: ('#' . (int) $p->agency_id)) . '</strong><br><small>ID ' . (int) $p->agency_id . '</small></td><td>'
                 . esc_html(TAP_Currency::fmt((float) $p->amount)) . '</td><td>'
                 . esc_html(substr((string) $p->requested_at, 0, 10)) . '</td><td>';
+            if (!$has) {
+                echo '<span style="color:#b91c1c;font-weight:600;">' . esc_html__('Datos incompletos', 'travel-agency-platform') . '</span><br>';
+            }
+            $lines = [];
+            if ('' !== trim($d['holder'])) { $lines[] = '<strong>' . esc_html__('Titular:', 'travel-agency-platform') . '</strong> ' . esc_html($d['holder']); }
+            if ('' !== trim($d['method'])) { $lines[] = '<strong>' . esc_html__('Método:', 'travel-agency-platform') . '</strong> ' . esc_html(self::payout_method_label($d['method'])); }
+            if ('' !== trim($d['bank'])) { $lines[] = '<strong>' . esc_html__('Banco:', 'travel-agency-platform') . '</strong> ' . esc_html($d['bank']); }
+            if ('' !== trim($d['account_type'])) { $lines[] = '<strong>' . esc_html__('Tipo:', 'travel-agency-platform') . '</strong> ' . esc_html($d['account_type']); }
+            if ('' !== trim($d['account_number'])) { $lines[] = '<strong>' . esc_html__('Cuenta:', 'travel-agency-platform') . '</strong> ' . esc_html($d['account_number']); }
+            if ('' !== trim($d['iban'])) { $lines[] = '<strong>IBAN:</strong> ' . esc_html($d['iban']); }
+            if ('' !== trim($d['swift'])) { $lines[] = '<strong>SWIFT/BIC:</strong> ' . esc_html($d['swift']); }
+            if ('' !== trim($d['currency'])) { $lines[] = '<strong>' . esc_html__('Moneda:', 'travel-agency-platform') . '</strong> ' . esc_html($d['currency']); }
+            if ('' !== trim($d['notes'])) { $lines[] = '<strong>' . esc_html__('Notas:', 'travel-agency-platform') . '</strong> ' . esc_html($d['notes']); }
+            echo $lines ? '<div style="font-size:12px;line-height:1.6;">' . implode('<br>', $lines) . '</div>' : '<span style="color:#64748b;">' . esc_html__('Sin datos de cobro.', 'travel-agency-platform') . '</span>';
+            echo '</td><td>';
             foreach (['completed' => __('Marcar pagada', 'travel-agency-platform'), 'cancelled' => __('Cancelar', 'travel-agency-platform')] as $status => $label) {
-                echo '<form method="post" style="display:inline;margin-right:6px;">'
+                echo '<form method="post" style="display:inline-block;margin:0 6px 6px 0;">'
                     . wp_nonce_field('tap_agency_payout_status_' . (int) $p->id, '_wpnonce', true, false)
                     . '<input type="hidden" name="action" value="tap_agency_payout_status">'
                     . '<input type="hidden" name="payout_id" value="' . (int) $p->id . '">'
                     . '<input type="hidden" name="payout_status" value="' . esc_attr($status) . '">'
-                    . '<input type="text" name="note" class="small-text" placeholder="' . esc_attr__('Referencia', 'travel-agency-platform') . '">'
-                    . '<button class="button button-small">' . esc_html($label) . '</button></form>';
+                    . '<input type="text" name="note" class="small-text" placeholder="' . esc_attr__('Referencia', 'travel-agency-platform') . '" style="width:140px;max-width:100%;">'
+                    . ' <button class="button button-small">' . esc_html($label) . '</button></form>';
             }
             echo '</td></tr>';
         }
         if (!$pending) {
-            echo '<tr><td colspan="4">' . esc_html__('No hay solicitudes pendientes.', 'travel-agency-platform') . '</td></tr>';
+            echo '<tr><td colspan="5">' . esc_html__('No hay solicitudes pendientes.', 'travel-agency-platform') . '</td></tr>';
         }
         echo '</tbody></table></div>';
     }
