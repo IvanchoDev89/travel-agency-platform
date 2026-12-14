@@ -176,19 +176,35 @@ continue;
         }
         $user = wp_get_current_user();
         $agency_id = (int) TAP_Booking::get_agency_for_user($user->ID);
-        if (!$agency_id || !TAP_Roles::can_manage_agency_panel($user)) {
+        if (!$agency_id || !class_exists('TAP_Roles') || !TAP_Roles::is_agency_owner($user, $agency_id)) {
             wp_send_json_error(['message' => __('Sin permiso.', 'travel-agency-platform')], 403);
         }
 
-        $name     = sanitize_text_field(wp_unslash($_POST['name'] ?? ''));
-        $desc     = sanitize_textarea_field(wp_unslash($_POST['description'] ?? ''));
-        $email    = sanitize_email(wp_unslash($_POST['email'] ?? ''));
-        $phone    = sanitize_text_field(wp_unslash($_POST['phone'] ?? ''));
-        $whatsapp = sanitize_text_field(wp_unslash($_POST['whatsapp'] ?? ''));
-        $website  = esc_url_raw(wp_unslash($_POST['website'] ?? ''));
-        $address  = sanitize_textarea_field(wp_unslash($_POST['address'] ?? ''));
-        $city     = sanitize_text_field(wp_unslash($_POST['city'] ?? ''));
-        $country  = sanitize_text_field(wp_unslash($_POST['country'] ?? ''));
+        // Never overwrite unreadable ciphertext (rotated salts/keys).
+        if (class_exists('TAP_Agency_Payouts') && !TAP_Agency_Payouts::payout_details_are_decryptable($agency_id)) {
+            wp_send_json_error(['message' => __('No se pudieron leer los datos de cobro actuales. Contacta a soporte antes de guardar cambios.', 'travel-agency-platform')], 500);
+        }
+
+        $name      = sanitize_text_field(wp_unslash($_POST['name'] ?? ''));
+        if ('' === $name) {
+            wp_send_json_error(['message' => __('El nombre de la agencia es obligatorio.', 'travel-agency-platform')], 400);
+        }
+        $desc      = sanitize_textarea_field(wp_unslash($_POST['description'] ?? ''));
+        $email_raw = trim((string) wp_unslash($_POST['email'] ?? ''));
+        $email     = sanitize_email($email_raw);
+        if ('' !== $email_raw && !is_email($email)) {
+            wp_send_json_error(['message' => __('El email de contacto no es válido.', 'travel-agency-platform')], 400);
+        }
+        $website_raw = trim((string) wp_unslash($_POST['website'] ?? ''));
+        $website     = esc_url_raw($website_raw, ['http', 'https']);
+        if ('' !== $website_raw && '' === $website) {
+            wp_send_json_error(['message' => __('El sitio web debe ser una URL válida (http o https).', 'travel-agency-platform')], 400);
+        }
+        $phone     = sanitize_text_field(wp_unslash($_POST['phone'] ?? ''));
+        $whatsapp  = sanitize_text_field(wp_unslash($_POST['whatsapp'] ?? ''));
+        $address   = sanitize_textarea_field(wp_unslash($_POST['address'] ?? ''));
+        $city      = sanitize_text_field(wp_unslash($_POST['city'] ?? ''));
+        $country   = sanitize_text_field(wp_unslash($_POST['country'] ?? ''));
 
         $payout_holder = sanitize_text_field(wp_unslash($_POST['payout_holder'] ?? ''));
         $payout_method = sanitize_key(wp_unslash($_POST['payout_method'] ?? ''));
@@ -202,8 +218,40 @@ continue;
         $payout_currency = strtoupper(sanitize_text_field(wp_unslash($_POST['payout_currency'] ?? '')));
         $payout_notes = sanitize_textarea_field(wp_unslash($_POST['payout_notes'] ?? ''));
 
-        if ($name) {
-            wp_update_post(['ID' => $agency_id, 'post_title' => $name, 'post_content' => $desc]);
+        if (function_exists('mb_substr')) { $payout_account_number = mb_substr($payout_account_number, 0, 64); }
+        if ('' !== $payout_iban && class_exists('TAP_Agency_Payouts') && !TAP_Agency_Payouts::is_valid_iban($payout_iban)) {
+            wp_send_json_error(['message' => __('El IBAN no es válido. Revisa los dígitos o déjalo vacío si no aplica.', 'travel-agency-platform')], 400);
+        }
+        if ('' !== $payout_swift && class_exists('TAP_Agency_Payouts') && !TAP_Agency_Payouts::is_valid_swift($payout_swift)) {
+            wp_send_json_error(['message' => __('El código SWIFT/BIC no es válido (8 u 11 caracteres).', 'travel-agency-platform')], 400);
+        }
+        if ('' !== $payout_currency && class_exists('TAP_Agency_Payouts') && !TAP_Agency_Payouts::is_valid_currency($payout_currency)) {
+            wp_send_json_error(['message' => __('La moneda debe ser un código de 3 letras (ej: USD, CRC).', 'travel-agency-platform')], 400);
+        }
+
+        $payout_details = [
+            'holder'         => $payout_holder,
+            'method'         => $payout_method,
+            'bank'           => $payout_bank,
+            'account_type'   => $payout_account_type,
+            'account_number' => $payout_account_number,
+            'iban'           => $payout_iban,
+            'swift'          => $payout_swift,
+            'currency'       => $payout_currency,
+            'notes'          => $payout_notes,
+        ];
+        $payout_before = class_exists('TAP_Agency_Payouts') ? TAP_Agency_Payouts::payout_details($agency_id) : [];
+        $payout_meta = [];
+        if (class_exists('TAP_Agency_Payouts')) {
+            $payout_meta = TAP_Agency_Payouts::encrypted_payout_meta($payout_details);
+            if (is_wp_error($payout_meta)) {
+                wp_send_json_error(['message' => $payout_meta->get_error_message()], 500);
+            }
+        }
+
+        $updated = wp_update_post(['ID' => $agency_id, 'post_title' => $name, 'post_content' => $desc], true);
+        if (is_wp_error($updated)) {
+            wp_send_json_error(['message' => __('No se pudo guardar el perfil.', 'travel-agency-platform')], 500);
         }
 
         $metas = [
@@ -214,22 +262,17 @@ continue;
             '_tap_agency_address'  => $address,
             '_tap_agency_city'     => $city,
             '_tap_agency_country'  => $country,
-            '_tap_payout_holder'   => $payout_holder,
-            '_tap_payout_method'   => $payout_method,
-            '_tap_payout_bank'     => $payout_bank,
-            '_tap_payout_account_type' => $payout_account_type,
-            '_tap_payout_account_number' => $payout_account_number,
-            '_tap_payout_iban'     => $payout_iban,
-            '_tap_payout_swift'    => $payout_swift,
-            '_tap_payout_currency' => $payout_currency,
-            '_tap_payout_notes'    => $payout_notes,
         ];
         foreach ($metas as $k => $v) {
             update_post_meta($agency_id, $k, $v);
         }
+        foreach ($payout_meta as $k => $v) {
+            update_post_meta($agency_id, $k, $v);
+        }
 
-        // Sync tap_agencies table.
+        // Sync tap_agencies table using the agency owner's user id.
         global $wpdb;
+        $owner_id = (int) get_post_meta($agency_id, '_tap_agency_user_id', true);
         $wpdb->update("{$wpdb->prefix}tap_agencies", [
             'name'    => $name ?: null,
             'email'   => $email,
@@ -239,10 +282,13 @@ continue;
             'address' => $address,
             'city'    => $city,
             'country' => $country,
-        ], ['user_id' => (int) $user->ID]);
+        ], ['user_id' => $owner_id ?: (int) $user->ID]);
 
         if (class_exists('TAP_Audit_Log')) {
             TAP_Audit_Log::log('agency_profile_updated', 'agency', $agency_id, null, $agency_id, $user->ID);
+            if ($payout_before !== $payout_details) {
+                TAP_Audit_Log::log('agency_payout_details_updated', 'agency', $agency_id, 'Datos de cobro actualizados', $agency_id, $user->ID);
+            }
         }
 
         wp_send_json_success(['message' => __('Perfil actualizado.', 'travel-agency-platform')]);

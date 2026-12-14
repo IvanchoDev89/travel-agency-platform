@@ -14,7 +14,7 @@ class TAP_KYC_Docs {
         add_action('admin_post_tap_kyc_doc_status', [__CLASS__, 'handle_status']);
         add_action('admin_post_tap_kyc_upload', [__CLASS__, 'handle_upload']);
         add_action('admin_post_tap_kyc_serve', [__CLASS__, 'serve']);
-        add_action('admin_post_nopriv_tap_kyc_serve', [__CLASS__, 'serve']);
+        add_action('init', [__CLASS__, 'maybe_encrypt_legacy'], 20);
     }
 
     public static function table() {
@@ -54,9 +54,16 @@ class TAP_KYC_Docs {
         $dir = trailingslashit($upload['basedir']) . 'tap-private/kyc';
         wp_mkdir_p($dir);
         $htaccess = $dir . '/.htaccess';
-        if (!file_exists($htaccess)) {
-            file_put_contents($htaccess, "deny from all\n"); // phpcs:ignore WordPress.WP.AlternativeFunctions
+        $rules = "<IfModule mod_authz_core.c>\nRequire all denied\n</IfModule>\n"
+            . "<IfModule !mod_authz_core.c>\nOrder allow,deny\nDeny from all\n</IfModule>\n";
+        if (!file_exists($htaccess) || false === strpos((string) file_get_contents($htaccess), 'Require all denied')) { // phpcs:ignore WordPress.WP.AlternativeFunctions
+            file_put_contents($htaccess, $rules); // phpcs:ignore WordPress.WP.AlternativeFunctions
         }
+        $index = $dir . '/index.php';
+        if (!file_exists($index)) {
+            file_put_contents($index, "<?php\n// Silence is golden.\n"); // phpcs:ignore WordPress.WP.AlternativeFunctions
+        }
+        @chmod($dir, 0700); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
         return $dir;
     }
 
@@ -66,19 +73,62 @@ class TAP_KYC_Docs {
         return hash('sha256', wp_salt('auth') . '|tap-kyc|' . $extra, true);
     }
 
-    /** Encrypt bytes with a random IV. Returns false if openssl is unavailable. */
+    /**
+     * Encrypt bytes with authenticated AES-256-GCM. Falls back to AES-256-CBC
+     * + HMAC-SHA256 on hosts whose OpenSSL lacks GCM. Returns false on failure.
+     */
     public static function encrypt($plain) {
         if (!function_exists('openssl_encrypt')) { return false; }
-        $iv = openssl_random_pseudo_bytes(16);
-        if (false === $iv) { return false; }
-        $cipher = openssl_encrypt((string) $plain, 'aes-256-cbc', self::encryption_key(), 0, $iv);
+        $key = self::encryption_key();
+        try {
+            $iv = random_bytes(12);
+        } catch (Throwable $e) {
+            return false;
+        }
+        $tag = '';
+        $cipher = openssl_encrypt((string) $plain, 'aes-256-gcm', $key, OPENSSL_RAW_DATA, $iv, $tag);
+        if (false !== $cipher && '' !== $tag) {
+            return 'TAPKYC2:' . base64_encode($iv) . ':' . base64_encode($tag) . ':' . base64_encode($cipher);
+        }
+        try {
+            $iv = random_bytes(16);
+        } catch (Throwable $e) {
+            return false;
+        }
+        $cipher = openssl_encrypt((string) $plain, 'aes-256-cbc', $key, OPENSSL_RAW_DATA, $iv);
         if (false === $cipher) { return false; }
-        return 'TAPKYC1:' . base64_encode($iv) . ':' . base64_encode($cipher);
+        $mac_key = hash_hmac('sha256', 'tap-kyc-mac', $key, true);
+        $mac = hash_hmac('sha256', $iv . $cipher, $mac_key, true);
+        return 'TAPKYC3:' . base64_encode($iv) . ':' . base64_encode($mac) . ':' . base64_encode($cipher);
     }
 
     /** Decrypt bytes; plain legacy content is returned unchanged. */
     public static function decrypt($data) {
         $data = (string) $data;
+        if (0 === strpos($data, 'TAPKYC2:')) {
+            if (!function_exists('openssl_decrypt')) { return false; }
+            $parts = explode(':', $data, 4);
+            if (4 !== count($parts)) { return false; }
+            $iv = base64_decode($parts[1], true);
+            $tag = base64_decode($parts[2], true);
+            $cipher = base64_decode($parts[3], true);
+            if (false === $iv || false === $tag || false === $cipher) { return false; }
+            return openssl_decrypt($cipher, 'aes-256-gcm', self::encryption_key(), OPENSSL_RAW_DATA, $iv, $tag);
+        }
+        if (0 === strpos($data, 'TAPKYC3:')) {
+            if (!function_exists('openssl_decrypt')) { return false; }
+            $parts = explode(':', $data, 4);
+            if (4 !== count($parts)) { return false; }
+            $iv = base64_decode($parts[1], true);
+            $mac = base64_decode($parts[2], true);
+            $cipher = base64_decode($parts[3], true);
+            if (false === $iv || false === $mac || false === $cipher) { return false; }
+            $key = self::encryption_key();
+            $mac_key = hash_hmac('sha256', 'tap-kyc-mac', $key, true);
+            $expected = hash_hmac('sha256', $iv . $cipher, $mac_key, true);
+            if (!hash_equals($expected, $mac)) { return false; }
+            return openssl_decrypt($cipher, 'aes-256-cbc', $key, OPENSSL_RAW_DATA, $iv);
+        }
         if (0 !== strpos($data, 'TAPKYC1:')) { return $data; }
         if (!function_exists('openssl_decrypt')) { return false; }
         $parts = explode(':', $data, 3);
@@ -87,6 +137,19 @@ class TAP_KYC_Docs {
         $cipher = base64_decode($parts[2], true);
         if (false === $iv || false === $cipher) { return false; }
         return openssl_decrypt($cipher, 'aes-256-cbc', self::encryption_key(), 0, $iv);
+    }
+
+    /** Run pending at-rest encryption migrations in small batches. */
+    public static function maybe_encrypt_legacy() {
+        if ('done' !== get_option('tap_kyc_encryption_migrated')) {
+            $done = self::encrypt_legacy(20);
+            if ($done < 20) {
+                update_option('tap_kyc_encryption_migrated', 'done', false);
+            }
+        }
+        if ('done' !== get_option('tap_kyc_cbc_migrated')) {
+            self::reencrypt_legacy_cbc(20);
+        }
     }
 
     /** Gradually encrypt legacy uploads (bounded so a request stays fast). */
@@ -111,6 +174,67 @@ class TAP_KYC_Docs {
         return $done;
     }
 
+    /**
+     * Re-encrypt legacy unauthenticated TAPKYC1 files with AES-GCM. The cursor
+     * avoids rescanning files that are already authenticated.
+     */
+    public static function reencrypt_legacy_cbc($limit = 20) {
+        global $wpdb;
+        $limit = max(1, (int) $limit);
+        $cursor = (int) get_option('tap_kyc_cbc_cursor', 0);
+        $rows = $wpdb->get_results($wpdb->prepare(
+            'SELECT id, file_path FROM ' . self::table() . ' WHERE id > %d AND is_encrypted = 1 ORDER BY id ASC LIMIT %d',
+            $cursor,
+            $limit
+        ));
+        if (!$rows) {
+            update_option('tap_kyc_cbc_migrated', 'done', false);
+            return 0;
+        }
+        $done = 0;
+        $last = $cursor;
+        foreach ((array) $rows as $doc) {
+            $last = (int) $doc->id;
+            if (!is_readable($doc->file_path)) { continue; }
+            $raw = file_get_contents($doc->file_path); // phpcs:ignore WordPress.WP.AlternativeFunctions
+            if (false === $raw) { continue; }
+            // Authenticated files need no work; TAPKYC1 and plaintext legacy
+            // files are upgraded to AES-GCM.
+            if (0 === strpos($raw, 'TAPKYC2:') || 0 === strpos($raw, 'TAPKYC3:')) { continue; }
+            $plain = 0 === strpos($raw, 'TAPKYC1:') ? self::decrypt($raw) : $raw;
+            if (false === $plain) { continue; }
+            $encrypted = self::encrypt($plain);
+            if (false === $encrypted) { continue; }
+            if (false !== file_put_contents($doc->file_path, $encrypted, LOCK_EX)) { // phpcs:ignore WordPress.WP.AlternativeFunctions
+                @chmod($doc->file_path, 0600); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+                ++$done;
+            }
+        }
+        update_option('tap_kyc_cbc_cursor', $last, false);
+        if (count($rows) < $limit) {
+            update_option('tap_kyc_cbc_migrated', 'done', false);
+        }
+        return $done;
+    }
+
+    /** Delete all KYC rows and private files for an agency. Returns rows removed. */
+    public static function delete_for_agency($agency_id) {
+        $agency_id = (int) $agency_id;
+        if ($agency_id <= 0) { return 0; }
+        global $wpdb;
+        $docs = self::for_agency($agency_id);
+        $base = realpath(self::upload_dir());
+        $removed = 0;
+        foreach ($docs as $doc) {
+            $path = realpath((string) $doc->file_path);
+            if ($path && $base && 0 === strpos($path, $base . DIRECTORY_SEPARATOR) && is_file($path)) {
+                @unlink($path); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+            }
+            $removed += (int) $wpdb->delete(self::table(), ['id' => (int) $doc->id]);
+        }
+        return $removed;
+    }
+
     /** Validate and store one uploaded file for an agency. Returns id or WP_Error. */
     public static function store($agency_id, $file, $doc_type) {
         $agency_id = (int) $agency_id;
@@ -124,6 +248,9 @@ class TAP_KYC_Docs {
         if (!is_array($file) || empty($file['tmp_name']) || !is_uploaded_file($file['tmp_name'])) {
             return new WP_Error('no_file', __('No se recibió ningún archivo.', 'travel-agency-platform'));
         }
+        if ((int) ($file['size'] ?? 0) <= 0) {
+            return new WP_Error('no_file', __('No se recibió ningún archivo.', 'travel-agency-platform'));
+        }
         if ((int) ($file['size'] ?? 0) > self::MAX_BYTES) {
             return new WP_Error('too_large', __('El archivo supera los 5 MB.', 'travel-agency-platform'));
         }
@@ -131,7 +258,13 @@ class TAP_KYC_Docs {
         $allowed = ['jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg', 'png' => 'image/png', 'pdf' => 'application/pdf'];
         $ext = strtolower((string) ($checked['ext'] ?? ''));
         if (!isset($allowed[$ext]) || ($checked['type'] ?? '') !== $allowed[$ext]) {
-            return new WP_Error('bad_type', __('Solo se permiten JPG, PNG o PDF.', 'travel-agency-platform'));
+            return new WP_Error('bad_type', __('Solo se permiten JPG, PNG o PDF válidos.', 'travel-agency-platform'));
+        }
+        if ('pdf' === $ext) {
+            $head = file_get_contents($file['tmp_name'], false, null, 0, 5); // phpcs:ignore WordPress.WP.AlternativeFunctions
+            if ('%PDF-' !== $head) {
+                return new WP_Error('bad_type', __('El PDF no es válido.', 'travel-agency-platform'));
+            }
         }
         $name = bin2hex(random_bytes(16)) . '.' . $ext;
         $path = trailingslashit(self::upload_dir()) . $name;
@@ -143,20 +276,25 @@ class TAP_KYC_Docs {
         if (false === $encrypted) {
             return new WP_Error('no_crypto', __('El servidor no puede cifrar el documento; contacta a soporte.', 'travel-agency-platform'));
         }
-        if (false === file_put_contents($path, $encrypted) // phpcs:ignore WordPress.WP.AlternativeFunctions
+        if (false === file_put_contents($path, $encrypted, LOCK_EX) // phpcs:ignore WordPress.WP.AlternativeFunctions
             || !file_exists($path)) {
             return new WP_Error('move_failed', __('No se pudo guardar el archivo.', 'travel-agency-platform'));
         }
+        @chmod($path, 0600); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
         global $wpdb;
-        $wpdb->insert(self::table(), [
+        $inserted = $wpdb->insert(self::table(), [
             'agency_id' => $agency_id,
             'doc_type' => $doc_type,
             'file_path' => $path,
-            'file_name' => sanitize_text_field((string) $file['name']),
+            'file_name' => sanitize_file_name(wp_basename((string) ($file['name'] ?? ''))),
             'mime' => (string) $checked['type'],
             'file_size' => (int) $file['size'],
             'is_encrypted' => 1,
         ]);
+        if (!$inserted) {
+            @unlink($path); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+            return new WP_Error('save_failed', __('No se pudo guardar el documento.', 'travel-agency-platform'));
+        }
         return (int) $wpdb->insert_id;
     }
 
@@ -182,11 +320,17 @@ class TAP_KYC_Docs {
 
     /** Agency may submit again only after a rejection, or to add missing docs. */
     public static function mark_resubmitted($agency_id) {
+        $agency_id = (int) $agency_id;
+        // Verified agencies stay approved; support must reopen the review first.
+        if (class_exists('TAP_Approval') && 'approved' === TAP_Approval::status($agency_id)) {
+            return false;
+        }
         TAP_Approval::pending($agency_id);
         delete_post_meta($agency_id, 'tap_kyc_rejection_reason');
         update_post_meta($agency_id, 'tap_kyc_resubmitted_at', current_time('mysql'));
         global $wpdb;
-        $wpdb->update(self::table(), ['status' => 'pending', 'reviewer_note' => null], ['agency_id' => (int) $agency_id]);
+        $wpdb->update(self::table(), ['status' => 'pending', 'reviewer_note' => null], ['agency_id' => $agency_id]);
+        return true;
     }
 
     public static function handle_status() {
@@ -213,13 +357,23 @@ class TAP_KYC_Docs {
 
     public static function handle_upload() {
         if (!is_user_logged_in()) { wp_die(esc_html__('Debes iniciar sesión.', 'travel-agency-platform'), '', ['response' => 403]); }
+        $user = wp_get_current_user();
         $agency_id = absint($_POST['agency_id'] ?? 0);
         check_admin_referer('tap_kyc_upload_' . $agency_id, 'tap_kyc_nonce');
-        $linked = (int) TAP_Booking::get_agency_for_user(get_current_user_id());
-        if ($linked !== $agency_id) { wp_die(esc_html__('No tienes permiso sobre esta agencia.', 'travel-agency-platform'), '', ['response' => 403]); }
+        $is_operator = current_user_can('manage_options') || current_user_can('tap_manage_agencies');
+        $linked = $agency_id ? (int) TAP_Booking::get_agency_for_user($user->ID) : 0;
+        if (!$is_operator && ($linked !== $agency_id || !class_exists('TAP_Roles') || !TAP_Roles::is_agency_owner($user, $agency_id))) {
+            wp_die(esc_html__('Solo el administrador de la agencia puede subir documentos.', 'travel-agency-platform'), '', ['response' => 403]);
+        }
+        $back = wp_get_referer() ?: home_url('/mi-cuenta/');
+        // Approved agencies keep their verified documents locked; support can
+        // reopen the review if an update is genuinely required.
+        if (class_exists('TAP_Approval') && 'approved' === TAP_Approval::status($agency_id)) {
+            wp_safe_redirect(add_query_arg('kyc_error', 'kyc_locked', $back));
+            exit;
+        }
         $type = sanitize_key(wp_unslash($_POST['doc_type'] ?? ''));
         $res = self::store($agency_id, $_FILES['kyc_file'] ?? null, $type);
-        $back = wp_get_referer() ?: home_url('/mi-cuenta/');
         if (is_wp_error($res)) { $back = add_query_arg('kyc_error', $res->get_error_code(), $back); }
         else {
             self::mark_resubmitted($agency_id);
@@ -229,23 +383,42 @@ class TAP_KYC_Docs {
         exit;
     }
 
-    /** Stream a private document only to its owner or a platform operator. */
+    /** Stream a private document only to its agency admin or a platform operator. */
     public static function serve() {
         if (!is_user_logged_in()) { wp_die(esc_html__('No autorizado.', 'travel-agency-platform'), '', ['response' => 403]); }
         $doc_id = absint($_GET['doc_id'] ?? 0);
         check_admin_referer('tap_kyc_serve_' . $doc_id);
         global $wpdb;
         $doc = $wpdb->get_row($wpdb->prepare('SELECT * FROM ' . self::table() . ' WHERE id = %d', $doc_id));
-        if (!$doc || !is_readable($doc->file_path)) { wp_die(esc_html__('Documento no encontrado.', 'travel-agency-platform'), '', ['response' => 404]); }
-        $allowed = current_user_can('manage_options') || current_user_can('tap_manage_agencies')
-            || (int) TAP_Booking::get_agency_for_user(get_current_user_id()) === (int) $doc->agency_id;
-        if (!$allowed) { wp_die(esc_html__('No autorizado.', 'travel-agency-platform'), '', ['response' => 403]); }
-        $bytes = file_get_contents($doc->file_path); // phpcs:ignore WordPress.WP.AlternativeFunctions
+        if (!$doc) { wp_die(esc_html__('Documento no encontrado.', 'travel-agency-platform'), '', ['response' => 404]); }
+        $user = wp_get_current_user();
+        $is_operator = current_user_can('manage_options') || current_user_can('tap_manage_agencies');
+        $is_agency_admin = class_exists('TAP_Roles') && TAP_Roles::is_agency_owner($user, (int) $doc->agency_id)
+            && (int) TAP_Booking::get_agency_for_user($user->ID) === (int) $doc->agency_id;
+        if (!$is_operator && !$is_agency_admin) { wp_die(esc_html__('No autorizado.', 'travel-agency-platform'), '', ['response' => 403]); }
+        $base = realpath(self::upload_dir());
+        $path = realpath((string) $doc->file_path);
+        if (!$path || !$base || 0 !== strpos($path, $base . DIRECTORY_SEPARATOR) || !is_file($path) || !is_readable($path)) {
+            wp_die(esc_html__('Documento no encontrado.', 'travel-agency-platform'), '', ['response' => 404]);
+        }
+        $bytes = file_get_contents($path); // phpcs:ignore WordPress.WP.AlternativeFunctions
         $bytes = self::decrypt($bytes);
         if (false === $bytes) { wp_die(esc_html__('No se pudo abrir el documento.', 'travel-agency-platform'), '', ['response' => 500]); }
+        if (class_exists('TAP_Audit_Log')) {
+            TAP_Audit_Log::log('kyc_document_viewed', 'agency', (int) $doc->agency_id, 'Documento #' . (int) $doc->id, (int) $doc->agency_id);
+        }
+        $allowed_mimes = ['image/jpeg', 'image/png', 'application/pdf'];
+        $mime = in_array((string) $doc->mime, $allowed_mimes, true) ? (string) $doc->mime : 'application/octet-stream';
+        $filename = sanitize_file_name(wp_basename((string) $doc->file_name));
         nocache_headers();
-        header('Content-Type: ' . $doc->mime);
-        header('Content-Disposition: inline; filename="' . sanitize_file_name($doc->file_name) . '"');
+        header('Cache-Control: private, no-store, max-age=0');
+        header('Pragma: no-cache');
+        header('X-Content-Type-Options: nosniff');
+        header('Referrer-Policy: no-referrer');
+        header('X-Robots-Tag: noindex, nofollow');
+        header('Content-Type: ' . $mime);
+        header('Content-Disposition: inline; filename="' . str_replace('"', '', $filename) . '"');
+        header('Content-Length: ' . strlen($bytes));
         echo $bytes; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- binary document
         exit;
     }
@@ -255,6 +428,7 @@ class TAP_KYC_Docs {
         $agency_id = (int) $agency_id;
         $docs = self::latest_by_type($agency_id);
         $reason = (string) get_post_meta($agency_id, 'tap_kyc_rejection_reason', true);
+        $is_approved = ('approved' === $status);
         $status_labels = [
             'pending'  => __('Pendiente', 'travel-agency-platform'),
             'approved' => __('Aprobado', 'travel-agency-platform'),
@@ -298,6 +472,7 @@ class TAP_KYC_Docs {
                 <?php endforeach; ?>
             </div>
 
+            <?php if (!$is_approved) : ?>
             <form method="post" enctype="multipart/form-data" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" class="tap-kyc-upload-form">
                 <input type="hidden" name="action" value="tap_kyc_upload">
                 <input type="hidden" name="agency_id" value="<?php echo (int) $agency_id; ?>">
@@ -321,6 +496,9 @@ class TAP_KYC_Docs {
                 </div>
                 <p class="tap-kyc-hint"><?php esc_html_e('Formatos aceptados: JPG, PNG o PDF.', 'travel-agency-platform'); ?></p>
             </form>
+            <?php else : ?>
+                <p class="tap-kyc-hint"><?php esc_html_e('Tu agencia ya está verificada. Si necesitas actualizar un documento, contacta a soporte.', 'travel-agency-platform'); ?></p>
+            <?php endif; ?>
         </div>
         <?php
         return ob_get_clean();

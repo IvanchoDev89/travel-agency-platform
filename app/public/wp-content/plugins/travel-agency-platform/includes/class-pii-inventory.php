@@ -59,6 +59,32 @@ class TAP_PII_Inventory {
                 'purpose' => __('Liquidación de comisiones a afiliados.', 'travel-agency-platform'),
                 'retention' => __('Mientras el afiliado esté activo y obligaciones fiscales lo requieran.', 'travel-agency-platform'),
             ],
+            [
+                'table'   => 'tap_kyc_documents',
+                'columns' => ['agency_id', 'doc_type', 'file_name', 'reviewer_note'],
+                'purpose' => __('Verificación de identidad de agencias; archivos cifrados en almacenamiento privado.', 'travel-agency-platform'),
+                'retention' => __('Mientras la agencia esté activa y sea necesario para prevención de fraude; se eliminan con la supresión de la cuenta.', 'travel-agency-platform'),
+            ],
+            [
+                'table'   => 'tap_legal_acceptances',
+                'columns' => ['user_id', 'agency_id', 'guest_email', 'signer_name', 'ip_hash', 'ua_hash'],
+                'purpose' => __('Evidencia de aceptación de contratos y términos legales.', 'travel-agency-platform'),
+                'retention' => __('Conservado durante el plazo legal aplicable como prueba de la relación contractual.', 'travel-agency-platform'),
+            ],
+            [
+                'table'   => 'tap_agency_payouts',
+                'columns' => ['agency_id', 'amount', 'note'],
+                'purpose' => __('Solicitudes y estado de liquidaciones de agencias.', 'travel-agency-platform'),
+                'retention' => __('Mientras exista obligación contable o fiscal.', 'travel-agency-platform'),
+            ],
+            [
+                'table'   => 'postmeta',
+                'label'   => 'postmeta (_tap_payout_*)',
+                'columns' => ['meta_key', 'meta_value'],
+                'meta_keys' => ['_tap_payout_holder', '_tap_payout_method', '_tap_payout_bank', '_tap_payout_account_type', '_tap_payout_account_number', '_tap_payout_iban', '_tap_payout_swift', '_tap_payout_currency', '_tap_payout_notes'],
+                'purpose' => __('Datos bancarios de cobro de la agencia, cifrados con AES-256-GCM.', 'travel-agency-platform'),
+                'retention' => __('Mientras la agencia esté activa; se eliminan con la supresión de la cuenta.', 'travel-agency-platform'),
+            ],
         ];
     }
 
@@ -105,8 +131,13 @@ class TAP_PII_Inventory {
             . '<th>' . esc_html__('Retención', 'travel-agency-platform') . '</th>'
             . '</tr></thead><tbody>';
         foreach (self::map() as $entry) {
-            echo '<tr><td><code>' . esc_html($entry['table']) . '</code></td><td><code>'
-                . esc_html(implode(', ', $entry['columns'])) . '</code></td><td>'
+            $label = $entry['label'] ?? $entry['table'];
+            $columns = implode(', ', $entry['columns']);
+            if (!empty($entry['meta_keys'])) {
+                $columns .= ' · ' . implode(', ', $entry['meta_keys']);
+            }
+            echo '<tr><td><code>' . esc_html($label) . '</code></td><td><code>'
+                . esc_html($columns) . '</code></td><td>'
                 . esc_html($entry['purpose']) . '</td><td>' . esc_html($entry['retention']) . '</td></tr>';
         }
         echo '</tbody></table></div>';

@@ -70,6 +70,21 @@ class TAP_Roles {
         return in_array('tap_agency_employee', (array) $user->roles, true);
     }
 
+    /** True only for the registered owner of this specific agency. */
+    public static function is_agency_owner($user, $agency_id) {
+        $user_id = $user instanceof WP_User ? (int) $user->ID : (int) $user;
+        $agency_id = (int) $agency_id;
+        if ($user_id <= 0 || $agency_id <= 0) { return false; }
+        if (!($user instanceof WP_User)) { $user = get_userdata($user_id); }
+        if (!$user instanceof WP_User) { return false; }
+        // The owner link alone is not enough if the account was later
+        // downgraded; require an agency-admin or platform-admin role too.
+        if (!self::is_agency_admin($user) && !user_can($user, 'manage_options')) {
+            return false;
+        }
+        return (int) get_post_meta($agency_id, '_tap_agency_user_id', true) === $user_id;
+    }
+
     /** Who may use the agency back-office sections (platform admins included). */
     public static function can_manage_agency_panel($user) {
         return user_can($user, 'manage_options') || self::is_agency_admin($user);

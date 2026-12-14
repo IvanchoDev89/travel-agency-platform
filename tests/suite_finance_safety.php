@@ -83,6 +83,10 @@ $agency_id = wp_insert_post(['post_type' => 'tap_agency', 'post_status' => 'publ
 $cleanup_posts[] = (int) $agency_id;
 update_post_meta($agency_id, '_tap_agency_user_id', $admin_id);
 TAP_Approval::approve($agency_id);
+TAP_Agency_Payouts::save_payout_details($agency_id, [
+    'holder' => 'Fin Safety ' . $sfx, 'method' => 'transfer_local',
+    'bank' => 'Banco de Prueba', 'account_number' => 'CR00-0000-0000', 'currency' => 'USD',
+]);
 $svc = wp_insert_post(['post_type' => 'tap_tour', 'post_status' => 'publish', 'post_title' => 'Fin Safety Svc ' . $sfx]);
 $cleanup_posts[] = (int) $svc;
 update_post_meta($svc, '_tap_tour_agency_id', $agency_id);

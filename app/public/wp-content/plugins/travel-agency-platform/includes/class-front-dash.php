@@ -1170,7 +1170,17 @@ exit; }
                         <p class="tap-agency-meta tap-stat-success"><?php esc_html_e('Solicitud enviada. El administrador procesará el pago usando tus datos de cobro registrados.', 'travel-agency-platform'); ?></p>
                     <?php endif; ?>
                     <?php if (isset($_GET['payout_error'])): ?>
-                        <p class="tap-agency-meta" style="color:var(--tap-danger,#dc2626);"><?php echo esc_html(sanitize_text_field(wp_unslash($_GET['payout_error'])) === 'missing_payout_details' ? __('Completa tus datos de cobro antes de solicitar la liquidación.', 'travel-agency-platform') : __('No se pudo procesar la solicitud de liquidación. Intenta de nuevo.', 'travel-agency-platform')); ?></p>
+                        <?php
+                        $payout_errors = [
+                            'missing_payout_details'  => __('Completa tus datos de cobro antes de solicitar la liquidación.', 'travel-agency-platform'),
+                            'payout_details_unreadable' => __('No se pudieron leer tus datos de cobro. Contacta a soporte antes de solicitar una liquidación.', 'travel-agency-platform'),
+                            'forbidden'               => __('Solo el administrador de la agencia puede solicitar liquidaciones.', 'travel-agency-platform'),
+                            'nothing_to_pay'          => __('No hay saldo disponible para liquidar.', 'travel-agency-platform'),
+                            'busy'                    => __('Otra liquidación está en curso. Inténtalo de nuevo en unos minutos.', 'travel-agency-platform'),
+                        ];
+                        $payout_error = sanitize_key(wp_unslash($_GET['payout_error']));
+                        ?>
+                        <p class="tap-agency-meta" style="color:var(--tap-danger,#dc2626);"><?php echo esc_html($payout_errors[$payout_error] ?? __('No se pudo procesar la solicitud de liquidación. Intenta de nuevo.', 'travel-agency-platform')); ?></p>
                     <?php endif; ?>
                     <?php if ($payouts): ?>
                         <table class="tap-table tap-table-compact tap-table-spaced"><thead><tr>
@@ -1450,9 +1460,13 @@ exit; }
         if (!$agency_id) {
             return '<p class="tap-empty">' . esc_html__('No tienes una agencia vinculada.', 'travel-agency-platform') . '</p>';
         }
+        if (class_exists('TAP_Roles') && !TAP_Roles::is_agency_owner($user, $agency_id)) {
+            return '<p class="tap-empty">' . esc_html__('Solo el administrador de la agencia puede ver y editar este perfil.', 'travel-agency-platform') . '</p>';
+        }
         $agency = get_post($agency_id);
         global $wpdb;
-        $row = $wpdb->get_row($wpdb->prepare("SELECT * FROM {$wpdb->prefix}tap_agencies WHERE user_id = %d LIMIT 1", $user->ID));
+        $owner_id = (int) get_post_meta($agency_id, '_tap_agency_user_id', true);
+        $row = $wpdb->get_row($wpdb->prepare("SELECT * FROM {$wpdb->prefix}tap_agencies WHERE user_id = %d LIMIT 1", $owner_id ?: $user->ID));
 
         $name     = $agency ? $agency->post_title : '';
         $desc     = $agency ? $agency->post_content : '';
@@ -1464,16 +1478,50 @@ exit; }
         $city     = $row ? $row->city : get_post_meta($agency_id, '_tap_agency_city', true);
         $country  = $row ? $row->country : get_post_meta($agency_id, '_tap_agency_country', true);
 
-        $payout_holder = (string) get_post_meta($agency_id, '_tap_payout_holder', true);
-        $payout_method = (string) get_post_meta($agency_id, '_tap_payout_method', true);
-        $payout_bank = (string) get_post_meta($agency_id, '_tap_payout_bank', true);
-        $payout_account_type = (string) get_post_meta($agency_id, '_tap_payout_account_type', true);
-        $payout_account_number = (string) get_post_meta($agency_id, '_tap_payout_account_number', true);
-        $payout_iban = (string) get_post_meta($agency_id, '_tap_payout_iban', true);
-        $payout_swift = (string) get_post_meta($agency_id, '_tap_payout_swift', true);
-        $payout_currency = (string) get_post_meta($agency_id, '_tap_payout_currency', true);
-        $payout_notes = (string) get_post_meta($agency_id, '_tap_payout_notes', true);
+        $payout = class_exists('TAP_Agency_Payouts') ? TAP_Agency_Payouts::payout_details($agency_id) : [];
+        $payout_holder = (string) ($payout['holder'] ?? '');
+        $payout_method = (string) ($payout['method'] ?? '');
+        $payout_bank = (string) ($payout['bank'] ?? '');
+        $payout_account_type = (string) ($payout['account_type'] ?? '');
+        $payout_account_number = (string) ($payout['account_number'] ?? '');
+        $payout_iban = (string) ($payout['iban'] ?? '');
+        $payout_swift = (string) ($payout['swift'] ?? '');
+        $payout_currency = (string) ($payout['currency'] ?? '');
+        $payout_notes = (string) ($payout['notes'] ?? '');
         $payout_ready = ('' !== trim($payout_holder) && ('' !== trim($payout_account_number) || '' !== trim($payout_iban)) && ('' !== trim($payout_bank) || '' !== trim($payout_method)));
+        $payout_decrypt_ok = !class_exists('TAP_Agency_Payouts') || !TAP_Agency_Payouts::$decrypt_failed;
+
+        $profile_alerts = [];
+        if (isset($_GET['kyc_error'])) {
+            $kyc_error = sanitize_key(wp_unslash($_GET['kyc_error']));
+            $kyc_errors = [
+                'invalid_agency' => __('La agencia no es válida.', 'travel-agency-platform'),
+                'invalid_type'   => __('El tipo de documento no es válido.', 'travel-agency-platform'),
+                'no_file'        => __('No se recibió ningún archivo.', 'travel-agency-platform'),
+                'too_large'      => __('El archivo supera los 5 MB.', 'travel-agency-platform'),
+                'bad_type'       => __('Solo se permiten JPG, PNG o PDF válidos.', 'travel-agency-platform'),
+                'read_failed'    => __('No se pudo leer el archivo.', 'travel-agency-platform'),
+                'no_crypto'      => __('El servidor no puede cifrar el documento. Contacta a soporte.', 'travel-agency-platform'),
+                'move_failed'    => __('No se pudo guardar el archivo.', 'travel-agency-platform'),
+                'save_failed'    => __('No se pudo registrar el documento. Inténtalo de nuevo.', 'travel-agency-platform'),
+                'kyc_locked'     => __('Tu agencia ya está verificada. Contacta a soporte para actualizar documentos.', 'travel-agency-platform'),
+            ];
+            $profile_alerts[] = ['danger', $kyc_errors[$kyc_error] ?? __('No se pudo subir el documento.', 'travel-agency-platform')];
+        }
+        if (isset($_GET['tap_legal_ok'])) {
+            $profile_alerts[] = ['ok', __('Contrato firmado y registrado. Enviamos una constancia a tu correo.', 'travel-agency-platform')];
+        }
+        if (isset($_GET['tap_legal_error'])) {
+            $legal_error = sanitize_key(wp_unslash($_GET['tap_legal_error']));
+            $legal_errors = [
+                'consent' => __('Debes aceptar todos los documentos del contrato.', 'travel-agency-platform'),
+                'name'    => __('Escribe el nombre completo del firmante.', 'travel-agency-platform'),
+            ];
+            $profile_alerts[] = ['danger', $legal_errors[$legal_error] ?? __('No se pudo firmar el contrato. Inténtalo de nuevo.', 'travel-agency-platform')];
+        }
+        if (!$payout_decrypt_ok) {
+            $profile_alerts[] = ['danger', __('No se pudieron descifrar los datos de cobro guardados. No guardes cambios hasta contactar a soporte; así evitamos perder información.', 'travel-agency-platform')];
+        }
 
         $agency_initial = function_exists('mb_substr') ? mb_substr(trim((string) $name), 0, 1) : substr(trim((string) $name), 0, 1);
         $agency_initial = '' !== $agency_initial ? strtoupper($agency_initial) : 'A';
@@ -1493,6 +1541,14 @@ exit; }
                     <span class="tap-profile-badge <?php echo $payout_ready ? 'ok' : 'warn'; ?>" data-tap-payout-status data-ok-label="<?php echo esc_attr__('Datos de cobro listos', 'travel-agency-platform'); ?>" data-warn-label="<?php echo esc_attr__('Datos de cobro pendientes', 'travel-agency-platform'); ?>"><?php echo $payout_ready ? esc_html__('Datos de cobro listos', 'travel-agency-platform') : esc_html__('Datos de cobro pendientes', 'travel-agency-platform'); ?></span>
                 </div>
             </header>
+
+            <?php if ($profile_alerts) : ?>
+                <div class="tap-profile-notices">
+                    <?php foreach ($profile_alerts as $alert) : ?>
+                        <div class="tap-profile-alert <?php echo esc_attr($alert[0]); ?>"><?php echo esc_html($alert[1]); ?></div>
+                    <?php endforeach; ?>
+                </div>
+            <?php endif; ?>
 
             <form id="tap-agency-profile-form" class="tap-profile-form">
                 <input type="hidden" name="agency_id" value="<?php echo (int) $agency_id; ?>">

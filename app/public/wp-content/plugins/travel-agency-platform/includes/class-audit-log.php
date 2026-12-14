@@ -12,7 +12,7 @@ class TAP_Audit_Log {
         return $wpdb->prefix . 'tap_audit_log';
     }
 
-    /** Log an action. */
+    /** Log an action. IPs are stored as salted hashes, never raw. */
     public static function log($action, $object_type = null, $object_id = null, $details = null, $agency_id = 0, $user_id = 0) {
         global $wpdb;
         $user_id = $user_id ?: get_current_user_id();
@@ -21,6 +21,12 @@ class TAP_Audit_Log {
                 $agency_id = (int) TAP_Booking::get_agency_for_user($user_id);
             }
         }
+        $ip = isset($_SERVER['REMOTE_ADDR']) ? sanitize_text_field(wp_unslash($_SERVER['REMOTE_ADDR'])) : '';
+        if ('' !== $ip) {
+            $ip = class_exists('TAP_Privacy')
+                ? TAP_Privacy::hash_ip($ip)
+                : hash_hmac('sha256', $ip, wp_salt('auth'));
+        }
         $wpdb->insert(self::table(), [
             'user_id'     => (int) $user_id,
             'agency_id'   => (int) $agency_id,
@@ -28,7 +34,7 @@ class TAP_Audit_Log {
             'object_type' => $object_type ? sanitize_key($object_type) : null,
             'object_id'   => $object_id ? (int) $object_id : null,
             'details'     => $details ? sanitize_textarea_field($details) : null,
-            'ip'          => isset($_SERVER['REMOTE_ADDR']) ? sanitize_text_field(wp_unslash($_SERVER['REMOTE_ADDR'])) : null,
+            'ip'          => '' !== $ip ? $ip : null,
         ]);
         return (int) $wpdb->insert_id;
     }

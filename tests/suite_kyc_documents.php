@@ -55,6 +55,9 @@ tap_t_assert(false === TAP_Approval::approve($agency_id), 'agency cannot be appr
 
 /* --- resubmission ------------------------------------------------------------- */
 update_post_meta($agency_id, 'tap_kyc_rejection_reason', $reason);
+// A verified agency is locked; support must reopen the review first.
+tap_t_assert(false === TAP_KYC_Docs::mark_resubmitted($agency_id), 'approved agencies cannot silently resubmit');
+TAP_Approval::reject($agency_id);
 TAP_KYC_Docs::mark_resubmitted($agency_id);
 tap_t_assert(TAP_Approval::is_pending($agency_id), 'resubmission returns the agency to pending');
 tap_t_assert('' === (string) get_post_meta($agency_id, 'tap_kyc_rejection_reason', true), 'resubmission clears the reason');
@@ -65,10 +68,13 @@ TAP_Approval::approve($agency_id);
 tap_t_assert(TAP_Approval::is_approved($agency_id), 'agency can be approved after resubmission');
 
 /* --- UI + wiring -------------------------------------------------------------- */
-$form = TAP_KYC_Docs::render_upload_form($agency_id, TAP_Approval::status($agency_id));
+$form = TAP_KYC_Docs::render_upload_form($agency_id, 'pending');
 tap_t_assert(false !== strpos($form, 'tap_kyc_nonce'), 'upload form is nonce protected');
 tap_t_assert(false !== strpos($form, 'enctype="multipart/form-data"'), 'upload form accepts files');
 tap_t_assert(false !== strpos($form, 'accept=".jpg,.jpeg,.png,.pdf"'), 'upload form restricts file types');
+$approved_form = TAP_KYC_Docs::render_upload_form($agency_id, TAP_Approval::status($agency_id));
+tap_t_assert(false === strpos($approved_form, 'enctype="multipart/form-data"'), 'approved agencies do not get an upload form');
+tap_t_assert(false !== strpos($approved_form, 'ya está verificada'), 'approved agencies see the verified hint');
 foreach (['doc_status', 'upload', 'serve'] as $action) {
     tap_t_assert(false !== has_action('admin_post_tap_kyc_' . $action), 'admin_post_tap_kyc_' . $action . ' is registered');
 }

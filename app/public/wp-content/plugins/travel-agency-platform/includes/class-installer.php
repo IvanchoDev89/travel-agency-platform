@@ -676,7 +676,7 @@ class TAP_Installer {
             $wpdb->query("ALTER TABLE {$wpdb->prefix}tap_kyc_documents ADD COLUMN is_encrypted tinyint(1) NOT NULL DEFAULT 0 AFTER file_size");
         }
         if (class_exists('TAP_KYC_Docs')) { TAP_KYC_Docs::encrypt_legacy(20); }
-        foreach (['tap_consents', 'tap_privacy_requests'] as $privacy_table) {
+        foreach (['tap_consents', 'tap_privacy_requests', 'tap_audit_log'] as $privacy_table) {
             $full = $wpdb->prefix . $privacy_table;
             $ip_col = $wpdb->get_row("DESCRIBE {$full} ip", ARRAY_A);
             if ($ip_col && false === strpos((string) ($ip_col['Type'] ?? ''), '64')) {

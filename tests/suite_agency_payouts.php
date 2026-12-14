@@ -37,6 +37,20 @@ tap_t_assert(abs(19.0 - (float) $earn['commission']) < 0.01, 'commission is dedu
 tap_t_assert(abs(161.0 - (float) $earn['net']) < 0.01, 'agency net = gross - fee - commission');
 tap_t_assert(abs(161.0 - (float) $earn['available']) < 0.01, 'full net is available before a request');
 
+// Payout details are required and must be encrypted at rest.
+$saved = TAP_Agency_Payouts::save_payout_details($agency_id, [
+    'holder' => 'Agencia Payouts ' . $sfx,
+    'method' => 'transfer_local',
+    'bank' => 'Banco de Prueba',
+    'account_number' => 'CR00-0000-0000',
+    'currency' => 'USD',
+]);
+tap_t_assert(true === $saved, 'payout details are saved');
+$raw_holder = (string) get_post_meta($agency_id, '_tap_payout_holder', true);
+tap_t_assert(0 === strpos($raw_holder, 'TAPPAY1:') && false === strpos($raw_holder, 'Agencia Payouts'), 'payout details are encrypted at rest');
+$decrypted = TAP_Agency_Payouts::payout_details($agency_id);
+tap_t_assert('Agencia Payouts ' . $sfx === $decrypted['holder'], 'payout details decrypt for authorized reads');
+
 $payout_id = TAP_Agency_Payouts::request($agency_id, $uid);
 tap_t_assert(is_int($payout_id) && $payout_id > 0, 'payout request created');
 $again = TAP_Agency_Payouts::request($agency_id, $uid);

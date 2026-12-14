@@ -85,7 +85,7 @@ class TAP_Ops_Log {
                 echo '<tr><td>' . esc_html($r->sent_at) . '</td><td>' . esc_html($r->template_key) . '</td><td>' . esc_html($r->recipient) . '</td><td>' . esc_html($r->subject) . '</td><td>' . esc_html($r->status) . '</td></tr>';
             }
         } else {
-            foreach ([__('Fecha', 'travel-agency-platform'), __('Acción', 'travel-agency-platform'), __('Usuario', 'travel-agency-platform'), __('Agencia', 'travel-agency-platform'), __('Objeto', 'travel-agency-platform'), __('Detalle', 'travel-agency-platform'), __('IP', 'travel-agency-platform')] as $h) {
+            foreach ([__('Fecha', 'travel-agency-platform'), __('Acción', 'travel-agency-platform'), __('Usuario', 'travel-agency-platform'), __('Agencia', 'travel-agency-platform'), __('Objeto', 'travel-agency-platform'), __('Detalle', 'travel-agency-platform'), __('IP (hash)', 'travel-agency-platform')] as $h) {
                 echo '<th>' . esc_html($h) . '</th>';
             }
             echo '</tr></thead><tbody>';

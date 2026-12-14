@@ -11,7 +11,7 @@ $base = dirname(__DIR__) . '/app/public/wp-content/plugins/travel-agency-platfor
 /* --- 1) KYC encryption at rest ------------------------------------------------ */
 $plain = 'documento-identidad-' . $sfx;
 $encrypted = TAP_KYC_Docs::encrypt($plain);
-tap_t_assert(is_string($encrypted) && 0 === strpos($encrypted, 'TAPKYC1:'), 'KYC payload is encrypted with a marker');
+tap_t_assert(is_string($encrypted) && 0 === strpos($encrypted, 'TAPKYC2:'), 'KYC payload is encrypted with an authenticated marker');
 tap_t_assert(false === strpos($encrypted, $plain), 'plaintext is not present in the stored payload');
 tap_t_assert($plain === TAP_KYC_Docs::decrypt($encrypted), 'encrypted payload round-trips');
 tap_t_assert($plain === TAP_KYC_Docs::decrypt($plain), 'legacy plaintext documents remain readable');

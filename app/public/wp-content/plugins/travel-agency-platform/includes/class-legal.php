@@ -252,6 +252,7 @@ class TAP_Legal {
         if (!$docs) { return ''; }
         $dashboard = (bool) $dashboard;
         $nonce_action = 'tap_legal_' . $context . '_' . (int) ($booking_id ?: $agency_id);
+        $field_id = 'tap-legal-name-' . sanitize_key($context) . '-' . (int) ($booking_id ?: $agency_id);
         ob_start();
         ?>
         <div class="tap-legal-accept<?php echo $dashboard ? ' tap-legal-accept--dashboard' : ''; ?>" data-context="<?php echo esc_attr($context); ?>">
@@ -289,8 +290,8 @@ class TAP_Legal {
                     <?php endforeach; ?>
                 </div>
                 <p class="tap-legal-name">
-                    <label for="tap-legal-name"><?php esc_html_e('Nombre completo del firmante', 'travel-agency-platform'); ?></label>
-                    <input type="text" id="tap-legal-name" name="signer_name" class="<?php echo $dashboard ? '' : 'regular-text'; ?>" required autocomplete="name" placeholder="<?php esc_attr_e('Como aparece en tu identificación', 'travel-agency-platform'); ?>">
+                    <label for="<?php echo esc_attr($field_id); ?>"><?php esc_html_e('Nombre completo del firmante', 'travel-agency-platform'); ?></label>
+                    <input type="text" id="<?php echo esc_attr($field_id); ?>" name="signer_name" class="<?php echo $dashboard ? '' : 'regular-text'; ?>" required autocomplete="name" placeholder="<?php esc_attr_e('Como aparece en tu identificación', 'travel-agency-platform'); ?>">
                 </p>
                 <button type="submit" class="tap-legal-submit <?php echo $dashboard ? 'tap-btn tap-btn-primary' : 'button button-primary'; ?>"><?php echo $dashboard ? esc_html__('Firmar contrato', 'travel-agency-platform') : esc_html__('Aceptar y firmar', 'travel-agency-platform'); ?></button>
                 <p class="tap-legal-note"><?php esc_html_e('Al firmar se registra la versión del documento, la fecha y se envía una constancia a tu correo.', 'travel-agency-platform'); ?></p>
@@ -305,6 +306,15 @@ class TAP_Legal {
         $context = sanitize_key(wp_unslash($_POST['context'] ?? ''));
         $booking_id = absint($_POST['booking_id'] ?? 0);
         $agency_id = absint($_POST['agency_id'] ?? 0);
+        if (!in_array($context, [self::CONTEXT_TRAVELER, self::CONTEXT_AGENCY], true)) {
+            wp_die(esc_html__('Contexto legal no válido.', 'travel-agency-platform'), '', ['response' => 400]);
+        }
+        if (self::CONTEXT_TRAVELER === $context && !$booking_id) {
+            wp_die(esc_html__('Reserva no válida.', 'travel-agency-platform'), '', ['response' => 400]);
+        }
+        if (self::CONTEXT_AGENCY === $context && (!$agency_id || $booking_id)) {
+            wp_die(esc_html__('Solicitud no válida.', 'travel-agency-platform'), '', ['response' => 400]);
+        }
         check_admin_referer('tap_legal_' . $context . '_' . ($booking_id ?: $agency_id), 'tap_legal_nonce');
         if (!self::catalogue_ready($context)) {
             wp_die(esc_html__('Los términos legales aún no están publicados. Contacta a soporte.', 'travel-agency-platform'), '', ['response' => 400]);
@@ -335,10 +345,23 @@ class TAP_Legal {
             if (!$ok && $email && strcasecmp(sanitize_email(wp_unslash($_GET['email'] ?? '')), $email) !== 0) {
                 wp_die(esc_html__('No tienes permiso para firmar estos términos.', 'travel-agency-platform'), '', ['response' => 403]);
             }
+            if (self::booking_current((int) $booking->id)) {
+                wp_safe_redirect(add_query_arg('tap_legal_ok', '1', wp_get_referer() ?: home_url()));
+                exit;
+            }
         } elseif ($agency_id) {
-            $linked = TAP_Booking::get_agency_for_user($uid);
-            if (!$linked || (int) $linked !== $agency_id) {
-                wp_die(esc_html__('No tienes permiso para firmar estos términos.', 'travel-agency-platform'), '', ['response' => 403]);
+            $agency = get_post($agency_id);
+            $user = wp_get_current_user();
+            $linked = $uid ? TAP_Booking::get_agency_for_user($uid) : 0;
+            if (!$agency || 'tap_agency' !== $agency->post_type
+                || !$uid || !class_exists('TAP_Roles')
+                || !TAP_Roles::is_agency_owner($user, $agency_id)
+                || (int) $linked !== $agency_id) {
+                wp_die(esc_html__('Solo el administrador de la agencia puede firmar este contrato.', 'travel-agency-platform'), '', ['response' => 403]);
+            }
+            if (self::agency_current($agency_id)) {
+                wp_safe_redirect(add_query_arg('tap_legal_ok', '1', wp_get_referer() ?: home_url()));
+                exit;
             }
         } elseif (!$uid) {
             wp_die(esc_html__('Debes iniciar sesión.', 'travel-agency-platform'), '', ['response' => 403]);
@@ -358,12 +381,16 @@ class TAP_Legal {
                 'user_id'       => (int) $uid,
                 'guest_email'   => $email ? strtolower(sanitize_email($email)) : null,
                 'context'       => $context,
-                'signer_name'   => $signer,
-                'ip_hash'       => hash('sha256', $ip . wp_salt('auth')),
-                'ua_hash'       => hash('sha256', $ua . wp_salt('auth')),
+                'signer_name'   => function_exists('mb_substr') ? mb_substr($signer, 0, 200) : substr($signer, 0, 200),
+                'ip_hash'       => class_exists('TAP_Privacy') ? TAP_Privacy::hash_ip($ip) : hash_hmac('sha256', $ip, wp_salt('auth')),
+                'ua_hash'       => '' !== $ua ? hash_hmac('sha256', $ua, wp_salt('auth')) : null,
                 'accepted_at'   => current_time('mysql'),
             ]);
             self::send_receipt((int) $wpdb->insert_id);
+        }
+
+        if ($agency_id && class_exists('TAP_Audit_Log')) {
+            TAP_Audit_Log::log('agency_contract_signed', 'agency', $agency_id, 'Contrato firmado', $agency_id, (int) $uid);
         }
 
         if ($booking) {

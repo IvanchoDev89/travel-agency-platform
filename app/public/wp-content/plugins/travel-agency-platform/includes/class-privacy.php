@@ -216,12 +216,14 @@ class TAP_Privacy {
     public static function hash_legacy_ips($limit = 100) {
         global $wpdb;
         $done = 0;
-        foreach (['tap_consents', 'tap_privacy_requests'] as $table) {
+        foreach (['tap_consents', 'tap_privacy_requests', 'tap_audit_log'] as $table) {
             $full = $wpdb->prefix . $table;
             $cols = $wpdb->get_col("DESCRIBE {$full}");
             if (!in_array('ip', $cols, true)) { continue; }
             $rows = $wpdb->get_results($wpdb->prepare(
-                "SELECT id, ip FROM {$full} WHERE ip <> '' AND ip IS NOT NULL ORDER BY id ASC LIMIT %d",
+                "SELECT id, ip FROM {$full}
+                 WHERE ip <> '' AND ip IS NOT NULL AND ip NOT REGEXP '^[0-9a-f]{64}$'
+                 ORDER BY id ASC LIMIT %d",
                 max(1, (int) $limit)
             ));
             foreach ((array) $rows as $row) {
@@ -545,6 +547,31 @@ class TAP_Privacy {
         return $erasers;
     }
 
+    /** Agencies where this user is the registered owner (never employees). */
+    private static function owned_agency_ids($user_id) {
+        $user_id = (int) $user_id;
+        if ($user_id <= 0) { return []; }
+        $ids = get_posts([
+            'post_type'      => 'tap_agency',
+            'post_status'    => 'any',
+            'posts_per_page' => -1,
+            'fields'         => 'ids',
+            'meta_key'       => '_tap_agency_user_id',
+            'meta_value'     => $user_id,
+        ]);
+        return array_values(array_unique(array_map('intval', (array) $ids)));
+    }
+
+    /** Human label for the agency data groups exported below. */
+    private static function kyc_status_label($status) {
+        $map = [
+            'pending'  => __('Pendiente', 'travel-agency-platform'),
+            'approved' => __('Aprobado', 'travel-agency-platform'),
+            'rejected' => __('Rechazado', 'travel-agency-platform'),
+        ];
+        return $map[$status] ?? (string) $status;
+    }
+
     public static function export_personal_data($email, $page = 1) {
         global $wpdb;
         $email  = sanitize_email($email);
@@ -656,6 +683,90 @@ class TAP_Privacy {
             }
         }
 
+        // Agency-owned data: KYC documents, payout details and legal evidence.
+        $agency_ids = self::owned_agency_ids($user_id);
+        if ($agency_ids) {
+            $kyc_items = [];
+            $payout_items = [];
+            foreach ($agency_ids as $agency_id) {
+                if (class_exists('TAP_KYC_Docs')) {
+                    foreach ((array) TAP_KYC_Docs::for_agency($agency_id) as $doc) {
+                        $kyc_items[] = [
+                            'group_id'    => 'tap_kyc_documents',
+                            'group_label' => __('Agency KYC documents', 'travel-agency-platform'),
+                            'item_id'     => 'kyc-' . (int) $doc->id,
+                            'data'        => [
+                                ['name' => __('Agencia', 'travel-agency-platform'), 'value' => '#' . (int) $agency_id],
+                                ['name' => __('Tipo', 'travel-agency-platform'), 'value' => TAP_KYC_Docs::types()[$doc->doc_type] ?? $doc->doc_type],
+                                ['name' => __('Archivo', 'travel-agency-platform'), 'value' => $doc->file_name],
+                                ['name' => __('Estado', 'travel-agency-platform'), 'value' => self::kyc_status_label($doc->status)],
+                                ['name' => __('Subido', 'travel-agency-platform'), 'value' => $doc->uploaded_at],
+                                ['name' => __('Nota de revisión', 'travel-agency-platform'), 'value' => (string) ($doc->reviewer_note ?? '')],
+                            ],
+                        ];
+                    }
+                }
+                if (class_exists('TAP_Agency_Payouts')) {
+                    $payout = TAP_Agency_Payouts::payout_details($agency_id);
+                    if (array_filter($payout, static function ($value) {
+                        return '' !== trim((string) $value);
+                    })) {
+                        $payout_items[] = [
+                            'group_id'    => 'tap_agency_payout_details',
+                            'group_label' => __('Agency payout details', 'travel-agency-platform'),
+                            'item_id'     => 'payout-agency-' . (int) $agency_id,
+                            'data'        => [
+                                ['name' => __('Agencia', 'travel-agency-platform'), 'value' => '#' . (int) $agency_id],
+                                ['name' => __('Titular', 'travel-agency-platform'), 'value' => $payout['holder']],
+                                ['name' => __('Método', 'travel-agency-platform'), 'value' => TAP_Agency_Payouts::payout_method_label($payout['method'])],
+                                ['name' => __('Banco', 'travel-agency-platform'), 'value' => $payout['bank']],
+                                ['name' => __('Tipo de cuenta', 'travel-agency-platform'), 'value' => $payout['account_type']],
+                                ['name' => __('Número de cuenta', 'travel-agency-platform'), 'value' => $payout['account_number']],
+                                ['name' => __('IBAN', 'travel-agency-platform'), 'value' => $payout['iban']],
+                                ['name' => __('SWIFT/BIC', 'travel-agency-platform'), 'value' => $payout['swift']],
+                                ['name' => __('Moneda', 'travel-agency-platform'), 'value' => $payout['currency']],
+                                ['name' => __('Notas', 'travel-agency-platform'), 'value' => $payout['notes']],
+                            ],
+                        ];
+                    }
+                }
+            }
+            if ($kyc_items) {
+                $groups[] = ['data' => $kyc_items, 'done' => true];
+            }
+            if ($payout_items) {
+                $groups[] = ['data' => $payout_items, 'done' => true];
+            }
+        }
+
+        // Legal acceptances signed by this account or guest email.
+        $accept_sql = 'SELECT * FROM ' . $wpdb->prefix . 'tap_legal_acceptances WHERE user_id = %d';
+        $accept_args = [$user_id];
+        if ('' !== $email) {
+            $accept_sql .= ' OR guest_email = %s';
+            $accept_args[] = $email;
+        }
+        $accept_sql .= ' ORDER BY id';
+        $accepts = $user_id || '' !== $email ? $wpdb->get_results($wpdb->prepare($accept_sql, $accept_args)) : [];
+        $a_items = [];
+        foreach ((array) $accepts as $a) {
+            $a_items[] = [
+                'group_id'    => 'tap_legal_acceptances',
+                'group_label' => __('Legal acceptances', 'travel-agency-platform'),
+                'item_id'     => 'acceptance-' . (int) $a->id,
+                'data'        => [
+                    ['name' => __('Documento', 'travel-agency-platform'), 'value' => $a->doc_key],
+                    ['name' => __('Versión', 'travel-agency-platform'), 'value' => (string) $a->version],
+                    ['name' => __('Contexto', 'travel-agency-platform'), 'value' => $a->context],
+                    ['name' => __('Firmante', 'travel-agency-platform'), 'value' => $a->signer_name],
+                    ['name' => __('Fecha', 'travel-agency-platform'), 'value' => $a->accepted_at],
+                ],
+            ];
+        }
+        if ($a_items) {
+            $groups[] = ['data' => $a_items, 'done' => true];
+        }
+
         return ['data' => $groups, 'done' => true];
     }
 
@@ -733,10 +844,34 @@ class TAP_Privacy {
             );
         }
 
+        // Agency owner: remove identity files and bank details. Legal
+        // acceptances are retained as compliance evidence (with a notice).
+        $agency_ids = self::owned_agency_ids($user_id);
+        foreach ($agency_ids as $agency_id) {
+            if (class_exists('TAP_KYC_Docs')) {
+                $removed += TAP_KYC_Docs::delete_for_agency($agency_id);
+            }
+            if (class_exists('TAP_Agency_Payouts')) {
+                $removed += TAP_Agency_Payouts::delete_payout_details($agency_id);
+            }
+        }
+
+        $legal_sql = 'SELECT COUNT(*) FROM ' . $wpdb->prefix . 'tap_legal_acceptances WHERE user_id = %d';
+        $legal_args = [$user_id];
+        if ('' !== $email) {
+            $legal_sql .= ' OR guest_email = %s';
+            $legal_args[] = $email;
+        }
+        $legal_count = ($user_id || '' !== $email) ? (int) $wpdb->get_var($wpdb->prepare($legal_sql, $legal_args)) : 0;
+        $messages = [];
+        if ($legal_count > 0) {
+            $messages[] = __('Las aceptaciones legales se conservan como evidencia de cumplimiento; no se eliminan con la supresión de la cuenta.', 'travel-agency-platform');
+        }
+
         return [
             'items_removed'  => (bool) $removed,
-            'items_retained' => false,
-            'messages'       => [],
+            'items_retained' => $legal_count > 0,
+            'messages'       => $messages,
             'done'           => true,
         ];
     }
