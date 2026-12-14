@@ -118,17 +118,25 @@ class TAP_Front_Dash {
         if (!$should_load) {
             return;
         }
+        // The agency profile renders the digital contract signing form.
+        $dash_css_file = TAP_PLUGIN_DIR . 'assets/css/dashboard.css';
+        $legal_css_file = TAP_PLUGIN_DIR . 'assets/css/legal.css';
+        $dash_js_file = TAP_PLUGIN_DIR . 'assets/js/dashboard.js';
+        $dash_css_ver = TAP_VERSION . '.' . (file_exists($dash_css_file) ? (string) filemtime($dash_css_file) : '0');
+        $legal_css_ver = TAP_VERSION . '.' . (file_exists($legal_css_file) ? (string) filemtime($legal_css_file) : '0');
+        $dash_js_ver = TAP_VERSION . '.' . (file_exists($dash_js_file) ? (string) filemtime($dash_js_file) : '0');
+        wp_enqueue_style('tap-legal', TAP_PLUGIN_URL . 'assets/css/legal.css', ['tap-tokens'], $legal_css_ver);
         wp_enqueue_style(
             'tap-dashboard',
             TAP_PLUGIN_URL . 'assets/css/dashboard.css',
             ['tap-public'],
-            TAP_VERSION
+            $dash_css_ver
         );
         wp_enqueue_script(
             'tap-dashboard',
             TAP_PLUGIN_URL . 'assets/js/dashboard.js',
             ['jquery'],
-            TAP_VERSION,
+            $dash_js_ver,
             true
         );
         wp_localize_script('tap-dashboard', 'tapDash', [
@@ -1707,10 +1715,11 @@ exit; }
                         </span>
                         <div class="tap-profile-card-head-main">
                             <h3 id="tap-profile-contract-title" class="tap-profile-section-title"><?php esc_html_e('Contrato de agencia', 'travel-agency-platform'); ?></h3>
-                            <p class="tap-profile-section-desc"><?php esc_html_e('Debes aceptar el contrato antes de contratar un plan o publicar destacados.', 'travel-agency-platform'); ?></p>
+                            <p class="tap-profile-section-desc"><?php esc_html_e('Revisa y firma el contrato para poder contratar un plan o publicar destacados en la plataforma.', 'travel-agency-platform'); ?></p>
                         </div>
+                        <span class="tap-profile-badge warn"><?php esc_html_e('Pendiente de firma', 'travel-agency-platform'); ?></span>
                     </div>
-                    <?php echo TAP_Legal::render_acceptance(TAP_Legal::CONTEXT_AGENCY, 0, (int) $agency_id); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in the renderer ?>
+                    <?php echo TAP_Legal::render_acceptance(TAP_Legal::CONTEXT_AGENCY, 0, (int) $agency_id, true); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in the renderer ?>
                 </section>
             </div>
             <?php

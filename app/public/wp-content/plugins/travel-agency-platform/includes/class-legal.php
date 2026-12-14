@@ -247,19 +247,22 @@ class TAP_Legal {
     }
 
     /** Render the acceptance UI (checkbox + typed name) for a context. */
-    public static function render_acceptance($context, $booking_id = 0, $agency_id = 0) {
+    public static function render_acceptance($context, $booking_id = 0, $agency_id = 0, $dashboard = false) {
         $docs = self::for_context($context);
         if (!$docs) { return ''; }
+        $dashboard = (bool) $dashboard;
         $nonce_action = 'tap_legal_' . $context . '_' . (int) ($booking_id ?: $agency_id);
         ob_start();
         ?>
-        <div class="tap-legal-accept" data-context="<?php echo esc_attr($context); ?>">
-            <h3><?php esc_html_e('Términos y condiciones', 'travel-agency-platform'); ?></h3>
-            <p class="tap-legal-intro"><?php esc_html_e('Lee los documentos y confirma tu aceptación. Quedará registrada la versión, la fecha y tu nombre como evidencia.', 'travel-agency-platform'); ?></p>
+        <div class="tap-legal-accept<?php echo $dashboard ? ' tap-legal-accept--dashboard' : ''; ?>" data-context="<?php echo esc_attr($context); ?>">
+            <?php if (!$dashboard): ?>
+                <h3><?php esc_html_e('Términos y condiciones', 'travel-agency-platform'); ?></h3>
+                <p class="tap-legal-intro"><?php esc_html_e('Lee los documentos y confirma tu aceptación. Quedará registrada la versión, la fecha y tu nombre como evidencia.', 'travel-agency-platform'); ?></p>
+            <?php endif; ?>
             <?php if (!self::catalogue_ready($context)): ?>
                 <p class="tap-legal-note is-warning"><?php esc_html_e('Los términos legales están en revisión. No puedes continuar hasta que se publique la versión definitiva.', 'travel-agency-platform'); ?></p>
             <?php endif; ?>
-            <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" class="tap-legal-form">
+            <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" class="tap-legal-form<?php echo $dashboard ? ' tap-legal-form--dashboard' : ''; ?>">
                 <input type="hidden" name="action" value="tap_legal_accept">
                 <input type="hidden" name="context" value="<?php echo esc_attr($context); ?>">
                 <input type="hidden" name="booking_id" value="<?php echo (int) $booking_id; ?>">
@@ -287,9 +290,9 @@ class TAP_Legal {
                 </div>
                 <p class="tap-legal-name">
                     <label for="tap-legal-name"><?php esc_html_e('Nombre completo del firmante', 'travel-agency-platform'); ?></label>
-                    <input type="text" id="tap-legal-name" name="signer_name" class="regular-text" required autocomplete="name" placeholder="<?php esc_attr_e('Como aparece en tu identificación', 'travel-agency-platform'); ?>">
+                    <input type="text" id="tap-legal-name" name="signer_name" class="<?php echo $dashboard ? '' : 'regular-text'; ?>" required autocomplete="name" placeholder="<?php esc_attr_e('Como aparece en tu identificación', 'travel-agency-platform'); ?>">
                 </p>
-                <button type="submit" class="button button-primary tap-legal-submit"><?php esc_html_e('Aceptar y firmar', 'travel-agency-platform'); ?></button>
+                <button type="submit" class="tap-legal-submit <?php echo $dashboard ? 'tap-btn tap-btn-primary' : 'button button-primary'; ?>"><?php echo $dashboard ? esc_html__('Firmar contrato', 'travel-agency-platform') : esc_html__('Aceptar y firmar', 'travel-agency-platform'); ?></button>
                 <p class="tap-legal-note"><?php esc_html_e('Al firmar se registra la versión del documento, la fecha y se envía una constancia a tu correo.', 'travel-agency-platform'); ?></p>
             </form>
         </div>

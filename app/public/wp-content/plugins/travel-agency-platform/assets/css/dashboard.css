@@ -1744,3 +1744,109 @@ html.dark .tap-profile-alert.danger { background: var(--tap-error-bg, rgba(239,6
     .tap-kyc-form-actions .tap-btn { width: 100%; justify-content: center; }
     .tap-kyc-form-actions { width: 100%; }
 }
+
+/* Dashboard contract signing */
+.tap-profile-page .tap-legal-accept--dashboard {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+}
+.tap-profile-page .tap-legal-accept--dashboard .tap-legal-docs { gap: 0.85rem; margin-bottom: 1.1rem; }
+.tap-profile-page .tap-legal-accept--dashboard .tap-legal-doc {
+    border-color: var(--tap-border, #e2e8f0);
+    border-radius: 12px;
+    background: var(--tap-surface, #fff);
+}
+.tap-profile-page .tap-legal-accept--dashboard .tap-legal-doc summary {
+    padding: 0.95rem 1rem;
+    font-size: 0.86rem;
+    color: var(--tap-neutral-900, #0f172a);
+    background: var(--tap-surface-muted, #f8fafc);
+}
+.tap-profile-page .tap-legal-accept--dashboard .tap-legal-doc summary:hover { background: var(--tap-primary-bg, #f0fdfa); }
+.tap-profile-page .tap-legal-accept--dashboard .tap-legal-version {
+    padding: 0.18rem 0.55rem;
+    border: 1px solid var(--tap-border, #e2e8f0);
+    background: var(--tap-surface, #fff);
+    color: var(--tap-neutral-500, #64748b);
+}
+.tap-profile-page .tap-legal-accept--dashboard .tap-legal-body {
+    max-height: 320px;
+    padding: 1rem 1.1rem;
+    border-top-color: var(--tap-border, #e2e8f0);
+    background: var(--tap-surface, #fff);
+    color: var(--tap-neutral-700, #334155);
+    font-size: 0.84rem;
+    line-height: 1.65;
+}
+.tap-profile-page .tap-legal-accept--dashboard .tap-legal-body h2 {
+    font-size: 0.9rem;
+    color: var(--tap-neutral-900, #0f172a);
+}
+.tap-profile-page .tap-legal-accept--dashboard .tap-legal-consent-row {
+    margin: 0.65rem 0 0;
+    padding: 0.8rem 0.9rem;
+    border: 1px solid #bbf7d0;
+    border-radius: 10px;
+    background: var(--tap-success-bg, #f0fdf4);
+    color: var(--tap-neutral-700, #334155);
+    font-size: 0.83rem;
+}
+.tap-profile-page .tap-legal-accept--dashboard .tap-legal-name {
+    margin: 1.1rem 0 0.9rem;
+    padding: 1rem;
+    border: 1px solid var(--tap-border, #e2e8f0);
+    border-radius: 12px;
+    background: var(--tap-surface-muted, #f8fafc);
+}
+.tap-profile-page .tap-legal-accept--dashboard .tap-legal-name label {
+    display: block;
+    margin-bottom: 0.4rem;
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: var(--tap-neutral-700, #334155);
+}
+.tap-profile-page .tap-legal-accept--dashboard .tap-legal-name input {
+    width: 100%;
+    max-width: none;
+    padding: 0.7rem 0.85rem;
+    border: 1px solid var(--tap-border, #e2e8f0);
+    border-radius: 10px;
+    background: var(--tap-surface, #fff);
+    color: var(--tap-neutral-900, #0f172a);
+    font-size: 0.9rem;
+    font-family: inherit;
+    transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+.tap-profile-page .tap-legal-accept--dashboard .tap-legal-name input:focus {
+    outline: none;
+    border-color: var(--tap-primary, #0d9488);
+    box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.12);
+}
+.tap-profile-page .tap-legal-accept--dashboard .tap-legal-note {
+    margin: 0.8rem 0 0;
+    padding: 0.65rem 0.8rem;
+    border-color: var(--tap-border, #e2e8f0);
+    background: var(--tap-surface-muted, #f8fafc);
+    color: var(--tap-neutral-500, #64748b);
+    font-size: 0.78rem;
+}
+.tap-profile-page .tap-legal-accept--dashboard .tap-legal-submit {
+    padding: 0.7rem 1.15rem;
+    border-radius: 10px;
+    font-size: 0.875rem;
+    line-height: 1.2;
+}
+@media (max-width: 640px) {
+    .tap-profile-page .tap-legal-accept--dashboard .tap-legal-submit { width: 100%; justify-content: center; }
+}
+html.dark .tap-profile-page .tap-legal-accept--dashboard .tap-legal-consent-row {
+    background: rgba(16, 185, 129, 0.12);
+    border-color: rgba(16, 185, 129, 0.28);
+    color: var(--tap-neutral-200, #e2e8f0);
+}
+html.dark .tap-profile-page .tap-legal-accept--dashboard .tap-legal-doc summary { color: var(--tap-neutral-100, #f1f5f9); }
+html.dark .tap-profile-page .tap-legal-accept--dashboard .tap-legal-body { color: var(--tap-neutral-200, #e2e8f0); }
+html.dark .tap-profile-page .tap-legal-accept--dashboard .tap-legal-name label { color: var(--tap-neutral-300, #cbd5e1); }
