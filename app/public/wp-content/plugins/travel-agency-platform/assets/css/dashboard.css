@@ -1247,6 +1247,8 @@
 .tap-card-spaced { margin-top: 1rem; }
 .tap-table-spaced { margin-top: 0.75rem; }
 .tap-meta-spaced { margin-top: 0.5rem; }
+.tap-notice-spaced { margin-top: 0.75rem; }
+.tap-text-danger { color: var(--tap-danger-dark, #b91c1c); }
 .tap-form-spaced { margin-top: 0.5rem; }
 .tap-msg-spaced { margin-left: 0.5rem; }
 .tap-btn-spaced { margin-left: 0.5rem; }

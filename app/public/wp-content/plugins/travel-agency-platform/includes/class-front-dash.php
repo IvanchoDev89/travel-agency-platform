@@ -411,7 +411,7 @@ class TAP_Front_Dash {
                             <?php else: ?>
                                 <?php esc_html_e('Contacta a soporte para corregir tus datos y volver a solicitar la revisión.', 'travel-agency-platform'); ?>
                             <?php endif; ?>
-                            <a class="tap-btn tap-btn-sm" style="margin-left:0.5rem;" href="<?php echo esc_url(add_query_arg('seccion', 'bo-profile', home_url('/mi-cuenta/'))); ?>"><?php esc_html_e('Ir al perfil', 'travel-agency-platform'); ?></a>
+                            <a class="tap-btn tap-btn-sm tap-btn-spaced" href="<?php echo esc_url(add_query_arg('seccion', 'bo-profile', home_url('/mi-cuenta/'))); ?>"><?php esc_html_e('Ir al perfil', 'travel-agency-platform'); ?></a>
                         </span></div>
                         <?php
                     }
@@ -1149,7 +1149,7 @@ exit; }
                     </div>
                     <?php $has_payout_details = TAP_Agency_Payouts::has_payout_details((int) $agency); ?>
                     <?php if (!$has_payout_details): ?>
-                        <div class="tap-notice tap-notice-warning" style="margin-top:0.75rem;">
+                        <div class="tap-notice tap-notice-warning tap-notice-spaced">
                             <span class="tap-notice-icon" aria-hidden="true">⚠</span>
                             <span><?php esc_html_e('Para solicitar liquidaciones, completa tus datos de cobro (titular y cuenta/IBAN).', 'travel-agency-platform'); ?>
                                 <a href="<?php echo esc_url(add_query_arg('seccion', 'bo-profile', home_url('/mi-cuenta/'))); ?>"><?php esc_html_e('Ir a Perfil de la agencia', 'travel-agency-platform'); ?></a>
@@ -1164,7 +1164,7 @@ exit; }
                             <button class="button button-primary"><?php echo esc_html(sprintf(__('Solicitar liquidación de %s', 'travel-agency-platform'), TAP_Currency::fmt($earn['available']))); ?></button>
                         </form>
                     <?php elseif ($earn['available'] > 0 && !$has_payout_details): ?>
-                        <p class="tap-agency-meta" style="margin-top:0.5rem;"><?php esc_html_e('Tienes saldo disponible, pero debes completar tus datos de cobro antes de solicitar la liquidación.', 'travel-agency-platform'); ?></p>
+                        <p class="tap-agency-meta tap-meta-spaced"><?php esc_html_e('Tienes saldo disponible, pero debes completar tus datos de cobro antes de solicitar la liquidación.', 'travel-agency-platform'); ?></p>
                     <?php endif; ?>
                     <?php if (isset($_GET['payout_ok'])): ?>
                         <p class="tap-agency-meta tap-stat-success"><?php esc_html_e('Solicitud enviada. El administrador procesará el pago usando tus datos de cobro registrados.', 'travel-agency-platform'); ?></p>
@@ -1180,7 +1180,7 @@ exit; }
                         ];
                         $payout_error = sanitize_key(wp_unslash($_GET['payout_error']));
                         ?>
-                        <p class="tap-agency-meta" style="color:var(--tap-danger,#dc2626);"><?php echo esc_html($payout_errors[$payout_error] ?? __('No se pudo procesar la solicitud de liquidación. Intenta de nuevo.', 'travel-agency-platform')); ?></p>
+                        <p class="tap-agency-meta tap-text-danger"><?php echo esc_html($payout_errors[$payout_error] ?? __('No se pudo procesar la solicitud de liquidación. Intenta de nuevo.', 'travel-agency-platform')); ?></p>
                     <?php endif; ?>
                     <?php if ($payouts): ?>
                         <table class="tap-table tap-table-compact tap-table-spaced"><thead><tr>
