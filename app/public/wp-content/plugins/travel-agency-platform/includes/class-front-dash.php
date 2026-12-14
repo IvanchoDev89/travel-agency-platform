@@ -372,7 +372,7 @@ class TAP_Front_Dash {
                                 <?php
                                 $ctx_labels = [
                                     'approved' => __('Aprobada', 'travel-agency-platform'),
-                                    'pending'  => __('En revisión', 'travel-agency-platform'),
+                                    'pending'  => __('Aprobación en revisión', 'travel-agency-platform'),
                                     'rejected' => __('No aprobada', 'travel-agency-platform'),
                                 ];
                                 echo esc_html($ctx_labels[$ctx_status] ?? $ctx_status);
@@ -1467,20 +1467,36 @@ exit; }
         $payout_notes = (string) get_post_meta($agency_id, '_tap_payout_notes', true);
         $payout_ready = ('' !== trim($payout_holder) && ('' !== trim($payout_account_number) || '' !== trim($payout_iban)) && ('' !== trim($payout_bank) || '' !== trim($payout_method)));
 
+        $agency_initial = function_exists('mb_substr') ? mb_substr(trim((string) $name), 0, 1) : substr(trim((string) $name), 0, 1);
+        $agency_initial = '' !== $agency_initial ? strtoupper($agency_initial) : 'A';
+        $kyc_status = class_exists('TAP_Approval') ? (string) TAP_Approval::status($agency_id) : '';
+
         ob_start();
         ?>
-        <div class="tap-dash-section">
-            <div class="tap-dash-section-header">
-                <h2><?php esc_html_e('Perfil de la agencia', 'travel-agency-platform'); ?></h2>
-            </div>
-            <p class="tap-profile-section-desc" style="margin-top:-0.25rem;margin-bottom:1rem;max-width:720px;"><?php esc_html_e('Actualiza la información pública y de contacto de tu agencia. Los cambios se reflejan en tu perfil visible para viajeros.', 'travel-agency-platform'); ?></p>
-            <div class="tap-dash-card tap-card-spaced">
-                <form id="tap-agency-profile-form" class="tap-profile-form">
-                    <input type="hidden" name="agency_id" value="<?php echo (int) $agency_id; ?>">
-                    <div class="tap-profile-card-head" style="margin-bottom:0.25rem;">
-                        <div>
-                            <h3 class="tap-profile-section-title"><?php esc_html_e('Información general', 'travel-agency-platform'); ?></h3>
-                            <p class="tap-profile-section-desc"><?php esc_html_e('Datos básicos y de contacto de tu agencia.', 'travel-agency-platform'); ?></p>
+        <div class="tap-dash-section tap-profile-page">
+            <header class="tap-profile-hero">
+                <div class="tap-profile-avatar" aria-hidden="true"><?php echo esc_html($agency_initial); ?></div>
+                <div class="tap-profile-hero-body">
+                    <span class="tap-profile-eyebrow"><?php esc_html_e('Configuración de la agencia', 'travel-agency-platform'); ?></span>
+                    <h2><?php esc_html_e('Perfil de la agencia', 'travel-agency-platform'); ?></h2>
+                    <p><?php esc_html_e('Mantén actualizados tus datos públicos, de contacto y de cobro. Una ficha completa genera más confianza en los viajeros y agiliza tus liquidaciones.', 'travel-agency-platform'); ?></p>
+                </div>
+                <div class="tap-profile-hero-side">
+                    <span class="tap-profile-badge <?php echo $payout_ready ? 'ok' : 'warn'; ?>" data-tap-payout-status data-ok-label="<?php echo esc_attr__('Datos de cobro listos', 'travel-agency-platform'); ?>" data-warn-label="<?php echo esc_attr__('Datos de cobro pendientes', 'travel-agency-platform'); ?>"><?php echo $payout_ready ? esc_html__('Datos de cobro listos', 'travel-agency-platform') : esc_html__('Datos de cobro pendientes', 'travel-agency-platform'); ?></span>
+                </div>
+            </header>
+
+            <form id="tap-agency-profile-form" class="tap-profile-form">
+                <input type="hidden" name="agency_id" value="<?php echo (int) $agency_id; ?>">
+
+                <section class="tap-profile-card" aria-labelledby="tap-profile-general-title">
+                    <div class="tap-profile-card-head">
+                        <span class="tap-profile-card-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24"><path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/><path d="M9 21v-4h6v4"/><path d="M9 10h.01M15 10h.01M9 13h.01M15 13h.01"/></svg>
+                        </span>
+                        <div class="tap-profile-card-head-main">
+                            <h3 id="tap-profile-general-title" class="tap-profile-section-title"><?php esc_html_e('Información general', 'travel-agency-platform'); ?></h3>
+                            <p class="tap-profile-section-desc"><?php esc_html_e('Datos básicos y de contacto que verán los viajeros en tu perfil público.', 'travel-agency-platform'); ?></p>
                         </div>
                     </div>
                     <div class="tap-profile-grid">
@@ -1491,6 +1507,7 @@ exit; }
                         <div class="tap-profile-field tap-profile-field--full">
                             <label for="tap-agency-desc"><?php esc_html_e('Descripción', 'travel-agency-platform'); ?></label>
                             <textarea id="tap-agency-desc" name="description" rows="4" placeholder="<?php esc_attr_e('Describe tu agencia, servicios y experiencia...', 'travel-agency-platform'); ?>"><?php echo esc_textarea($desc); ?></textarea>
+                            <span class="tap-profile-field-hint"><?php esc_html_e('Una descripción clara ayuda a los viajeros a conocer tu propuesta.', 'travel-agency-platform'); ?></span>
                         </div>
                         <div class="tap-profile-field">
                             <label for="tap-agency-email"><?php esc_html_e('Email de contacto', 'travel-agency-platform'); ?></label>
@@ -1521,14 +1538,18 @@ exit; }
                             <input type="text" id="tap-agency-country" name="country" value="<?php echo esc_attr($country); ?>" autocomplete="country-name">
                         </div>
                     </div>
+                </section>
 
-                    <hr class="tap-profile-divider">
+                <section class="tap-profile-card" aria-labelledby="tap-profile-payout-title">
                     <div class="tap-profile-card-head">
-                        <div>
-                            <h3 class="tap-profile-section-title"><?php esc_html_e('Datos de cobro para liquidaciones', 'travel-agency-platform'); ?></h3>
-                            <p class="tap-profile-section-desc"><?php esc_html_e('Esta información la usa el administrador para transferirte tus liquidaciones. Mantenla actualizada para evitar retrasos.', 'travel-agency-platform'); ?></p>
+                        <span class="tap-profile-card-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24"><path d="M3 10h18"/><path d="M5 10V7l7-4 7 4v3"/><path d="M5 10v8M9 10v8M15 10v8M19 10v8"/><path d="M3 21h18"/></svg>
+                        </span>
+                        <div class="tap-profile-card-head-main">
+                            <h3 id="tap-profile-payout-title" class="tap-profile-section-title"><?php esc_html_e('Datos de cobro para liquidaciones', 'travel-agency-platform'); ?></h3>
+                            <p class="tap-profile-section-desc"><?php esc_html_e('El administrador usará estos datos para transferirte el saldo de tus reservas. Mantenlos actualizados para evitar retrasos.', 'travel-agency-platform'); ?></p>
                         </div>
-                        <span class="tap-profile-badge <?php echo $payout_ready ? 'ok' : 'warn'; ?>"><?php echo $payout_ready ? esc_html__('Listo para cobrar', 'travel-agency-platform') : esc_html__('Pendiente de completar', 'travel-agency-platform'); ?></span>
+                        <span class="tap-profile-badge <?php echo $payout_ready ? 'ok' : 'warn'; ?>" data-tap-payout-status data-ok-label="<?php echo esc_attr__('Listo para cobrar', 'travel-agency-platform'); ?>" data-warn-label="<?php echo esc_attr__('Pendiente de completar', 'travel-agency-platform'); ?>"><?php echo $payout_ready ? esc_html__('Listo para cobrar', 'travel-agency-platform') : esc_html__('Pendiente de completar', 'travel-agency-platform'); ?></span>
                     </div>
                     <div class="tap-profile-grid">
                         <div class="tap-profile-field">
@@ -1555,6 +1576,11 @@ exit; }
                         <div class="tap-profile-field">
                             <label for="tap-payout-account-number"><?php esc_html_e('Número de cuenta', 'travel-agency-platform'); ?></label>
                             <input type="text" id="tap-payout-account-number" name="payout_account_number" value="<?php echo esc_attr($payout_account_number); ?>" autocomplete="off">
+                            <span class="tap-profile-field-hint"><?php esc_html_e('Incluye el número completo tal como aparece en tu banco.', 'travel-agency-platform'); ?></span>
+                        </div>
+                        <div class="tap-profile-field">
+                            <label for="tap-payout-currency"><?php esc_html_e('Moneda preferida', 'travel-agency-platform'); ?></label>
+                            <input type="text" id="tap-payout-currency" name="payout_currency" value="<?php echo esc_attr($payout_currency); ?>" placeholder="<?php esc_attr_e('Ej: USD, CRC', 'travel-agency-platform'); ?>">
                         </div>
                         <div class="tap-profile-field">
                             <label for="tap-payout-iban"><?php esc_html_e('IBAN (si aplica)', 'travel-agency-platform'); ?></label>
@@ -1564,28 +1590,50 @@ exit; }
                             <label for="tap-payout-swift"><?php esc_html_e('SWIFT/BIC (si aplica)', 'travel-agency-platform'); ?></label>
                             <input type="text" id="tap-payout-swift" name="payout_swift" value="<?php echo esc_attr($payout_swift); ?>" autocomplete="off">
                         </div>
-                        <div class="tap-profile-field">
-                            <label for="tap-payout-currency"><?php esc_html_e('Moneda preferida', 'travel-agency-platform'); ?></label>
-                            <input type="text" id="tap-payout-currency" name="payout_currency" value="<?php echo esc_attr($payout_currency); ?>" placeholder="<?php esc_attr_e('Ej: USD, CRC', 'travel-agency-platform'); ?>">
-                        </div>
                         <div class="tap-profile-field tap-profile-field--full">
                             <label for="tap-payout-notes"><?php esc_html_e('Notas adicionales para el pago', 'travel-agency-platform'); ?></label>
                             <textarea id="tap-payout-notes" name="payout_notes" rows="2" placeholder="<?php esc_attr_e('Instrucciones o datos adicionales (opcional)', 'travel-agency-platform'); ?>"><?php echo esc_textarea($payout_notes); ?></textarea>
                         </div>
                     </div>
-                    <p class="tap-agency-meta" style="margin-top:0.75rem;font-size:0.8rem;"><?php esc_html_e('Por seguridad, estos datos solo son visibles para ti y para los administradores autorizados a procesar liquidaciones.', 'travel-agency-platform'); ?></p>
+                    <div class="tap-profile-inline-note">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+                        <span><?php esc_html_e('Por seguridad, estos datos solo son visibles para ti y para los administradores autorizados a procesar liquidaciones.', 'travel-agency-platform'); ?></span>
+                    </div>
+                </section>
 
-                    <div class="tap-profile-actions">
-                        <button type="submit" class="tap-btn tap-btn-primary"><?php esc_html_e('Guardar perfil', 'travel-agency-platform'); ?></button>
+                <div class="tap-profile-savebar">
+                    <div class="tap-profile-savebar-text">
+                        <strong><?php esc_html_e('Guardar cambios', 'travel-agency-platform'); ?></strong>
+                        <span><?php esc_html_e('Se aplican al perfil público y a la información de cobro.', 'travel-agency-platform'); ?></span>
+                    </div>
+                    <div class="tap-profile-savebar-actions">
+                        <button type="submit" class="tap-btn tap-btn-primary"><?php esc_html_e('Guardar cambios', 'travel-agency-platform'); ?></button>
                         <span class="tap-form-msg tap-msg-spaced" role="status" aria-live="polite"></span>
                     </div>
-                </form>
-            </div>
+                </div>
+            </form>
         </div>
         <script>
         (function(){
             var form = document.getElementById('tap-agency-profile-form');
             if (!form) return;
+            var fieldValue = function (name) {
+                var el = form.querySelector('[name="' + name + '"]');
+                return el ? String(el.value || '').trim() : '';
+            };
+            var payoutReady = function () {
+                return fieldValue('payout_holder') !== ''
+                    && (fieldValue('payout_account_number') !== '' || fieldValue('payout_iban') !== '')
+                    && (fieldValue('payout_bank') !== '' || fieldValue('payout_method') !== '');
+            };
+            var renderPayoutBadges = function () {
+                var ready = payoutReady();
+                form.querySelectorAll('[data-tap-payout-status]').forEach(function (el) {
+                    el.classList.toggle('ok', ready);
+                    el.classList.toggle('warn', !ready);
+                    el.textContent = ready ? el.getAttribute('data-ok-label') : el.getAttribute('data-warn-label');
+                });
+            };
             form.addEventListener('submit', function(e){
                 e.preventDefault();
                 var fd = new FormData(form);
@@ -1606,6 +1654,9 @@ exit; }
                         msg.textContent = (j && j.data && j.data.message) || (j && j.success ? <?php echo wp_json_encode(__('Guardado', 'travel-agency-platform')); ?> : <?php echo wp_json_encode(__('Error al guardar.', 'travel-agency-platform')); ?>);
                         msg.classList.toggle('is-error', !(j && j.success));
                     }
+                    if (j && j.success) {
+                        renderPayoutBadges();
+                    }
                 })
                 .catch(function(){
                     btn.disabled = false;
@@ -1617,19 +1668,52 @@ exit; }
         </script>
         <?php
         if (class_exists('TAP_KYC_Docs')) {
-            echo '<div class="tap-dash-section"><div class="tap-dash-card tap-card-spaced"><h3 style="margin-top:0;">' . esc_html__('Verificación de identidad', 'travel-agency-platform') . '</h3>'
-                . '<p class="tap-agency-meta" style="margin-bottom:1rem;">' . esc_html__('Sube los documentos requeridos para verificar tu agencia. Esto aumenta la confianza de los viajeros.', 'travel-agency-platform') . '</p>'
-                . TAP_KYC_Docs::render_upload_form((int) $agency_id, TAP_Approval::status($agency_id)) // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in renderer
-                . '</div></div>';
-            if (isset($_GET['kyc_ok'])) {
-                echo '<p class="notice notice-success inline" style="margin:0 0 1rem;">' . esc_html__('Documentos enviados para revisión.', 'travel-agency-platform') . '</p>';
-            }
+            $kyc_labels = [
+                'approved' => __('Agencia aprobada', 'travel-agency-platform'),
+                'pending'  => __('Aprobación en revisión', 'travel-agency-platform'),
+                'rejected' => __('Aprobación rechazada', 'travel-agency-platform'),
+            ];
+            $kyc_classes = ['approved' => 'ok', 'pending' => 'warn', 'rejected' => 'danger'];
+            $kyc_label = $kyc_labels[$kyc_status] ?? $kyc_labels['pending'];
+            $kyc_class = $kyc_classes[$kyc_status] ?? 'warn';
+            ?>
+            <div class="tap-dash-section tap-profile-page">
+                <section class="tap-profile-card" aria-labelledby="tap-profile-kyc-title">
+                    <div class="tap-profile-card-head">
+                        <span class="tap-profile-card-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4.4-3 7.4-7 9-4-1.6-7-4.6-7-9V6l7-3z"/><path d="m9 12 2 2 4-4"/></svg>
+                        </span>
+                        <div class="tap-profile-card-head-main">
+                            <h3 id="tap-profile-kyc-title" class="tap-profile-section-title"><?php esc_html_e('Verificación de identidad', 'travel-agency-platform'); ?></h3>
+                            <p class="tap-profile-section-desc"><?php esc_html_e('Sube los documentos requeridos para verificar tu agencia. La verificación aumenta la confianza de los viajeros.', 'travel-agency-platform'); ?></p>
+                        </div>
+                        <span class="tap-profile-badge <?php echo esc_attr($kyc_class); ?>"><?php echo esc_html($kyc_label); ?></span>
+                    </div>
+                    <?php if (isset($_GET['kyc_ok'])): ?>
+                        <div class="tap-profile-alert ok"><?php esc_html_e('Documentos enviados para revisión.', 'travel-agency-platform'); ?></div>
+                    <?php endif; ?>
+                    <?php echo TAP_KYC_Docs::render_upload_form((int) $agency_id, TAP_Approval::status($agency_id)); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in renderer ?>
+                </section>
+            </div>
+            <?php
         }
         if (class_exists('TAP_Legal') && !TAP_Legal::agency_current((int) $agency_id)) {
-            echo '<div class="tap-dash-section"><div class="tap-dash-card tap-card-spaced"><h3 style="margin-top:0;">' . esc_html__('Contrato de agencia', 'travel-agency-platform') . '</h3>'
-                . '<p class="tap-agency-meta">' . esc_html__('Debes aceptar el contrato antes de contratar un plan o publicar destacados.', 'travel-agency-platform') . '</p>'
-                . TAP_Legal::render_acceptance(TAP_Legal::CONTEXT_AGENCY, 0, (int) $agency_id) // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in the renderer
-                . '</div></div>';
+            ?>
+            <div class="tap-dash-section tap-profile-page">
+                <section class="tap-profile-card" aria-labelledby="tap-profile-contract-title">
+                    <div class="tap-profile-card-head">
+                        <span class="tap-profile-card-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v5h5"/><path d="M10 13h5M10 17h5"/></svg>
+                        </span>
+                        <div class="tap-profile-card-head-main">
+                            <h3 id="tap-profile-contract-title" class="tap-profile-section-title"><?php esc_html_e('Contrato de agencia', 'travel-agency-platform'); ?></h3>
+                            <p class="tap-profile-section-desc"><?php esc_html_e('Debes aceptar el contrato antes de contratar un plan o publicar destacados.', 'travel-agency-platform'); ?></p>
+                        </div>
+                    </div>
+                    <?php echo TAP_Legal::render_acceptance(TAP_Legal::CONTEXT_AGENCY, 0, (int) $agency_id); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in the renderer ?>
+                </section>
+            </div>
+            <?php
         }
         return ob_get_clean();
     }

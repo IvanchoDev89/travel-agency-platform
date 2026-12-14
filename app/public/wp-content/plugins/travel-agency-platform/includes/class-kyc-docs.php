@@ -260,48 +260,69 @@ class TAP_KYC_Docs {
             'approved' => __('Aprobado', 'travel-agency-platform'),
             'rejected' => __('Rechazado', 'travel-agency-platform'),
         ];
+        $status_classes = ['pending' => 'warn', 'approved' => 'ok', 'rejected' => 'danger'];
         ob_start();
-        if ('' !== $reason) {
-            echo '<div class="notice notice-error inline" style="margin:0 0 1rem;"><p><strong>' . esc_html__('Motivo del rechazo:', 'travel-agency-platform')
-                . '</strong> ' . esc_html($reason) . '</p></div>';
-        }
-        echo '<div class="tap-kyc-uploads">';
-        foreach (self::types() as $key => $label) {
-            $doc = $docs[$key] ?? null;
-            echo '<div class="tap-kyc-doc-row" style="padding:0.75rem 0;border-bottom:1px solid var(--tap-border,#e2e8f0);">';
-            echo '<div style="display:flex;align-items:center;justify-content:space-between;gap:0.75rem;flex-wrap:wrap;">';
-            echo '<div><strong style="color:var(--tap-neutral-900,#0f172a);">' . esc_html($label) . '</strong>';
-            if ($doc) {
-                $url = wp_nonce_url(admin_url('admin-post.php?action=tap_kyc_serve&doc_id=' . (int) $doc->id), 'tap_kyc_serve_' . (int) $doc->id);
-                echo '<div style="font-size:0.85rem;margin-top:0.25rem;"><a href="' . esc_url($url) . '" target="_blank" rel="noopener">' . esc_html($doc->file_name) . '</a></div>';
-                $st = $doc->status ?? 'pending';
-                $st_label = $status_labels[$st] ?? $st;
-                $st_color = 'rejected' === $st ? 'var(--tap-danger,#dc2626)' : ('approved' === $st ? 'var(--tap-success,#10b981)' : 'var(--tap-warning,#d97706)');
-                echo '<span style="display:inline-block;margin-top:0.35rem;font-size:0.75rem;font-weight:600;padding:0.15rem 0.5rem;border-radius:999px;background:' . ('rejected' === $st ? 'var(--tap-error-bg,#fef2f2)' : ('approved' === $st ? 'var(--tap-success-bg,#ecfdf5)' : 'var(--tap-warning-bg,#fffbeb)')) . ';color:' . $st_color . ';">' . esc_html($st_label) . '</span>';
-                if ('rejected' === $st && !empty($doc->reviewer_note)) {
-                    echo '<div style="font-size:0.8rem;color:var(--tap-danger,#dc2626);margin-top:0.35rem;">' . esc_html($doc->reviewer_note) . '</div>';
-                }
-            } else {
-                echo '<div style="font-size:0.85rem;color:var(--tap-neutral-500,#64748b);margin-top:0.25rem;">' . esc_html__('Sin subir', 'travel-agency-platform') . '</div>';
-            }
-            echo '</div></div></div>';
-        }
-        echo '<form method="post" enctype="multipart/form-data" action="' . esc_url(admin_url('admin-post.php')) . '" style="margin-top:1.25rem;padding-top:1rem;border-top:1px solid var(--tap-border,#e2e8f0);">'
-            . '<input type="hidden" name="action" value="tap_kyc_upload">'
-            . '<input type="hidden" name="agency_id" value="' . $agency_id . '">';
-        wp_nonce_field('tap_kyc_upload_' . $agency_id, 'tap_kyc_nonce');
-        echo '<div style="display:flex;flex-wrap:wrap;gap:0.75rem;align-items:flex-end;">';
-        echo '<div><label style="display:block;font-size:0.85rem;font-weight:500;margin-bottom:0.25rem;color:var(--tap-neutral-700,#334155);">' . esc_html__('Tipo de documento', 'travel-agency-platform') . '</label>';
-        echo '<select name="doc_type" style="min-width:200px;padding:0.5rem;border:1px solid var(--tap-border,#e2e8f0);border-radius:8px;">';
-        foreach (self::types() as $key => $label) {
-            echo '<option value="' . esc_attr($key) . '">' . esc_html($label) . '</option>';
-        }
-        echo '</select></div>';
-        echo '<div><label style="display:block;font-size:0.85rem;font-weight:500;margin-bottom:0.25rem;color:var(--tap-neutral-700,#334155);">' . esc_html__('Archivo', 'travel-agency-platform') . '</label>';
-        echo '<input type="file" name="kyc_file" accept=".jpg,.jpeg,.png,.pdf" required style="font-size:0.9rem;"></div>';
-        echo '<div><button type="submit" class="tap-btn tap-btn-sm tap-btn-primary">' . esc_html__('Subir documento', 'travel-agency-platform') . '</button></div>';
-        echo '</div><p style="font-size:0.8rem;color:var(--tap-neutral-500,#64748b);margin:0.75rem 0 0;">' . esc_html__('Formatos aceptados: JPG, PNG o PDF.', 'travel-agency-platform') . '</p>';
-        echo '</form></div>';
+        ?>
+        <div class="tap-kyc-uploads">
+            <?php if ('' !== $reason) : ?>
+                <div class="tap-profile-alert danger">
+                    <strong><?php esc_html_e('Motivo del rechazo:', 'travel-agency-platform'); ?></strong>
+                    <span><?php echo esc_html($reason); ?></span>
+                </div>
+            <?php endif; ?>
+
+            <div class="tap-kyc-doc-list">
+                <?php foreach (self::types() as $key => $label) : $doc = $docs[$key] ?? null; ?>
+                    <div class="tap-kyc-doc-row">
+                        <div class="tap-kyc-doc-info">
+                            <span class="tap-kyc-doc-label"><?php echo esc_html($label); ?></span>
+                            <?php if ($doc) : ?>
+                                <?php
+                                $url = wp_nonce_url(admin_url('admin-post.php?action=tap_kyc_serve&doc_id=' . (int) $doc->id), 'tap_kyc_serve_' . (int) $doc->id);
+                                $st = $doc->status ?? 'pending';
+                                $st_label = $status_labels[$st] ?? $st;
+                                $st_class = $status_classes[$st] ?? 'warn';
+                                ?>
+                                <a class="tap-kyc-doc-file" href="<?php echo esc_url($url); ?>" target="_blank" rel="noopener"><?php echo esc_html($doc->file_name); ?></a>
+                                <?php if ('rejected' === $st && !empty($doc->reviewer_note)) : ?>
+                                    <span class="tap-kyc-doc-note"><?php echo esc_html($doc->reviewer_note); ?></span>
+                                <?php endif; ?>
+                            <?php else : ?>
+                                <span class="tap-kyc-doc-empty"><?php esc_html_e('Sin subir', 'travel-agency-platform'); ?></span>
+                            <?php endif; ?>
+                        </div>
+                        <?php if ($doc) : ?>
+                            <span class="tap-profile-badge <?php echo esc_attr($st_class); ?> tap-kyc-doc-status"><?php echo esc_html($st_label); ?></span>
+                        <?php endif; ?>
+                    </div>
+                <?php endforeach; ?>
+            </div>
+
+            <form method="post" enctype="multipart/form-data" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" class="tap-kyc-upload-form">
+                <input type="hidden" name="action" value="tap_kyc_upload">
+                <input type="hidden" name="agency_id" value="<?php echo (int) $agency_id; ?>">
+                <?php wp_nonce_field('tap_kyc_upload_' . $agency_id, 'tap_kyc_nonce'); ?>
+                <div class="tap-profile-grid">
+                    <div class="tap-profile-field">
+                        <label for="tap-kyc-doc-type"><?php esc_html_e('Tipo de documento', 'travel-agency-platform'); ?></label>
+                        <select id="tap-kyc-doc-type" name="doc_type">
+                            <?php foreach (self::types() as $key => $label) : ?>
+                                <option value="<?php echo esc_attr($key); ?>"><?php echo esc_html($label); ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                    <div class="tap-profile-field">
+                        <label for="tap-kyc-file"><?php esc_html_e('Archivo', 'travel-agency-platform'); ?></label>
+                        <input type="file" id="tap-kyc-file" name="kyc_file" accept=".jpg,.jpeg,.png,.pdf" required>
+                    </div>
+                </div>
+                <div class="tap-kyc-form-actions">
+                    <button type="submit" class="tap-btn tap-btn-sm tap-btn-primary"><?php esc_html_e('Subir documento', 'travel-agency-platform'); ?></button>
+                </div>
+                <p class="tap-kyc-hint"><?php esc_html_e('Formatos aceptados: JPG, PNG o PDF.', 'travel-agency-platform'); ?></p>
+            </form>
+        </div>
+        <?php
         return ob_get_clean();
     }
 }
