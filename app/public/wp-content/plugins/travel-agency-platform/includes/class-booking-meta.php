@@ -26,13 +26,14 @@ final class TAP_Booking_Meta {
         '_tap_dispute_clawbacks', '_tap_legal_snapshot', '_tap_net_received',
         '_tap_offline_settlement', '_tap_onvo_checkout_session_id',
         '_tap_onvo_expected_amount', '_tap_onvo_payment_intent_id',
-        '_tap_onvo_refund_id', '_tap_overpayment', '_tap_payment_details',
-        '_tap_payment_gateway', '_tap_payment_mismatch', '_tap_paypal_capture_id',
-        '_tap_paypal_order_id', '_tap_paypal_refund_id', '_tap_paypal_refund_seen',
-        '_tap_processor_fee', '_tap_referral_code', '_tap_referral_discount',
-        '_tap_referrer_user_id', '_tap_refund_amount', '_tap_refund_error',
-        '_tap_refund_executed_hash', '_tap_refund_pending', '_tap_reminder_sent',
-        '_tap_slot_booked',
+        '_tap_onvo_refund_id', '_tap_overpayment', '_tap_payment_captures',
+        '_tap_payment_details', '_tap_payment_gateway', '_tap_payment_mismatch',
+        '_tap_paypal_capture_id', '_tap_paypal_order_id', '_tap_paypal_refund_id',
+        '_tap_paypal_refund_seen', '_tap_processor_fee', '_tap_referral_code',
+        '_tap_referral_discount', '_tap_referrer_user_id', '_tap_refund_amount',
+        '_tap_refund_error', '_tap_refund_executed_hash', '_tap_refund_pending',
+        '_tap_reminder_sent', '_tap_slot_booked', '_tap_auto_refund',
+        '_tap_affiliate_commission_original', '_tap_referral_points_original',
     ];
 
     public static function table() {

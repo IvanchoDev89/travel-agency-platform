@@ -343,8 +343,9 @@ class TAP_Dashboard_Bookings {
                     $bk = TAP_Booking::get_booking($bid);
                     if (!$bk) continue;
                     if (!$is_admin && $user_agency && (int) $bk->agency_id !== $user_agency) continue;
-                    // Do not cancel paid bookings as non-admin.
-                    if (in_array($bulk_action, ['cancelled'], true) && !$is_admin && $bk->payment_status === 'paid') continue;
+                    // Do not cancel bookings with captured money as non-admin.
+                    if (in_array($bulk_action, ['cancelled'], true) && !$is_admin
+                        && TAP_Booking::payment_has_captured_money($bk->payment_status)) continue;
                     TAP_Booking::update_status($bid, $bulk_action);
                 }
             }

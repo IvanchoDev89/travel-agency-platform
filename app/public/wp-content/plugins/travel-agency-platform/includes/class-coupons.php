@@ -58,13 +58,55 @@ class TAP_Coupons {
         return round(min($raw, $max), 2);
     }
 
-    /** Mark a coupon as used (increment counter). */
-    public static function mark_used($code) {
+    /**
+     * Consume one use of a coupon atomically.
+     *
+     * The increment only lands while the coupon is still active, unexpired and
+     * below max_uses, so two concurrent bookings can never both take the last
+     * use (the old validate()-then-increment pair had that race). When a total
+     * is supplied the minimum amount is re-checked too.
+     *
+     * @return bool True when this call consumed a use.
+     */
+    public static function consume($code, $total = null) {
         global $wpdb;
-        $wpdb->query($wpdb->prepare(
-            "UPDATE " . self::table() . " SET used_count = used_count + 1 WHERE code = %s",
-            strtoupper(sanitize_text_field($code))
+        $code = strtoupper(sanitize_text_field((string) $code));
+        if ('' === $code) {
+            return false;
+        }
+        $sql = "UPDATE " . self::table() . " SET used_count = used_count + 1
+                WHERE code = %s AND is_active = 1
+                  AND (expires_at IS NULL OR expires_at >= %s)
+                  AND (max_uses <= 0 OR used_count < max_uses)";
+        $params = [$code, current_time('mysql')];
+        if (null !== $total) {
+            $sql .= ' AND (min_amount <= 0 OR min_amount <= %f)';
+            $params[] = (float) $total;
+        }
+        $updated = $wpdb->query($wpdb->prepare($sql, $params));
+        return 1 === (int) $updated;
+    }
+
+    /** Mark a coupon as used (atomic; kept for backward compatibility). */
+    public static function mark_used($code) {
+        return self::consume($code);
+    }
+
+    /**
+     * Return one use when a booking that consumed the coupon could not be
+     * created. Never decrements a use that is not there.
+     */
+    public static function release_used($code) {
+        global $wpdb;
+        $code = strtoupper(sanitize_text_field((string) $code));
+        if ('' === $code) {
+            return false;
+        }
+        $updated = $wpdb->query($wpdb->prepare(
+            "UPDATE " . self::table() . " SET used_count = GREATEST(used_count - 1, 0) WHERE code = %s AND used_count > 0",
+            $code
         ));
+        return false !== $updated;
     }
 
     /** List all coupons. */

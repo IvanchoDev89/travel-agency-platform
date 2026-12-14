@@ -488,6 +488,7 @@ class TAP_Booking {
         $booking_id   = 0;
         $tour_slot_id = 0;
         $slot_booked  = false;
+        $coupon_consumed = false;
 
         try {
             if (!empty($data['room_id']) && $room_check_in && $room_check_out) {
@@ -634,6 +635,20 @@ class TAP_Booking {
             }
 
             if (!$create_error) {
+                // Commit the coupon only now: every availability, date and
+                // price gate has passed and the row is about to be written.
+                // A failed booking must never burn a use, and the conditional
+                // UPDATE closes the validate/increment race.
+                if ($coupon_discount > 0 && '' !== $coupon_code && class_exists('TAP_Coupons')) {
+                    if (!TAP_Coupons::consume($coupon_code, $subtotal)) {
+                        $create_error = new WP_Error('coupon_unavailable', __('El cupón ya no está disponible. Retíralo e intenta de nuevo.', 'travel-agency-platform'));
+                    } else {
+                        $coupon_consumed = true;
+                    }
+                }
+            }
+
+            if (!$create_error) {
                 $result = $wpdb->insert(
                 $wpdb->prefix . 'tap_bookings',
                 [
@@ -690,6 +705,10 @@ class TAP_Booking {
                         $idem_hash
                     )) : 0;
                     if ($winner) {
+                        if ($coupon_consumed) {
+                            TAP_Coupons::release_used($coupon_code);
+                            $coupon_consumed = false;
+                        }
                         $existing = self::get_booking($winner);
                         return [
                             'booking_id'   => (int) $existing->id,
@@ -800,6 +819,11 @@ class TAP_Booking {
             TAP_Tour_Availability::release_slot($tour_slot_id, $adults + $children);
         }
         if ($create_error) {
+            if ($coupon_consumed) {
+                // The booking was not created (or was immediately cancelled by
+                // a slot/price failure): give the coupon use back.
+                TAP_Coupons::release_used($coupon_code);
+            }
             return $create_error;
         }
 
@@ -1276,12 +1300,12 @@ class TAP_Booking {
                 if (!in_array($booking->status, ['pending', 'confirmed', 'request'], true)) {
                     return new WP_Error('bad_status', __('Esta reserva ya no puede cancelarse.', 'travel-agency-platform'));
                 }
-                // A paid booking cannot be cancelled by agency staff: cancelling
-                // it triggers a real gateway refund, which only platform
-                // managers may authorise (same rule as the legacy endpoint in
-                // TAP_Ajax::update_booking_status).
-                if ('paid' === $booking->payment_status && !$is_admin) {
-                    return new WP_Error('paid_cancel', __('Solo los administradores pueden cancelar reservas pagadas.', 'travel-agency-platform'));
+                // A booking with captured money (full or partial) cannot be
+                // cancelled by agency staff: cancelling it triggers a real
+                // gateway refund, which only platform managers may authorise
+                // (same rule as the legacy endpoint in TAP_Ajax::update_booking_status).
+                if (self::payment_has_captured_money($booking->payment_status) && !$is_admin) {
+                    return new WP_Error('paid_cancel', __('Solo los administradores pueden cancelar reservas con pagos recibidos.', 'travel-agency-platform'));
                 }
                 if ($booking->check_in && $booking->check_in < current_time('Y-m-d')) {
                     return new WP_Error('started', __('La reserva ya comenzó.', 'travel-agency-platform'));
@@ -1294,6 +1318,23 @@ class TAP_Booking {
             default:
                 return new WP_Error('invalid_action', __('Operación inválida.', 'travel-agency-platform'));
         }
+    }
+
+    /** True when real money was captured for this payment status. */
+    public static function payment_has_captured_money($payment_status) {
+        return in_array((string) $payment_status, ['paid', 'partial'], true);
+    }
+
+    /** Gateway recorded at capture time for a booking ('paypal' fallback). */
+    public static function booking_gateway($booking_id) {
+        $gateway = (string) TAP_Booking_Meta::get((int) $booking_id, '_tap_payment_gateway', true);
+        if (in_array($gateway, ['paypal', 'onvo'], true)) {
+            return $gateway;
+        }
+        if ((string) TAP_Booking_Meta::get((int) $booking_id, '_tap_onvo_payment_intent_id', true)) {
+            return 'onvo';
+        }
+        return 'paypal';
     }
 
     public static function update_status($booking_id, $status, $reason = '') {
@@ -1328,18 +1369,25 @@ class TAP_Booking {
             );
         }
 
-        // A paid, completed booking must never be side-stepped to 'cancelled':
+        // A funded, completed booking must never be side-stepped to 'cancelled':
         // the only valid destination is 'refunded' so the money goes back
-        // through the gateway. Unpaid completed bookings may still cancel.
-        if ('completed' === $prev && 'cancelled' === $status && 'paid' === $booking->payment_status) {
+        // through the gateway. Unfunded completed bookings may still cancel.
+        if ('completed' === $prev && 'cancelled' === $status && self::payment_has_captured_money($booking->payment_status)) {
             return new WP_Error('paid_completed', __('Una reserva pagada y completada no puede cancelarse: debe reembolsarse (estado "refunded").', 'travel-agency-platform'));
         }
 
-        // Money-aware cancellation: a paid booking must never be cancelled on
-        // paper without returning the client's money first. This routes the
-        // whole cancellation (policy refund + ledger + commission voiding)
-        // through apply_cancellation() so no caller can skip the refund.
-        if (in_array($status, ['cancelled', 'refunded'], true) && 'paid' === $booking->payment_status) {
+        // Money-aware cancellation: a booking that captured money (a full or a
+        // partial payment) must never be cancelled on paper without returning
+        // the client's money first. This routes the whole cancellation (policy
+        // refund + ledger + commission voiding) through apply_cancellation()
+        // so no caller can skip the refund. Only platform operators may do it.
+        if (in_array($status, ['cancelled', 'refunded'], true) && self::payment_has_captured_money($booking->payment_status)) {
+            if (is_user_logged_in()) {
+                $actor_uid = get_current_user_id();
+                if (!user_can($actor_uid, 'manage_options') && !user_can($actor_uid, 'tap_manage_bookings')) {
+                    return new WP_Error('paid_cancel', __('Solo los administradores pueden cancelar reservas con pagos recibidos.', 'travel-agency-platform'));
+                }
+            }
             // Record who actually triggered it: the legacy AJAX endpoint routes
             // here too, and a cron (no current user) stays 'system'.
             $actor = 'system';
@@ -1507,10 +1555,72 @@ class TAP_Booking {
              WHERE payment_status IN ('paid','partial') AND status IN ('cancelled', 'refunded')
              ORDER BY updated_at ASC LIMIT 50"
         );
+        $ids = array_map('intval', wp_list_pluck((array) $rows, 'id'));
 
-        foreach ($rows as $row) {
-            $booking_id = (int) $row->id;
+        // Auto-refunds (duplicate capture, capture for a cancelled booking,
+        // currency mismatch) can be flagged on rows that were never marked
+        // paid, so they need their own candidate query.
+        $meta_table = $wpdb->prefix . 'tap_booking_meta';
+        if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $meta_table))) {
+            $auto_ids = $wpdb->get_col($wpdb->prepare(
+                "SELECT DISTINCT booking_id FROM {$meta_table} WHERE meta_key = %s LIMIT 50",
+                '_tap_auto_refund'
+            ));
+            $ids = array_merge($ids, array_map('intval', (array) $auto_ids));
+        }
+        $auto_ids = $wpdb->get_col($wpdb->prepare(
+            "SELECT DISTINCT post_id FROM {$wpdb->postmeta} WHERE meta_key = %s LIMIT 50",
+            '_tap_auto_refund'
+        ));
+        $ids = array_merge($ids, array_map('intval', (array) $auto_ids));
+        $ids = array_slice(array_unique($ids), 0, 100);
+
+        foreach ($ids as $booking_id) {
+            $booking_id = (int) $booking_id;
             $booking    = self::get_booking($booking_id);
+            if (!$booking) {
+                continue;
+            }
+
+            // A pending automatic refund has its own reference and amount
+            // (usually a full capture that never became a booking payment).
+            $auto_raw = TAP_Booking_Meta::get($booking_id, '_tap_auto_refund', true);
+            $auto     = is_array($auto_raw) ? $auto_raw : json_decode((string) $auto_raw, true);
+            if (is_array($auto) && !empty($auto['reference'])) {
+                if ('' === (string) TAP_Booking_Meta::get($booking_id, '_tap_refund_error', true)) {
+                    TAP_Booking_Meta::delete($booking_id, '_tap_auto_refund');
+                    continue;
+                }
+                $gateway  = strtolower((string) ($auto['gateway'] ?? 'paypal'));
+                $currency = (string) ($auto['currency'] ?? ($booking->currency ?: 'USD'));
+                if ('onvo' === $gateway) {
+                    if (!class_exists('TAP_Onvo') || !TAP_Onvo::is_ready()) {
+                        continue;
+                    }
+                    $auto_result = TAP_Onvo::refund($auto['reference'], null, $currency);
+                } else {
+                    if (!class_exists('TAP_PayPal') || !TAP_PayPal::is_ready()) {
+                        continue;
+                    }
+                    $auto_result = TAP_PayPal::refund_capture($auto['reference'], null, $currency);
+                }
+                if (is_wp_error($auto_result)) {
+                    continue;
+                }
+                $auto_status = is_array($auto_result) ? strtolower((string) ($auto_result['status'] ?? '')) : '';
+                if (in_array($auto_status, ['failed', 'cancelled', 'canceled', 'denied'], true)) {
+                    continue;
+                }
+                $auto_refund_id = is_array($auto_result) ? ($auto_result['refund_id'] ?? $auto_result['id'] ?? '') : '';
+                if ('' !== (string) $auto_refund_id) {
+                    TAP_Booking_Meta::update($booking_id, 'onvo' === $gateway ? '_tap_onvo_refund_id' : '_tap_paypal_refund_id', $auto_refund_id);
+                }
+                TAP_Booking_Meta::delete($booking_id, '_tap_auto_refund');
+                TAP_Booking_Meta::delete($booking_id, '_tap_refund_pending');
+                TAP_Booking_Meta::update($booking_id, '_tap_refund_error', '');
+                continue;
+            }
+
             if (!$booking || !TAP_Booking_Meta::get($booking_id, '_tap_refund_error', true)) {
                 continue;
             }
@@ -1536,7 +1646,7 @@ class TAP_Booking {
                 ['refunded_at' => current_time('mysql')],
                 ['id' => $booking_id]
             );
-            do_action('tap_payment_refunded', $booking_id, 'paypal', TAP_Booking_Meta::get($booking_id, '_tap_paypal_refund_id', true));
+            do_action('tap_payment_refunded', $booking_id, self::booking_gateway($booking_id), TAP_Booking_Meta::get($booking_id, '_tap_' . self::booking_gateway($booking_id) . '_refund_id', true));
             do_action('tap_booking_refund_retried', $booking_id);
         }
     }
@@ -1656,6 +1766,92 @@ class TAP_Booking {
             : true;
     }
 
+    /** Captures recorded for a booking (gateway, reference, amount, refunded). */
+    public static function payment_captures($booking_id) {
+        $raw = TAP_Booking_Meta::get((int) $booking_id, '_tap_payment_captures', true);
+        if (is_array($raw)) {
+            return $raw;
+        }
+        $decoded = json_decode((string) $raw, true);
+        return is_array($decoded) ? $decoded : [];
+    }
+
+    /** Append or update one gateway capture in the booking's capture ledger. */
+    private static function record_payment_capture($booking_id, $method, $reference, $amount, $currency) {
+        $reference = trim((string) $reference);
+        $amount    = round((float) $amount, 2);
+        $method    = strtolower((string) $method);
+        if ('' === $reference || $amount <= 0 || !in_array($method, ['paypal', 'onvo'], true)) {
+            return;
+        }
+        $captures = self::payment_captures($booking_id);
+        $found    = false;
+        foreach ($captures as &$capture) {
+            if (isset($capture['gateway'], $capture['reference'])
+                && $capture['gateway'] === $method
+                && (string) $capture['reference'] === $reference) {
+                $capture['amount']   = $amount;
+                $capture['currency'] = strtoupper((string) $currency);
+                $found = true;
+                break;
+            }
+        }
+        unset($capture);
+        if (!$found) {
+            $captures[] = [
+                'gateway'  => $method,
+                'reference' => $reference,
+                'amount'   => $amount,
+                'currency' => strtoupper((string) $currency),
+                'refunded' => 0.0,
+            ];
+        }
+        TAP_Booking_Meta::update((int) $booking_id, '_tap_payment_captures', $captures);
+    }
+
+    /** Record that part (or all) of one stored capture was refunded. */
+    public static function mark_payment_capture_refunded($booking_id, $reference, $amount) {
+        $reference = trim((string) $reference);
+        $amount    = round((float) $amount, 2);
+        if ('' === $reference || $amount <= 0) {
+            return;
+        }
+        $captures = self::payment_captures($booking_id);
+        $changed  = false;
+        foreach ($captures as &$capture) {
+            if (isset($capture['reference']) && (string) $capture['reference'] === $reference) {
+                $capture['refunded'] = round((float) ($capture['refunded'] ?? 0) + $amount, 2);
+                $changed = true;
+                break;
+            }
+        }
+        unset($capture);
+        if ($changed) {
+            TAP_Booking_Meta::update((int) $booking_id, '_tap_payment_captures', $captures);
+        }
+    }
+
+    /** Store the gateway reference a later refund needs (PayPal capture / Onvo intent). */
+    private static function store_capture_reference($booking_id, $method, $reference) {
+        $reference = trim((string) $reference);
+        if ('' === $reference) {
+            return;
+        }
+        if ('onvo' === strtolower((string) $method)) {
+            TAP_Booking_Meta::update((int) $booking_id, '_tap_onvo_payment_intent_id', $reference);
+            return;
+        }
+        TAP_Booking_Meta::update((int) $booking_id, '_tap_paypal_capture_id', $reference);
+    }
+
+    /** The reference already on file for a gateway (PayPal capture / Onvo intent). */
+    private static function stored_gateway_reference($booking_id, $method) {
+        if ('onvo' === strtolower((string) $method)) {
+            return (string) TAP_Booking_Meta::get($booking_id, '_tap_onvo_payment_intent_id', true);
+        }
+        return (string) TAP_Booking_Meta::get($booking_id, '_tap_paypal_capture_id', true);
+    }
+
     /**
      * Record a captured online payment (PayPal capture completed).
      *
@@ -1685,13 +1881,31 @@ class TAP_Booking {
                 self::auto_refund_capture(
                     (int) $booking_id,
                     $capture_id,
-                    __('La reserva fue cancelada antes de procesar la captura; el pago fue reembolsado automáticamente.', 'travel-agency-platform')
+                    __('La reserva fue cancelada antes de procesar la captura; el pago fue reembolsado automáticamente.', 'travel-agency-platform'),
+                    $method
                 );
             }
             return new WP_Error('auto_refunded', __('La reserva ya no existe: el pago fue reembolsado automáticamente.', 'travel-agency-platform'));
         }
 
         if (in_array($booking->payment_status, ['paid', 'refunded'], true)) {
+            // A different capture/intent for an already funded booking is
+            // money the traveller is owed: return it instead of keeping it.
+            // The same reference is a benign replay of the recorded payment.
+            $reference = trim((string) $capture_id);
+            if ('' !== $reference && in_array(strtolower((string) $method), ['paypal', 'onvo'], true)) {
+                $stored = self::stored_gateway_reference($booking_id, $method);
+                if ('' === $stored || $stored !== $reference) {
+                    self::auto_refund_capture(
+                        (int) $booking_id,
+                        $reference,
+                        __('Se recibió un pago adicional para una reserva ya pagada; el pago fue reembolsado automáticamente.', 'travel-agency-platform'),
+                        $method,
+                        false
+                    );
+                    return new WP_Error('auto_refunded', __('Esta reserva ya estaba pagada; el pago adicional fue reembolsado automáticamente.', 'travel-agency-platform'));
+                }
+            }
             return new WP_Error('already_paid', __('Esta reserva ya tiene un pago registrado.', 'travel-agency-platform'));
         }
 
@@ -1715,7 +1929,8 @@ class TAP_Booking {
                 self::auto_refund_capture(
                     (int) $booking_id,
                     $capture_id,
-                    __('La moneda del pago capturado no coincide con la moneda configurada; el pago fue reembolsado automáticamente.', 'travel-agency-platform')
+                    __('La moneda del pago capturado no coincide con la moneda configurada; el pago fue reembolsado automáticamente.', 'travel-agency-platform'),
+                    $method
                 );
                 $wpdb->update($table, ['payment_status' => 'failed'], ['id' => (int) $booking_id, 'payment_status' => $booking->payment_status]);
                 do_action('tap_payment_failed', (int) $booking_id, $method, $capture_id);
@@ -1739,7 +1954,10 @@ class TAP_Booking {
                         return new WP_Error('lost_race', __('El pago se registró en otra petición.', 'travel-agency-platform'));
                     }
                     if ($capture_id) {
-                        TAP_Booking_Meta::update((int) $booking_id, '_tap_paypal_capture_id', $capture_id);
+                        self::store_capture_reference((int) $booking_id, $method, $capture_id);
+                    }
+                    if ($captured && null !== $captured['value']) {
+                        self::record_payment_capture((int) $booking_id, $method, $capture_id, $captured['value'], $captured['currency_code'] ?? '');
                     }
                     if (null !== $details) {
                         $payload = is_string($details) ? $details : wp_json_encode($details, JSON_UNESCAPED_UNICODE);
@@ -1761,7 +1979,10 @@ class TAP_Booking {
                     ['id' => (int) $booking_id, 'payment_status' => $booking->payment_status]
                 );
                 if ($capture_id) {
-                    TAP_Booking_Meta::update((int) $booking_id, '_tap_paypal_capture_id', $capture_id);
+                    self::store_capture_reference((int) $booking_id, $method, $capture_id);
+                }
+                if ($captured && null !== $captured['value']) {
+                    self::record_payment_capture((int) $booking_id, $method, $capture_id, $captured['value'], $captured['currency_code'] ?? '');
                 }
                 if (null !== $details) {
                     $payload = is_string($details) ? $details : wp_json_encode($details, JSON_UNESCAPED_UNICODE);
@@ -1808,7 +2029,10 @@ class TAP_Booking {
 
         self::update_status((int) $booking_id, 'confirmed');
         if ($capture_id) {
-            TAP_Booking_Meta::update((int) $booking_id, '_tap_paypal_capture_id', $capture_id);
+            self::store_capture_reference((int) $booking_id, $method, $capture_id);
+        }
+        if ($captured && null !== $captured['value']) {
+            self::record_payment_capture((int) $booking_id, $method, $capture_id, $captured['value'], $captured['currency_code'] ?? '');
         }
         if (null !== $details) {
             $payload = is_string($details) ? $details : wp_json_encode($details, JSON_UNESCAPED_UNICODE);
@@ -1854,7 +2078,12 @@ class TAP_Booking {
         if (!is_object($details) && !is_array($details)) {
             return null;
         }
-        $details = (object) $details;
+        // Normalize nested arrays (the Onvo webhook builds its amount this
+        // way) so ->value reads work uniformly.
+        $details = json_decode(wp_json_encode($details));
+        if (!is_object($details)) {
+            return null;
+        }
 
         if (isset($details->amount) && isset($details->amount->value)) {
             return [
@@ -1919,9 +2148,13 @@ class TAP_Booking {
      * a record and flags the booking for nightly reconciliation when the
      * gateway refund itself fails.
      */
-    private static function auto_refund_capture($booking_id, $capture_id, $reason) {
+    private static function auto_refund_capture($booking_id, $capture_id, $reason, $method = 'paypal', $store_reference = true) {
         $booking_id = (int) $booking_id;
-        $capture_id = is_string($capture_id) ? trim($capture_id) : '';
+        $capture_id = trim((string) $capture_id);
+        $method     = strtolower((string) $method);
+        $booking    = self::get_booking($booking_id);
+        $currency   = $booking && !empty($booking->currency) ? (string) $booking->currency : 'USD';
+
         if ('' === $capture_id) {
             $msg = '[auto_refund] booking#' . $booking_id . ' missing capture_id: ' . (string) $reason;
             if (function_exists('error_log')) {
@@ -1932,23 +2165,51 @@ class TAP_Booking {
             TAP_Booking_Meta::update($booking_id, '_tap_refund_pending', current_time('mysql'));
             return;
         }
-        if (!class_exists('TAP_PayPal') || !TAP_PayPal::is_ready()) {
-            $msg = '[auto_refund] booking#' . $booking_id . ' PayPal not available for capture ' . $capture_id . ': ' . (string) $reason;
-            if (function_exists('error_log')) {
-                // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
-                error_log('TAP ' . $msg);
+
+        // Persist the attempt before calling the gateway: a fatal or timeout
+        // mid-refund must remain reconcilable by the nightly retry.
+        TAP_Booking_Meta::update($booking_id, '_tap_auto_refund', wp_json_encode([
+            'gateway'    => in_array($method, ['paypal', 'onvo'], true) ? $method : 'paypal',
+            'reference'  => $capture_id,
+            'currency'   => $currency,
+            'reason'     => (string) $reason,
+            'recorded_at'=> current_time('mysql'),
+        ], JSON_UNESCAPED_UNICODE));
+
+        if ('onvo' === $method) {
+            if ($store_reference) {
+                TAP_Booking_Meta::update($booking_id, '_tap_onvo_payment_intent_id', $capture_id);
             }
-            TAP_Booking_Meta::update($booking_id, '_tap_paypal_capture_id', $capture_id);
-            TAP_Booking_Meta::update($booking_id, '_tap_refund_error', '[' . (string) $reason . '] PayPal not available; manual refund required for capture ' . $capture_id);
-            TAP_Booking_Meta::update($booking_id, '_tap_refund_pending', current_time('mysql'));
-            return;
+            if (!class_exists('TAP_Onvo') || !TAP_Onvo::is_ready()) {
+                $msg = '[auto_refund] booking#' . $booking_id . ' Onvo not available for intent ' . $capture_id . ': ' . (string) $reason;
+                if (function_exists('error_log')) {
+                    // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+                    error_log('TAP ' . $msg);
+                }
+                TAP_Booking_Meta::update($booking_id, '_tap_refund_error', '[' . (string) $reason . '] Onvo not available; manual refund required for intent ' . $capture_id);
+                TAP_Booking_Meta::update($booking_id, '_tap_refund_pending', current_time('mysql'));
+                return;
+            }
+            $result = TAP_Onvo::refund($capture_id, null, $currency);
+        } else {
+            if ($store_reference) {
+                TAP_Booking_Meta::update($booking_id, '_tap_paypal_capture_id', $capture_id);
+            }
+            if (!class_exists('TAP_PayPal') || !TAP_PayPal::is_ready()) {
+                $msg = '[auto_refund] booking#' . $booking_id . ' PayPal not available for capture ' . $capture_id . ': ' . (string) $reason;
+                if (function_exists('error_log')) {
+                    // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+                    error_log('TAP ' . $msg);
+                }
+                TAP_Booking_Meta::update($booking_id, '_tap_refund_error', '[' . (string) $reason . '] PayPal not available; manual refund required for capture ' . $capture_id);
+                TAP_Booking_Meta::update($booking_id, '_tap_refund_pending', current_time('mysql'));
+                return;
+            }
+            $result = TAP_PayPal::refund_capture($capture_id, null, $currency);
         }
-        TAP_Booking_Meta::update($booking_id, '_tap_paypal_capture_id', $capture_id);
-        $booking = self::get_booking($booking_id);
-        $currency = $booking && !empty($booking->currency) ? (string) $booking->currency : 'USD';
-        $result = TAP_PayPal::refund_capture($capture_id, null, $currency);
+
         if (is_wp_error($result)) {
-            $msg = '[auto_refund] booking#' . $booking_id . ' refund failed for capture ' . $capture_id . ': ' . $result->get_error_message();
+            $msg = '[auto_refund] booking#' . $booking_id . ' refund failed for ' . $capture_id . ': ' . $result->get_error_message();
             if (function_exists('error_log')) {
                 // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
                 error_log('TAP ' . $msg);
@@ -1957,7 +2218,24 @@ class TAP_Booking {
             TAP_Booking_Meta::update($booking_id, '_tap_refund_pending', current_time('mysql'));
             return;
         }
-        TAP_Booking_Meta::update($booking_id, '_tap_paypal_refund_id', $result['refund_id']);
+
+        $status = is_array($result) ? strtolower((string) ($result['status'] ?? '')) : '';
+        if (in_array($status, ['failed', 'cancelled', 'canceled', 'denied'], true)) {
+            $msg = '[auto_refund] booking#' . $booking_id . ' refund status ' . $status . ' for ' . $capture_id;
+            if (function_exists('error_log')) {
+                // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+                error_log('TAP ' . $msg);
+            }
+            TAP_Booking_Meta::update($booking_id, '_tap_refund_error', '[' . (string) $reason . '] Refund status: ' . $status);
+            TAP_Booking_Meta::update($booking_id, '_tap_refund_pending', current_time('mysql'));
+            return;
+        }
+
+        $refund_id = is_array($result) ? ($result['refund_id'] ?? $result['id'] ?? '') : '';
+        if ('' !== (string) $refund_id) {
+            TAP_Booking_Meta::update($booking_id, 'onvo' === $method ? '_tap_onvo_refund_id' : '_tap_paypal_refund_id', $refund_id);
+        }
+        TAP_Booking_Meta::delete($booking_id, '_tap_auto_refund');
         // Success must mirror TAP_Refunds::execute_refund(): clear the error so
         // the nightly retry cron (retry_pending_refunds) never refunds this
         // capture a second time.

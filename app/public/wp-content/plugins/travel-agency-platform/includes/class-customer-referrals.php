@@ -14,6 +14,8 @@ class TAP_Customer_Referrals {
     public static function init() {
         add_action('init', [__CLASS__, 'maybe_track_click'], 5);
         add_action('tap_payment_completed', [__CLASS__, 'on_payment_completed'], 25, 1);
+        add_action('tap_payment_refunded', [__CLASS__, 'on_payment_refunded'], 25, 3);
+        add_action('tap_payment_partially_refunded', [__CLASS__, 'on_payment_partially_refunded'], 25, 4);
         add_action('admin_menu', [__CLASS__, 'add_settings_page']);
         add_action('admin_init', [__CLASS__, 'register_settings']);
     }
@@ -459,6 +461,9 @@ class TAP_Customer_Referrals {
         if (class_exists('TAP_Loyalty') && $points > 0) {
             TAP_Loyalty::award($referrer, $points, 'referral', $booking_id);
         }
+        if ($points > 0) {
+            TAP_Booking_Meta::update($booking_id, '_tap_referral_points_original', $points);
+        }
         if (class_exists('TAP_Emails_Send') && $points > 0) {
             TAP_Emails_Send::send_referral_reward($referrer, $points, $booking_id);
         }
@@ -481,6 +486,82 @@ class TAP_Customer_Referrals {
         }
     }
 
+    /** Money actually captured for a booking (partial captures included). */
+    private static function captured_basis($booking) {
+        $basis = 0.0;
+        foreach (TAP_Booking::payment_captures((int) $booking->id) as $capture) {
+            if (is_array($capture)) {
+                $basis += (float) ($capture['amount'] ?? 0);
+            }
+        }
+        if ($basis <= 0) {
+            $received = round((float) ($booking->amount_paid ?? 0) + (float) ($booking->refund_amount ?? 0), 2);
+            $basis = $received > 0 ? $received : (float) ($booking->total_amount ?? 0);
+        }
+        return round($basis, 2);
+    }
+
+    /** Full refund: claw back every referral point still recorded. */
+    public static function on_payment_refunded($booking_id, $gateway = '', $ref = '') {
+        self::apply_refund_clawback((int) $booking_id, true);
+    }
+
+    /** Partial refund: claw back the refunded share of the referral points. */
+    public static function on_payment_partially_refunded($booking_id, $gateway = '', $ref = '', $amount = 0) {
+        self::apply_refund_clawback((int) $booking_id, false);
+    }
+
+    /**
+     * Reduce (or remove) referral points when the referred booking is
+     * refunded. Points already spent stay spent as a negative balance row,
+     * so a refunded booking can never keep generating spendable value.
+     */
+    private static function apply_refund_clawback($booking_id, $full) {
+        global $wpdb;
+        $booking_id = (int) $booking_id;
+        if (!$booking_id) {
+            return;
+        }
+        $booking = TAP_Booking::get_booking($booking_id);
+        $row = $wpdb->get_row($wpdb->prepare("SELECT * FROM " . self::table() . " WHERE booking_id = %d", $booking_id));
+        if (!$booking || !$row) {
+            return;
+        }
+
+        $basis     = self::captured_basis($booking);
+        $refunded  = $full ? $basis : round((float) ($booking->refund_amount ?? 0), 2);
+        $retained  = $full ? 0.0 : max(0.0, $basis - $refunded);
+        $ratio     = $basis > 0 ? $retained / $basis : 0.0;
+
+        $original_points = (int) TAP_Booking_Meta::get($booking_id, '_tap_referral_points_original', true);
+        if ($original_points <= 0) {
+            $original_points = (int) ($row->points_awarded ?? 0);
+            if ($original_points <= 0) {
+                // Nothing was credited yet. A full refund closes the referral
+                // so a later manual approval cannot resurrect the points.
+                if ($full && 'pending_review' === $row->status) {
+                    $wpdb->update(self::table(), ['status' => 'rejected', 'points_awarded' => 0], ['id' => (int) $row->id]);
+                }
+                return;
+            }
+            TAP_Booking_Meta::update($booking_id, '_tap_referral_points_original', $original_points);
+        }
+
+        $target = (int) round($original_points * $ratio);
+        $current = (int) ($row->points_awarded ?? 0);
+        $delta = $current - $target;
+        if ($delta <= 0) {
+            return;
+        }
+        if (class_exists('TAP_Loyalty')) {
+            TAP_Loyalty::deduct((int) $row->referrer_user_id, $delta, 'referral_clawback', $booking_id);
+        }
+        $wpdb->update(self::table(), [
+            'status'          => $target <= 0 ? 'rejected' : $row->status,
+            'points_awarded'  => $target,
+        ], ['id' => (int) $row->id]);
+    }
+
     /** Referrals waiting for a manual payout decision. */
     public static function pending_review($limit = 50) {
         global $wpdb;
@@ -498,18 +579,33 @@ class TAP_Customer_Referrals {
             return false;
         }
         $booking = $wpdb->get_row($wpdb->prepare("SELECT * FROM {$wpdb->prefix}tap_bookings WHERE id = %d", (int) $row->booking_id));
-        $total   = $booking ? (float) ($booking->total_amount ?? 0) : 0.0;
-        $points  = (int) round($total * self::points_rate((int) $row->referrer_user_id));
+        if (!$booking) {
+            return false;
+        }
+        // A refunded booking earns nothing, however innocently it reached the
+        // review queue. Partially refunded bookings earn on retained money.
+        $basis    = self::captured_basis($booking);
+        $retained = round(max(0.0, $basis - (float) ($booking->refund_amount ?? 0)), 2);
+        if ('refunded' === (string) ($booking->payment_status ?? '') || $retained <= 0) {
+            $wpdb->update(self::table(), ['status' => 'rejected', 'points_awarded' => 0], ['id' => (int) $row->id, 'status' => 'pending_review']);
+            return false;
+        }
+        $points  = (int) round($retained * self::points_rate((int) $row->referrer_user_id));
+        // Claim the row first so two reviewers cannot both credit points.
+        $claimed = $wpdb->update(self::table(), [
+            'status'         => 'rewarded',
+            'points_awarded' => $points,
+        ], ['id' => (int) $row->id, 'status' => 'pending_review'], ['%s', '%d'], ['%d', '%s']);
+        if (1 !== (int) $claimed) {
+            return false;
+        }
+        TAP_Booking_Meta::update((int) $row->booking_id, '_tap_referral_points_original', $points);
         if (class_exists('TAP_Loyalty') && $points > 0) {
             TAP_Loyalty::award((int) $row->referrer_user_id, $points, 'referral', (int) $row->booking_id);
         }
         if (class_exists('TAP_Emails_Send') && $points > 0) {
             TAP_Emails_Send::send_referral_reward((int) $row->referrer_user_id, $points, (int) $row->booking_id);
         }
-        $wpdb->update(self::table(), [
-            'status'         => 'rewarded',
-            'points_awarded' => $points,
-        ], ['id' => (int) $row->id], ['%s', '%d'], ['%d']);
         return true;
     }
 

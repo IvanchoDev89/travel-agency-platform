@@ -311,12 +311,23 @@ class TAP_Payment {
             'value'         => (float) $intent_amount,
             'currency_code' => (string) ($intent->currency ?? 'USD'),
         ],];
-        $result = TAP_Booking::record_paid_capture($booking_id, 'onvo', '', $details);
+        $result = TAP_Booking::record_paid_capture($booking_id, 'onvo', (string) $intent_id, $details);
         if (is_wp_error($result)) {
-            return false;
+            $code = $result->get_error_code();
+            // A replay of the same intent, or a second intent for an already
+            // funded/cancelled booking (automatically refunded there), is
+            // resolved: acknowledging it stops an endless provider retry.
+            if ('already_paid' === $code) {
+                // Fall through: storing the session/fee below is idempotent.
+            } elseif ('auto_refunded' === $code) {
+                return true;
+            } else {
+                return false;
+            }
         }
 
-        // Store the payment intent ID for refunds.
+        // Store the payment intent ID for refunds (record_paid_capture()
+        // already did; keep this for legacy rows recorded before that).
         TAP_Booking_Meta::update($booking_id, '_tap_onvo_payment_intent_id', $intent_id);
 
         // Mark the checkout-session order as completed and keep the intent id
@@ -600,7 +611,7 @@ class TAP_Payment {
         if ($booking_id) {
             self::$webhook_resolved = true;
             $row = $wpdb->get_row($wpdb->prepare(
-                "SELECT status, payment_status, amount_paid, total_amount, refund_amount, refunded_at
+                "SELECT status, payment_status, amount_paid, total_amount, refund_amount, refunded_at, agency_id
                    FROM {$wpdb->prefix}tap_bookings WHERE id = %d",
                 $booking_id
             ));
@@ -610,6 +621,47 @@ class TAP_Payment {
 
             $refund_id = (string) ($capture->id ?? '');
 
+            // Captured basis: prefer the per-capture ledger (a partial payment
+            // only captured part of the total), then money actually received
+            // (amount_paid + already refunded), then the total for legacy
+            // paid rows that never recorded amount_paid.
+            $captured_basis = 0.0;
+            foreach (TAP_Booking::payment_captures($booking_id) as $stored_capture) {
+                if (is_array($stored_capture) && 'paypal' === strtolower((string) ($stored_capture['gateway'] ?? ''))) {
+                    $captured_basis += (float) ($stored_capture['amount'] ?? 0);
+                }
+            }
+            if ($captured_basis <= 0) {
+                $received = round((float) $row->amount_paid + (float) ($row->refund_amount ?? 0), 2);
+                $captured_basis = $received > 0 ? $received : (float) $row->total_amount;
+            }
+            $original = round($captured_basis, 2);
+
+            // Validate the amount BEFORE consuming the refund id: recording
+            // the id first burned a malformed/redelivered event forever.
+            $raw_amount = $capture->amount->value ?? null;
+            if (null === $raw_amount) {
+                // Some refund events omit the amount. Deriving the remainder
+                // of the captured basis is safe; assuming a full total was not.
+                $refund_value = round($original - (float) ($row->refund_amount ?? 0), 2);
+            } elseif (!is_numeric($raw_amount) || (float) $raw_amount <= 0) {
+                self::$webhook_resolved = false;
+                TAP_Booking_Meta::update($booking_id, '_tap_payment_mismatch', wp_json_encode([
+                    'expected'    => $original,
+                    'received'    => $raw_amount,
+                    'refund_id'   => $refund_id,
+                    'gateway'     => 'paypal',
+                    'recorded_at' => current_time('mysql'),
+                ], JSON_UNESCAPED_UNICODE));
+                return;
+            } else {
+                $refund_value = round((float) $raw_amount, 2);
+            }
+            if ($original <= 0 || $refund_value <= 0) {
+                self::$webhook_resolved = false;
+                return;
+            }
+
             // Ledger of every refund id already applied. Checking only the last
             // one let a redelivered earlier refund be subtracted twice, and
             // made two different partial refunds overwrite each other.
@@ -618,13 +670,36 @@ class TAP_Payment {
                 if (in_array($refund_id, $seen, true)) {
                     return;
                 }
+            }
+
+            $cumulative = round((float) ($row->refund_amount ?? 0) + (float) $refund_value, 2);
+            if ($cumulative > $original + 0.01) {
+                // The gateway reports more returned than was ever captured:
+                // flag it for review instead of inventing money in the ledger.
+                TAP_Booking_Meta::update($booking_id, '_tap_payment_mismatch', wp_json_encode([
+                    'expected'    => $original,
+                    'received'    => $cumulative,
+                    'refund_id'   => $refund_id,
+                    'gateway'     => 'paypal',
+                    'recorded_at' => current_time('mysql'),
+                ], JSON_UNESCAPED_UNICODE));
+                if (class_exists('TAP_Audit_Log')) {
+                    TAP_Audit_Log::log('payment_amount_mismatch', 'booking', $booking_id, null, (int) ($row->agency_id ?? 0), 0);
+                }
+                return;
+            }
+
+            // The event is valid now: consume its id exactly once.
+            if ('' !== $refund_id) {
                 TAP_Booking_Meta::add($booking_id, '_tap_paypal_refund_seen', $refund_id);
                 TAP_Booking_Meta::update($booking_id, '_tap_paypal_refund_id', $refund_id);
             }
-
-            $refund_value = isset($capture->amount->value) ? (float) $capture->amount->value : null;
-            $original = max((float) $row->total_amount, (float) $row->amount_paid + (float) ($row->refund_amount ?? 0));
-            $cumulative = round((float) ($row->refund_amount ?? 0) + (float) $refund_value, 2);
+            if (1 === count(TAP_Booking::payment_captures($booking_id))) {
+                $only_capture = TAP_Booking::payment_captures($booking_id)[0] ?? null;
+                if (is_array($only_capture) && 'paypal' === strtolower((string) ($only_capture['gateway'] ?? ''))) {
+                    TAP_Booking::mark_payment_capture_refunded($booking_id, (string) ($only_capture['reference'] ?? ''), $refund_value);
+                }
+            }
 
             // A refund below the original captured amount is PARTIAL: the
             // traveler still received part of the service, so the booking is

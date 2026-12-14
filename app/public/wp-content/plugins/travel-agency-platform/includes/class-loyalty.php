@@ -70,17 +70,48 @@ class TAP_Loyalty {
         return $level;
     }
 
-    /** Award points for a booking. */
+    /** Award points for a booking. Idempotent per (user, source, source_id). */
     public static function award($user_id, $points, $source = 'booking', $source_id = 0) {
+        global $wpdb;
+        $points = (int) $points;
+        if ($points <= 0) return 0;
+        $user_id   = (int) $user_id;
+        $source    = sanitize_key($source);
+        $source_id = (int) $source_id;
+        if ($source_id > 0) {
+            $existing = (int) $wpdb->get_var($wpdb->prepare(
+                'SELECT COUNT(*) FROM ' . self::table() . ' WHERE user_id = %d AND source = %s AND source_id = %d AND points > 0',
+                $user_id, $source, $source_id
+            ));
+            if ($existing > 0) {
+                return 0;
+            }
+        }
+        $wpdb->insert(self::table(), [
+            'user_id'    => $user_id,
+            'points'     => $points,
+            'source'     => $source,
+            'source_id'  => $source_id,
+            'expires_at' => gmdate('Y-m-d H:i:s', strtotime('+12 months')),
+        ]);
+        return (int) $wpdb->insert_id;
+    }
+
+    /**
+     * Deduct previously awarded points (refund clawback). Writes a negative
+     * row so the balance can never silently drop below the awarded total;
+     * callers guard against applying the same clawback twice.
+     */
+    public static function deduct($user_id, $points, $source = 'clawback', $source_id = 0) {
         global $wpdb;
         $points = (int) $points;
         if ($points <= 0) return 0;
         $wpdb->insert(self::table(), [
             'user_id'    => (int) $user_id,
-            'points'     => $points,
+            'points'     => -$points,
             'source'     => sanitize_key($source),
             'source_id'  => (int) $source_id,
-            'expires_at' => gmdate('Y-m-d H:i:s', strtotime('+12 months')),
+            'expires_at' => null,
         ]);
         return (int) $wpdb->insert_id;
     }

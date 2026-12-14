@@ -22,7 +22,10 @@ class TAP_Booking_Pricing {
      * agency fee is a deduction from agency revenue (never a traveler charge)
      * and insurance is a separate line item.
      *
-     * @param bool $commit_coupon Only booking creation may mark a coupon used.
+     * @param bool $commit_coupon Deprecated. Quotes must never consume a
+     *                             coupon; TAP_Booking::create() commits the
+     *                             use atomically after every validation passed.
+     *                             Kept so existing callers keep working.
      */
     public static function money_breakdown($subtotal, $base_total, $service_type, $service_id, $data = [], $commit_coupon = false) {
         $subtotal   = round(max(0.0, (float) $subtotal), 2);
@@ -54,9 +57,6 @@ class TAP_Booking_Pricing {
             if ($coupon) {
                 $coupon_discount = TAP_Coupons::effective_discount($coupon, $subtotal, $base_total, $commission_percent);
                 $coupon_discount = max(0.0, round((float) $coupon_discount, 2));
-                if ($coupon_discount > 0 && $commit_coupon) {
-                    TAP_Coupons::mark_used($coupon_code);
-                }
             }
         }
 

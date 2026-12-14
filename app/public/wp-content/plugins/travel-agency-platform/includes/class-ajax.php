@@ -310,11 +310,12 @@ class TAP_Ajax {
                 wp_send_json_error(['message' => __('You can only manage bookings from your own agency.', 'travel-agency-platform')]);
             }
 
-            // A paid booking cannot be cancelled by agency staff: cancelling it
-            // triggers a real PayPal refund, which only platform managers may
-            // authorise.
-            if (in_array($status, ['cancelled', 'refunded'], true) && $booking->payment_status === 'paid') {
-                wp_send_json_error(['message' => __('Solo los administradores pueden cancelar reservas pagadas.', 'travel-agency-platform')]);
+            // A booking with captured money (full or partial) cannot be
+            // cancelled by agency staff: cancelling it triggers a real refund,
+            // which only platform managers may authorise.
+            if (in_array($status, ['cancelled', 'refunded'], true)
+                && TAP_Booking::payment_has_captured_money($booking->payment_status)) {
+                wp_send_json_error(['message' => __('Solo los administradores pueden cancelar reservas con pagos recibidos.', 'travel-agency-platform')]);
             }
 
             if ($booking->status === 'request') {

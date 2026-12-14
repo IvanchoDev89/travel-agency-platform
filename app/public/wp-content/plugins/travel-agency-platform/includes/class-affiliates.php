@@ -12,6 +12,8 @@ class TAP_Affiliates {
         add_action('admin_menu', [__CLASS__, 'add_page'], 40);
         add_action('admin_init', [__CLASS__, 'handle_actions']);
         add_action('tap_payment_completed', [__CLASS__, 'on_payment_completed'], 30, 1);
+        add_action('tap_payment_refunded', [__CLASS__, 'on_payment_refunded'], 30, 3);
+        add_action('tap_payment_partially_refunded', [__CLASS__, 'on_payment_partially_refunded'], 30, 4);
         // Daily release of pending commissions.
         add_action('tap_affiliate_release_hook', [__CLASS__, 'release_pending']);
         add_shortcode('tap_affiliate_portal', [__CLASS__, 'portal']);
@@ -187,13 +189,116 @@ return $wpdb->prefix . 'tap_affiliate_conversions'; }
             'status' => 'pending_release',
             'release_at' => gmdate('Y-m-d H:i:s', strtotime('+14 days')),
         ], ['id' => (int) $conv->id]);
+        TAP_Booking_Meta::update($booking_id, '_tap_affiliate_commission_original', $commission);
+    }
+
+    /** Full refund: the affiliate commission for the booking is clawed back. */
+    public static function on_payment_refunded($booking_id, $gateway = '', $ref = '') {
+        self::apply_refund_clawback((int) $booking_id, true);
+    }
+
+    /** Partial refund: prorate the affiliate commission to retained money. */
+    public static function on_payment_partially_refunded($booking_id, $gateway = '', $ref = '', $amount = 0) {
+        self::apply_refund_clawback((int) $booking_id, false);
+    }
+
+    /**
+     * Reduce a conversion to the share of money actually retained after a
+     * refund. Pending payouts are reduced in step; a completed payout keeps
+     * its historical amount but the conversion (its entitlement source) is
+     * reduced, so the overpayment offsets future commissions.
+     */
+    private static function apply_refund_clawback($booking_id, $full) {
+        global $wpdb;
+        $booking_id = (int) $booking_id;
+        if (!$booking_id) {
+            return;
+        }
+        $t = self::conv_table();
+        $conv = $wpdb->get_row($wpdb->prepare("SELECT * FROM {$t} WHERE booking_id = %d", $booking_id));
+        $booking = TAP_Booking::get_booking($booking_id);
+        if (!$conv || !$booking || in_array($conv->status, ['void', 'clawed_back'], true)) {
+            return;
+        }
+
+        $basis = 0.0;
+        foreach (TAP_Booking::payment_captures($booking_id) as $capture) {
+            if (is_array($capture)) {
+                $basis += (float) ($capture['amount'] ?? 0);
+            }
+        }
+        if ($basis <= 0) {
+            $received = round((float) ($booking->amount_paid ?? 0) + (float) ($booking->refund_amount ?? 0), 2);
+            $basis = $received > 0 ? $received : (float) ($booking->total_amount ?? 0);
+        }
+        $retained = $full ? 0.0 : max(0.0, $basis - (float) ($booking->refund_amount ?? 0));
+        $ratio = $basis > 0 ? $retained / $basis : 0.0;
+
+        $original = (float) TAP_Booking_Meta::get($booking_id, '_tap_affiliate_commission_original', true);
+        if ($original <= 0) {
+            $original = round((float) ($conv->commission_amount ?? 0), 2);
+            if ($original <= 0) {
+                if ($full && !in_array($conv->status, ['payout_requested'], true)) {
+                    $wpdb->update($t, ['status' => 'void', 'commission_amount' => 0], ['id' => (int) $conv->id]);
+                }
+                return;
+            }
+            TAP_Booking_Meta::update($booking_id, '_tap_affiliate_commission_original', $original);
+        }
+
+        $target = round($original * $ratio, 2);
+        $delta  = round((float) $conv->commission_amount - $target, 2);
+        if ($delta <= 0.005) {
+            return;
+        }
+
+        // A pending payout must shrink with the conversion it contains.
+        $item = $wpdb->get_row($wpdb->prepare(
+            'SELECT i.amount AS item_amount, p.id AS payout_id, p.amount AS payout_amount, p.status AS payout_status
+               FROM ' . self::payout_items_table() . ' i
+               JOIN ' . self::payouts_table() . ' p ON p.id = i.payout_id
+              WHERE i.conversion_id = %d LIMIT 1',
+            (int) $conv->id
+        ));
+        if ($item && 'pending' === $item->payout_status) {
+            $new_item_amount = round(max(0.0, (float) $item->item_amount - $delta), 2);
+            $new_payout      = round(max(0.0, (float) $item->payout_amount - $delta), 2);
+            if ($new_item_amount <= 0) {
+                $wpdb->delete(self::payout_items_table(), ['conversion_id' => (int) $conv->id]);
+            } else {
+                $wpdb->update(self::payout_items_table(), ['amount' => $new_item_amount], ['conversion_id' => (int) $conv->id]);
+            }
+            if ($new_payout <= 0) {
+                TAP_Payouts::transition((int) $item->payout_id, ['pending'], 'cancelled', self::payouts_table());
+                $wpdb->delete(self::payout_items_table(), ['payout_id' => (int) $item->payout_id]);
+                $wpdb->delete(self::payouts_table(), ['id' => (int) $item->payout_id]);
+            } else {
+                $wpdb->update(self::payouts_table(), ['amount' => $new_payout], ['id' => (int) $item->payout_id]);
+            }
+        }
+
+        $new_status = $conv->status;
+        if ($target <= 0 && 'payout_requested' !== $conv->status) {
+            $new_status = 'void';
+        }
+        $wpdb->update($t, [
+            'status'            => $new_status,
+            'commission_amount' => $target,
+        ], ['id' => (int) $conv->id]);
     }
 
     /** Release pending commissions (daily cron). */
     public static function release_pending() {
         global $wpdb;
         $t = self::conv_table();
-        $wpdb->query("UPDATE {$t} SET status = 'released' WHERE status = 'pending_release' AND release_at <= NOW()");
+        // Never release a commission whose booking was refunded meanwhile:
+        // the refund hooks normally void it, this is the belt-and-braces check.
+        $wpdb->query(
+            "UPDATE {$t} c JOIN {$wpdb->prefix}tap_bookings b ON b.id = c.booking_id
+                SET c.status = 'released'
+              WHERE c.status = 'pending_release' AND c.release_at <= NOW()
+                AND b.payment_status = 'paid' AND b.status NOT IN ('cancelled','refunded')"
+        );
     }
 
     /** Affiliate linked to a WordPress user (explicit user_id or matching email). */
@@ -222,7 +327,7 @@ return $wpdb->prefix . 'tap_affiliate_conversions'; }
         ));
         $conv = $wpdb->get_row($wpdb->prepare(
             'SELECT COUNT(*) c,
-                    COALESCE(SUM(CASE WHEN status = "released" THEN commission_amount ELSE 0 END),0) released,
+                    COALESCE(SUM(CASE WHEN status IN ("released","payout_requested") THEN commission_amount ELSE 0 END),0) released,
                     COALESCE(SUM(CASE WHEN status IN ("pending_payment","pending_tax_form","pending_release") THEN commission_amount ELSE 0 END),0) pending
              FROM ' . self::conv_table() . ' WHERE affiliate_id = %d', $id
         ));
@@ -322,12 +427,16 @@ return $wpdb->prefix . 'tap_affiliate_conversions'; }
             TAP_Payouts::release_lock($lock);
             return new WP_Error('nothing_to_pay', __('No hay comisiones disponibles para liquidar.', 'travel-agency-platform'));
         }
-        $wpdb->insert(self::payouts_table(), [
+        $inserted = $wpdb->insert(self::payouts_table(), [
             'affiliate_id' => (int) $affiliate->id,
             'amount'       => $amount,
             'status'       => 'pending',
         ]);
-        $payout_id = (int) $wpdb->insert_id;
+        $payout_id = $inserted ? (int) $wpdb->insert_id : 0;
+        if (!$payout_id) {
+            TAP_Payouts::release_lock($lock);
+            return new WP_Error('save_failed', __('No se pudo registrar la solicitud. Inténtalo de nuevo.', 'travel-agency-platform'));
+        }
         foreach ($available as $c) {
             $wpdb->insert(self::payout_items_table(), [
                 'payout_id'     => $payout_id,

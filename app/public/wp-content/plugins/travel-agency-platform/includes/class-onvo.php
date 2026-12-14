@@ -167,7 +167,7 @@ class TAP_Onvo {
      *
      * @return array|WP_Error
      */
-    public static function refund($payment_intent_id, $amount = null, $currency = null) {
+    public static function refund($payment_intent_id, $amount = null, $currency = null, $idempotency_key = '') {
         $currency = $currency ?: (class_exists('TAP_Currency') ? TAP_Currency::code() : 'USD');
         $body = [
             'paymentIntentId' => $payment_intent_id,
@@ -175,7 +175,23 @@ class TAP_Onvo {
         if ($amount !== null) {
             $body['amount'] = self::to_minor_units($amount, $currency);
         }
-        return self::request('POST', '/refunds', $body);
+        // Onvo does not document idempotency for POST /refunds, but a
+        // stable key lets a provider that honours it return the original
+        // refund instead of paying twice after a timeout. The local
+        // _tap_refund_executed_hash guard remains the primary protection.
+        $key = trim((string) $idempotency_key);
+        if ('' === $key) {
+            $key = hash('sha256', (string) $payment_intent_id . '|'
+                . ($amount === null ? 'full' : number_format((float) $amount, 2, '.', '')) . '|'
+                . strtoupper($currency));
+        }
+        $result = self::request('POST', '/refunds', $body, [
+            'Idempotency-Key' => substr($key, 0, 64),
+        ]);
+        if (is_object($result)) {
+            $result = (array) $result;
+        }
+        return $result;
     }
 
     /* ------------------------------------------------------------------ */
