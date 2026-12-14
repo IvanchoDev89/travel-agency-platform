@@ -888,7 +888,8 @@
     letter-spacing: 0.04em;
 }
 .tap-profile-field input,
-.tap-profile-field textarea {
+.tap-profile-field textarea,
+.tap-profile-field select {
     padding: 0.6rem 0.85rem;
     border: 1px solid var(--tap-border, #e2e8f0);
     border-radius: 10px;
@@ -901,12 +902,20 @@
     font-family: inherit;
 }
 .tap-profile-field input:focus,
-.tap-profile-field textarea:focus {
+.tap-profile-field textarea:focus,
+.tap-profile-field select:focus {
     background: var(--tap-surface, #fff);
     border-color: var(--tap-primary, #0d9488);
     box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.12);
     outline: none;
 }
+.tap-profile-section-title { margin: 0; font-size: 1.05rem; color: var(--tap-neutral-900, #0f172a); font-weight: 700; }
+.tap-profile-section-desc { margin: 0.25rem 0 0; color: var(--tap-neutral-500, #64748b); font-size: 0.88rem; line-height: 1.55; }
+.tap-profile-divider { margin: 1.5rem 0; border: 0; border-top: 1px solid var(--tap-border, #e2e8f0); }
+.tap-profile-badge { display:inline-flex; align-items:center; gap:0.35rem; padding:0.28rem 0.7rem; border-radius:999px; font-size:0.74rem; font-weight:700; white-space:nowrap; }
+.tap-profile-badge.ok { background:#ecfdf5; color:#047857; border:1px solid #a7f3d0; }
+.tap-profile-badge.warn { background:#fffbeb; color:#92400e; border:1px solid #fde68a; }
+.tap-profile-card-head { display:flex; align-items:flex-start; justify-content:space-between; gap:1rem; margin-bottom:1rem; flex-wrap:wrap; }
 .tap-profile-actions {
     display: flex;
     align-items: center;
