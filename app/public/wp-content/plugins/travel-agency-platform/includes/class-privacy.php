@@ -212,23 +212,36 @@ class TAP_Privacy {
         return hash_hmac('sha256', $ip, wp_salt('auth'));
     }
 
-    /** Convert legacy raw IPs to salted hashes (bounded, idempotent). */
+    /** Convert legacy raw IPs to salted hashes (idempotent, batched). */
     public static function hash_legacy_ips($limit = 100) {
         global $wpdb;
+        $limit = max(1, (int) $limit);
         $done = 0;
         foreach (['tap_consents', 'tap_privacy_requests', 'tap_audit_log'] as $table) {
             $full = $wpdb->prefix . $table;
             $cols = $wpdb->get_col("DESCRIBE {$full}");
             if (!in_array('ip', $cols, true)) { continue; }
-            $rows = $wpdb->get_results($wpdb->prepare(
-                "SELECT id, ip FROM {$full}
-                 WHERE ip <> '' AND ip IS NOT NULL AND ip NOT REGEXP '^[0-9a-f]{64}$'
-                 ORDER BY id ASC LIMIT %d",
-                max(1, (int) $limit)
-            ));
-            foreach ((array) $rows as $row) {
-                if (!filter_var($row->ip, FILTER_VALIDATE_IP)) { continue; }
-                if ($wpdb->update($full, ['ip' => self::hash_ip($row->ip)], ['id' => (int) $row->id])) { ++$done; }
+            while (true) {
+                // Filter valid raw IPs in SQL so legacy garbage (e.g. "unknown")
+                // cannot fill the batch and leave real addresses unhashed.
+                $rows = $wpdb->get_results($wpdb->prepare(
+                    "SELECT id, ip FROM {$full}
+                     WHERE ip <> '' AND ip IS NOT NULL
+                       AND ip NOT REGEXP '^[0-9a-f]{64}$'
+                       AND INET6_ATON(ip) IS NOT NULL
+                     ORDER BY id ASC LIMIT %d",
+                    $limit
+                ));
+                if (!$rows) { break; }
+                $progress = 0;
+                foreach ((array) $rows as $row) {
+                    if (!filter_var($row->ip, FILTER_VALIDATE_IP)) { continue; }
+                    if ($wpdb->update($full, ['ip' => self::hash_ip($row->ip)], ['id' => (int) $row->id])) {
+                        ++$done;
+                        ++$progress;
+                    }
+                }
+                if (count($rows) < $limit || 0 === $progress) { break; }
             }
         }
         return $done;
@@ -551,9 +564,11 @@ class TAP_Privacy {
     private static function owned_agency_ids($user_id) {
         $user_id = (int) $user_id;
         if ($user_id <= 0) { return []; }
+        // Include trashed agencies so their KYC files and payout meta are also
+        // exported/erased; get_posts() with 'any' excludes trash.
         $ids = get_posts([
             'post_type'      => 'tap_agency',
-            'post_status'    => 'any',
+            'post_status'    => array_keys(get_post_stati()),
             'posts_per_page' => -1,
             'fields'         => 'ids',
             'meta_key'       => '_tap_agency_user_id',

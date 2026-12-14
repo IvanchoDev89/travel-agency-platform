@@ -252,6 +252,28 @@ if (!is_wp_error($exp_user) && (int) $exp_user > 0) {
     ]);
     $review_id = (int) $wpdb->insert_id;
 
+    // Trashed agency: KYC files and payout details must still be exported
+    // and erased through the owner link.
+    $exp_agency = (int) wp_insert_post([
+        'post_type'   => 'tap_agency',
+        'post_status' => 'publish',
+        'post_title'  => 'Agencia ARCO ' . tap_t_suffix(),
+    ]);
+    update_post_meta($exp_agency, '_tap_agency_user_id', (int) $exp_user);
+    TAP_Agency_Payouts::save_payout_details($exp_agency, [
+        'holder' => 'Titular ARCO', 'method' => 'transfer_local',
+        'bank' => 'Banco ARCO', 'account_number' => 'CR-ARCO-001', 'currency' => 'USD',
+    ]);
+    $kyc_dir = TAP_KYC_Docs::upload_dir();
+    $kyc_file = trailingslashit($kyc_dir) . 'arco-' . tap_t_suffix() . '.bin';
+    file_put_contents($kyc_file, TAP_KYC_Docs::encrypt('kyc-arco'));
+    $wpdb->insert($p . 'tap_kyc_documents', [
+        'agency_id' => $exp_agency, 'doc_type' => 'id_front', 'file_path' => $kyc_file,
+        'file_name' => 'id-front.jpg', 'mime' => 'image/jpeg', 'file_size' => 8, 'is_encrypted' => 1,
+    ]);
+    $kyc_id = (int) $wpdb->insert_id;
+    wp_trash_post($exp_agency);
+
     // Registration callbacks.
     $exporters = TAP_Privacy::register_exporter([]);
     $erasers   = TAP_Privacy::register_eraser([]);
@@ -273,7 +295,7 @@ if (!is_wp_error($exp_user) && (int) $exp_user > 0) {
         }
     }
     tap_t_assert(true === ($export['done'] ?? false), 'export reports done');
-    foreach (['tap_bookings', 'tap_leads', 'tap_consents', 'tap_reviews'] as $gid) {
+    foreach (['tap_bookings', 'tap_leads', 'tap_consents', 'tap_reviews', 'tap_agency_payout_details', 'tap_kyc_documents'] as $gid) {
         tap_t_assert(in_array($gid, $groups, true), "export includes group {$gid}");
     }
     $export_flat = wp_json_encode($export);
@@ -288,10 +310,16 @@ if (!is_wp_error($exp_user) && (int) $exp_user > 0) {
     tap_t_assert(!$wpdb->get_var($wpdb->prepare("SELECT id FROM {$p}tap_consents WHERE email = %s", $exp_email)), 'consents erased');
     $kept = TAP_Booking::get_booking($exp_booking);
     tap_t_assert($kept && '' === (string) $kept->guest_email, 'booking row retained but guest email anonymised');
+    tap_t_assert('' === (string) get_post_meta($exp_agency, '_tap_payout_holder', true), 'trashed agency payout details erased');
+    tap_t_assert(!$wpdb->get_var($wpdb->prepare("SELECT id FROM {$p}tap_kyc_documents WHERE id = %d", $kyc_id)), 'trashed agency KYC row erased');
+    tap_t_assert(!file_exists($kyc_file), 'trashed agency KYC file erased');
 
     tap_t_cleanup_bookings([$exp_booking]);
     $wpdb->delete($p . 'tap_leads', ['email' => $exp_email]);
     $wpdb->delete($p . 'tap_consents', ['email' => $exp_email]);
+    if (file_exists($kyc_file)) { @unlink($kyc_file); }
+    $wpdb->delete($p . 'tap_kyc_documents', ['id' => $kyc_id]);
+    wp_delete_post($exp_agency, true);
     wp_delete_user((int) $exp_user);
 }
 

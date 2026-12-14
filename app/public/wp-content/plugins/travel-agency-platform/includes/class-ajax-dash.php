@@ -218,7 +218,7 @@ continue;
         $payout_currency = strtoupper(sanitize_text_field(wp_unslash($_POST['payout_currency'] ?? '')));
         $payout_notes = sanitize_textarea_field(wp_unslash($_POST['payout_notes'] ?? ''));
 
-        if (function_exists('mb_substr')) { $payout_account_number = mb_substr($payout_account_number, 0, 64); }
+        $payout_account_number = function_exists('mb_substr') ? mb_substr($payout_account_number, 0, 64) : substr($payout_account_number, 0, 64);
         if ('' !== $payout_iban && class_exists('TAP_Agency_Payouts') && !TAP_Agency_Payouts::is_valid_iban($payout_iban)) {
             wp_send_json_error(['message' => __('El IBAN no es válido. Revisa los dígitos o déjalo vacío si no aplica.', 'travel-agency-platform')], 400);
         }

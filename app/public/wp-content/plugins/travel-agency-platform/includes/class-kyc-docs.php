@@ -67,6 +67,38 @@ class TAP_KYC_Docs {
         return $dir;
     }
 
+    /**
+     * Replace a private file atomically: write a sibling temp file, then
+     * rename it over the destination so a crash never leaves a truncated
+     * document (and never exposes the new bytes outside the private dir).
+     */
+    private static function write_private_file($path, $bytes) {
+        $path = (string) $path;
+        $base = realpath(self::upload_dir());
+        $dir = realpath(dirname($path));
+        if (!$base || !$dir || 0 !== strpos($dir . DIRECTORY_SEPARATOR, $base . DIRECTORY_SEPARATOR)) {
+            return false;
+        }
+        if (!is_dir($dir) || !is_writable($dir)) { return false; }
+        try {
+            $tmp = $path . '.tmp-' . bin2hex(random_bytes(8));
+        } catch (Throwable $e) {
+            return false;
+        }
+        $bytes = (string) $bytes;
+        if (strlen($bytes) !== file_put_contents($tmp, $bytes, LOCK_EX)) { // phpcs:ignore WordPress.WP.AlternativeFunctions
+            @unlink($tmp); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+            return false;
+        }
+        @chmod($tmp, 0600); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+        if (!@rename($tmp, $path)) { // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+            @unlink($tmp); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+            return false;
+        }
+        @chmod($path, 0600); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+        return true;
+    }
+
     /** Derive the AES key from WordPress salts (and an optional env constant). */
     public static function encryption_key() {
         $extra = defined('TAP_KYC_KEY') ? (string) TAP_KYC_KEY : '';
@@ -141,11 +173,10 @@ class TAP_KYC_Docs {
 
     /** Run pending at-rest encryption migrations in small batches. */
     public static function maybe_encrypt_legacy() {
-        if ('done' !== get_option('tap_kyc_encryption_migrated')) {
-            $done = self::encrypt_legacy(20);
-            if ($done < 20) {
-                update_option('tap_kyc_encryption_migrated', 'done', false);
-            }
+        // '2' = cursor-based migration finished. A legacy 'done' value triggers
+        // one rescan so rows skipped by the old non-cursor loop are retried.
+        if ('2' !== get_option('tap_kyc_encryption_migrated')) {
+            self::encrypt_legacy(20);
         }
         if ('done' !== get_option('tap_kyc_cbc_migrated')) {
             self::reencrypt_legacy_cbc(20);
@@ -155,21 +186,33 @@ class TAP_KYC_Docs {
     /** Gradually encrypt legacy uploads (bounded so a request stays fast). */
     public static function encrypt_legacy($limit = 20) {
         global $wpdb;
+        $limit = max(1, (int) $limit);
+        $cursor = (int) get_option('tap_kyc_plain_cursor', 0);
         $rows = $wpdb->get_results($wpdb->prepare(
-            'SELECT id, file_path, is_encrypted FROM ' . self::table() . ' WHERE is_encrypted = 0 ORDER BY id ASC LIMIT %d',
-            max(1, (int) $limit)
+            'SELECT id, file_path FROM ' . self::table() . ' WHERE id > %d AND is_encrypted = 0 ORDER BY id ASC LIMIT %d',
+            $cursor,
+            $limit
         ));
+        if (!$rows) {
+            update_option('tap_kyc_encryption_migrated', '2', false);
+            return 0;
+        }
         $done = 0;
+        $last = $cursor;
         foreach ((array) $rows as $doc) {
+            $last = (int) $doc->id;
             if (!is_readable($doc->file_path)) { continue; }
             $plain = self::decrypt(file_get_contents($doc->file_path)); // phpcs:ignore WordPress.WP.AlternativeFunctions
             if (false === $plain) { continue; }
             $encrypted = self::encrypt($plain);
             if (false === $encrypted) { continue; }
-            if (false !== file_put_contents($doc->file_path, $encrypted) // phpcs:ignore WordPress.WP.AlternativeFunctions
-                && $wpdb->update(self::table(), ['is_encrypted' => 1], ['id' => (int) $doc->id])) {
-                ++$done;
-            }
+            if (!self::write_private_file($doc->file_path, $encrypted)) { continue; }
+            $wpdb->update(self::table(), ['is_encrypted' => 1], ['id' => (int) $doc->id]);
+            ++$done;
+        }
+        update_option('tap_kyc_plain_cursor', $last, false);
+        if (count($rows) < $limit) {
+            update_option('tap_kyc_encryption_migrated', '2', false);
         }
         return $done;
     }
@@ -205,8 +248,7 @@ class TAP_KYC_Docs {
             if (false === $plain) { continue; }
             $encrypted = self::encrypt($plain);
             if (false === $encrypted) { continue; }
-            if (false !== file_put_contents($doc->file_path, $encrypted, LOCK_EX)) { // phpcs:ignore WordPress.WP.AlternativeFunctions
-                @chmod($doc->file_path, 0600); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+            if (self::write_private_file($doc->file_path, $encrypted)) {
                 ++$done;
             }
         }
@@ -276,11 +318,9 @@ class TAP_KYC_Docs {
         if (false === $encrypted) {
             return new WP_Error('no_crypto', __('El servidor no puede cifrar el documento; contacta a soporte.', 'travel-agency-platform'));
         }
-        if (false === file_put_contents($path, $encrypted, LOCK_EX) // phpcs:ignore WordPress.WP.AlternativeFunctions
-            || !file_exists($path)) {
+        if (!self::write_private_file($path, $encrypted)) {
             return new WP_Error('move_failed', __('No se pudo guardar el archivo.', 'travel-agency-platform'));
         }
-        @chmod($path, 0600); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
         global $wpdb;
         $inserted = $wpdb->insert(self::table(), [
             'agency_id' => $agency_id,

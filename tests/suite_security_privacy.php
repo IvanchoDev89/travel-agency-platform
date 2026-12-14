@@ -39,6 +39,24 @@ $legacy_id = (int) $wpdb->insert_id;
 for ($i = 0; $i < 20; $i++) { TAP_Privacy::hash_legacy_ips(200); }
 $legacy_ip = (string) $wpdb->get_var($wpdb->prepare('SELECT ip FROM ' . $wpdb->prefix . 'tap_consents WHERE id = %d', $legacy_id));
 tap_t_assert(64 === strlen($legacy_ip) && false === filter_var($legacy_ip, FILTER_VALIDATE_IP), 'legacy raw IPs are migrated to hashes');
+
+$wpdb->insert($wpdb->prefix . 'tap_consents', [
+    'email' => 'garbage-' . strtolower($sfx) . '@example.test',
+    'scope' => 'booking', 'policy_version' => '1.0', 'ip' => 'not-an-ip',
+]);
+$garbage_id = (int) $wpdb->insert_id;
+$wpdb->insert($wpdb->prefix . 'tap_consents', [
+    'email' => 'legacy2-' . strtolower($sfx) . '@example.test',
+    'scope' => 'booking', 'policy_version' => '1.0', 'ip' => '198.51.100.' . mt_rand(1, 250),
+]);
+$legacy2_id = (int) $wpdb->insert_id;
+TAP_Privacy::hash_legacy_ips(1);
+$legacy2_ip = (string) $wpdb->get_var($wpdb->prepare('SELECT ip FROM ' . $wpdb->prefix . 'tap_consents WHERE id = %d', $legacy2_id));
+$garbage_ip = (string) $wpdb->get_var($wpdb->prepare('SELECT ip FROM ' . $wpdb->prefix . 'tap_consents WHERE id = %d', $garbage_id));
+tap_t_assert(64 === strlen($legacy2_ip) && false === filter_var($legacy2_ip, FILTER_VALIDATE_IP), 'invalid legacy IP rows do not starve the batch');
+tap_t_assert('not-an-ip' === $garbage_ip, 'non-IP legacy values are left untouched');
+$wpdb->delete($wpdb->prefix . 'tap_consents', ['id' => $garbage_id]);
+$wpdb->delete($wpdb->prefix . 'tap_consents', ['id' => $legacy2_id]);
 $privacy_src = (string) file_get_contents($base . 'includes/class-privacy.php');
 tap_t_assert(false === strpos($privacy_src, "'ip'             => isset(\$_SERVER") && false === strpos($privacy_src, "'ip'         => isset(\$_SERVER"),
     'no new raw IP writes remain');

@@ -160,35 +160,52 @@ class TAP_Agency_Payouts {
     /** Encrypt legacy plaintext payout meta in bounded batches. */
     public static function encrypt_legacy_payout_details($limit = 20) {
         global $wpdb;
+        $limit = max(1, (int) $limit);
+        $cursor = (int) get_option('tap_payout_crypto_cursor', 0);
         $meta_keys = array_values(self::meta_map());
         $placeholders = implode(',', array_fill(0, count($meta_keys), '%s'));
-        $args = array_merge($meta_keys, [self::SECRET_PREFIX . '%', self::SECRET_FALLBACK_PREFIX . '%', max(1, (int) $limit)]);
+        $args = array_merge($meta_keys, [
+            self::SECRET_PREFIX . '%',
+            self::SECRET_FALLBACK_PREFIX . '%',
+            $cursor,
+            $limit,
+        ]);
         $rows = $wpdb->get_results($wpdb->prepare(
             "SELECT meta_id, meta_value FROM {$wpdb->postmeta}
              WHERE meta_key IN ({$placeholders}) AND meta_value <> ''
                AND meta_value NOT LIKE %s AND meta_value NOT LIKE %s
+               AND meta_id > %d
              ORDER BY meta_id ASC LIMIT %d",
             $args
         ));
+        if (!$rows) {
+            update_option('tap_payout_crypto_migrated', '2', false);
+            return 0;
+        }
         $done = 0;
+        $last = $cursor;
         foreach ((array) $rows as $row) {
+            $last = (int) $row->meta_id;
             $cipher = self::encrypt_secret((string) $row->meta_value);
             if (false === $cipher) { continue; }
             if (false !== $wpdb->update($wpdb->postmeta, ['meta_value' => $cipher], ['meta_id' => (int) $row->meta_id])) {
                 ++$done;
             }
         }
+        update_option('tap_payout_crypto_cursor', $last, false);
+        if (count($rows) < $limit) {
+            update_option('tap_payout_crypto_migrated', '2', false);
+        }
         return $done;
     }
 
     /** Run the legacy encryption migration once, in small batches. */
     public static function maybe_encrypt_legacy() {
-        if ('done' === get_option('tap_payout_crypto_migrated')) { return; }
+        // '2' = cursor-based migration finished. A legacy 'done' value triggers
+        // one rescan so rows skipped by the old non-cursor loop are retried.
+        if ('2' === get_option('tap_payout_crypto_migrated')) { return; }
         if (!function_exists('openssl_encrypt')) { return; }
-        $done = self::encrypt_legacy_payout_details(20);
-        if ($done < 20) {
-            update_option('tap_payout_crypto_migrated', 'done', false);
-        }
+        self::encrypt_legacy_payout_details(20);
     }
 
     public static function add_page() {
@@ -356,14 +373,17 @@ class TAP_Agency_Payouts {
             TAP_Payouts::release_lock($lock);
             return new WP_Error('nothing_to_pay', __('No hay saldo disponible para liquidar.', 'travel-agency-platform'));
         }
-        $wpdb->insert(self::table(), [
+        $inserted = $wpdb->insert(self::table(), [
             'agency_id' => $agency_id,
             'amount' => $earnings['available'],
             'status' => 'pending',
         ]);
-        $payout_id = (int) $wpdb->insert_id;
+        $payout_id = $inserted ? (int) $wpdb->insert_id : 0;
         TAP_Payouts::release_lock($lock);
-        if ($payout_id && class_exists('TAP_Audit_Log')) {
+        if (!$payout_id) {
+            return new WP_Error('save_failed', __('No se pudo registrar la solicitud. Inténtalo de nuevo.', 'travel-agency-platform'));
+        }
+        if (class_exists('TAP_Audit_Log')) {
             TAP_Audit_Log::log('agency_payout_requested', 'agency', $agency_id, 'Liquidación #' . $payout_id . ' · ' . TAP_Currency::fmt($earnings['available']), $agency_id, $user_id);
         }
         return $payout_id;
