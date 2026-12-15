@@ -79,13 +79,16 @@ class TAP_Finance_Exceptions {
             }
         }
 
-        $failed = $wpdb->get_results($wpdb->prepare(
-            "SELECT b.id, b.booking_code, pm.meta_value detail
+        // Refund errors live in the dedicated booking-meta table; keep the
+        // legacy postmeta join so pre-migration rows stay visible too.
+        $failed = $wpdb->get_results(
+            "SELECT b.id, b.booking_code, COALESCE(bm.meta_value, pm.meta_value) detail
                FROM {$b} b
-               JOIN {$wpdb->postmeta} pm ON pm.post_id = b.id AND pm.meta_key = '_tap_refund_error'
-              WHERE pm.meta_value <> '' AND pm.meta_value IS NOT NULL
+               LEFT JOIN {$wpdb->prefix}tap_booking_meta bm ON bm.booking_id = b.id AND bm.meta_key = '_tap_refund_error'
+               LEFT JOIN {$wpdb->postmeta} pm ON pm.post_id = b.id AND pm.meta_key = '_tap_refund_error'
+              WHERE COALESCE(bm.meta_value, pm.meta_value, '') <> ''
               ORDER BY b.id DESC LIMIT 50"
-        ));
+        );
         foreach ((array) $failed as $r) {
             $out[] = [
                 'type'   => __('Reembolso fallido', 'travel-agency-platform'),

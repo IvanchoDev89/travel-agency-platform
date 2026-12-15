@@ -50,9 +50,8 @@ class TAP_Dashboard_Money {
                         // an admin settle cannot interleave with a concurrent
                         // agency payout request over the same bookings. If the
                         // lock cannot be taken we must not settle unprotected.
-                        $lock   = 'tap_payout_request_' . $agency_id;
-                        $locked = 1 === (int) $wpdb->get_var($wpdb->prepare("SELECT GET_LOCK(%s, 5)", $lock));
-                        if (!$locked) {
+                        $lock = TAP_Payouts::acquire_lock('commission_payout', $agency_id);
+                        if ('' === $lock) {
                             continue;
                         }
                         $c_placeholders = implode(',', array_fill(0, count($candidate_ids), '%d'));
@@ -67,13 +66,13 @@ class TAP_Dashboard_Money {
                                AND NOT EXISTS (
                                    SELECT 1 FROM {$p_table} p
                                     JOIN {$wpdb->prefix}tap_payout_bookings l ON l.payout_id = p.id
-                                    WHERE p.status = 'pending'
+                                    WHERE p.status IN ('pending', 'completed')
                                       AND l.booking_id = {$b_table}.id
                                )",
                             array_merge([$agency_id], $candidate_ids)
                         ));
                         if (!$fresh) {
-                            $wpdb->query($wpdb->prepare("SELECT RELEASE_LOCK(%s)", $lock));
+                            TAP_Payouts::release_lock($lock);
                             continue;
                         }
                         $agency_ids = array_map(static fn($r) => (int) $r->id, $fresh);
@@ -103,14 +102,14 @@ class TAP_Dashboard_Money {
                         if (!$payment_id) {
                             // Never mark commissions paid without the ledger row
                             // that proves the transfer.
-                            $wpdb->query($wpdb->prepare("SELECT RELEASE_LOCK(%s)", $lock));
+                            TAP_Payouts::release_lock($lock);
                             continue;
                         }
                         $id_list = implode(',', array_map('intval', $agency_ids));
                         // CAS: only bookings still 'owed' flip to 'paid', so a
                         // concurrent dispute/cancel can never be overwritten.
                         $wpdb->query("UPDATE {$b_table} SET commission_status = 'paid' WHERE id IN ({$id_list}) AND commission_status = 'owed'");
-                        $wpdb->query($wpdb->prepare("SELECT RELEASE_LOCK(%s)", $lock));
+                        TAP_Payouts::release_lock($lock);
                         $settled = true;
                         do_action('tap_commission_paid', $agency_id, $payment_id);
                     }
@@ -138,9 +137,8 @@ class TAP_Dashboard_Money {
                 ? (int) $wpdb->get_var($wpdb->prepare("SELECT agency_id FROM {$b_table} WHERE id = %d", $booking_id))
                 : 0;
             if ($agency_for_booking > 0) {
-                $lock   = 'tap_payout_request_' . $agency_for_booking;
-                $locked = 1 === (int) $wpdb->get_var($wpdb->prepare("SELECT GET_LOCK(%s, 5)", $lock));
-                if ($locked) {
+                $lock   = TAP_Payouts::acquire_lock('commission_payout', $agency_for_booking);
+                if ('' !== $lock) {
                     $booking = $wpdb->get_row($wpdb->prepare(
                         "SELECT * FROM {$b_table} b
                           WHERE b.id = %d
@@ -151,7 +149,7 @@ class TAP_Dashboard_Money {
                             AND NOT EXISTS (
                                 SELECT 1 FROM {$p_table} p
                                  JOIN {$wpdb->prefix}tap_payout_bookings l ON l.payout_id = p.id
-                                 WHERE p.status = 'pending'
+                                 WHERE p.status IN ('pending', 'completed')
                                    AND l.booking_id = b.id
                             )",
                         $booking_id
@@ -190,7 +188,7 @@ class TAP_Dashboard_Money {
                 }
             }
             if ('' !== $lock) {
-                $wpdb->query($wpdb->prepare("SELECT RELEASE_LOCK(%s)", $lock));
+                TAP_Payouts::release_lock($lock);
             }
             wp_safe_redirect(admin_url('admin.php?page=tap-commissions&status=' . sanitize_key(wp_unslash($_POST['filter'] ?? 'all'))));
             exit;

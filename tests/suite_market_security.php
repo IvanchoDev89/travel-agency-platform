@@ -429,6 +429,65 @@ if ($referrer > 0) {
     tap_t_assert(0 === (int) TAP_Loyalty::balance($referrer), 'full refund claws back all referral points');
 }
 
+/* --- 8) finance exceptions read the dedicated meta table; completed payouts
+        cannot be settled twice ------------------------------------------------ */
+$exc_booking = tap_t_seed_booking([
+    'booking_code' => 'MS-EXC-' . $sfx, 'total_amount' => 100,
+    'payment_status' => 'paid', 'status' => 'confirmed',
+]);
+$cleanup_bookings[] = $exc_booking;
+TAP_Booking_Meta::update($exc_booking, '_tap_refund_error', 'boom-dedicated-' . $sfx);
+$found_exc = false;
+foreach ((array) TAP_Finance_Exceptions::issues() as $issue) {
+    if ((int) ($issue['booking'] ?? 0) === (int) $exc_booking && false !== strpos((string) ($issue['detail'] ?? ''), 'boom-dedicated')) {
+        $found_exc = true;
+        break;
+    }
+}
+tap_t_assert($found_exc, 'finance exceptions surface refund errors from the dedicated booking-meta table');
+
+$db_booking = tap_t_seed_booking([
+    'booking_code' => 'MS-DBL-' . $sfx, 'total_amount' => 100,
+    'commission_amount' => 10, 'commission_status' => 'owed',
+    'payment_status' => 'paid', 'status' => 'confirmed',
+]);
+$cleanup_bookings[] = $db_booking;
+$wpdb->insert($wpdb->prefix . 'tap_commission_payments', [
+    'agency_id' => (int) TAP_Booking::get_booking($db_booking)->agency_id,
+    'amount' => 10, 'booking_ids' => (string) $db_booking,
+    'method' => 'bank_transfer', 'source' => 'admin', 'status' => 'completed',
+    'paid_at' => current_time('mysql'),
+]);
+$other_payout = (int) $wpdb->insert_id;
+TAP_Payouts::set_links($other_payout, [$db_booking]);
+$wpdb->insert($wpdb->prefix . 'tap_commission_payments', [
+    'agency_id' => (int) TAP_Booking::get_booking($db_booking)->agency_id,
+    'amount' => 10, 'booking_ids' => (string) $db_booking,
+    'method' => 'bank_transfer', 'source' => 'agency', 'status' => 'pending',
+]);
+$pending_payout = (int) $wpdb->insert_id;
+TAP_Payouts::set_links($pending_payout, [$db_booking]);
+tap_t_assert(true === TAP_Payouts::complete($pending_payout), 'agency-source payout completes');
+$pending_row = $wpdb->get_row($wpdb->prepare('SELECT amount FROM ' . $wpdb->prefix . 'tap_commission_payments WHERE id = %d', $pending_payout));
+tap_t_assert($pending_row && abs((float) $pending_row->amount) < 0.01, 'booking already in a completed payout is not settled a second time');
+tap_t_assert('owed' === TAP_Booking::get_booking($db_booking)->commission_status, 'double-settle guard leaves the commission state untouched for review');
+$found_inv = false;
+foreach ((array) TAP_Money_Ledger::check_invariants() as $issue) {
+    if ((int) ($issue['booking'] ?? 0) === (int) $db_booking && false !== strpos((string) ($issue['type'] ?? ''), 'Payout completado')) {
+        $found_inv = true;
+        break;
+    }
+}
+tap_t_assert($found_inv, 'ledger invariant flags a completed payout whose booking is still owed');
+$wpdb->delete(TAP_Payouts::link_table(), ['payout_id' => $other_payout]);
+$wpdb->delete(TAP_Payouts::link_table(), ['payout_id' => $pending_payout]);
+$wpdb->delete($wpdb->prefix . 'tap_commission_payments', ['id' => $other_payout]);
+$wpdb->delete($wpdb->prefix . 'tap_commission_payments', ['id' => $pending_payout]);
+
+$dm_src = (string) file_get_contents(dirname(__DIR__) . '/app/public/wp-content/plugins/travel-agency-platform/includes/class-dashboard-money.php');
+tap_t_assert(false !== strpos($dm_src, "acquire_lock('commission_payout'"), 'dashboard commission settle uses the centralized payout lock');
+tap_t_assert(false === strpos($dm_src, 'tap_payout_request_'), 'stale ad-hoc lock name is gone from commission settlements');
+
 /* --- cleanup ----------------------------------------------------------------- */
 foreach ($cleanup_affiliates as $aid) {
     $wpdb->query('DELETE FROM ' . TAP_Affiliates::payout_items_table() . ' WHERE payout_id IN (SELECT id FROM ' . TAP_Affiliates::payouts_table() . ' WHERE affiliate_id = ' . (int) $aid . ')');

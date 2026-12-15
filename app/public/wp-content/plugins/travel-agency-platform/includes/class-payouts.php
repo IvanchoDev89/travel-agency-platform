@@ -115,14 +115,20 @@ class TAP_Payouts {
                 // Re-check eligibility so a booking disputed, cancelled or
                 // refunded since the request (which froze/voided its commission)
                 // is never paid out on top of the frozen amount.
-                $eligible = $wpdb->get_results(
-                    "SELECT id, commission_amount FROM {$wpdb->prefix}tap_bookings
-                      WHERE id IN ({$in})
-                        AND commission_status = 'owed'
-                        AND payment_status = 'paid'
-                        AND commission_amount > 0
-                        AND status NOT IN ('cancelled', 'refunded')"
-                );
+                $eligible = $wpdb->get_results($wpdb->prepare(
+                    "SELECT id, commission_amount FROM {$wpdb->prefix}tap_bookings b
+                      WHERE b.id IN ({$in})
+                        AND b.commission_status = 'owed'
+                        AND b.payment_status = 'paid'
+                        AND b.commission_amount > 0
+                        AND b.status NOT IN ('cancelled', 'refunded')
+                        AND NOT EXISTS (
+                            SELECT 1 FROM {$wpdb->prefix}tap_commission_payments op
+                              JOIN " . self::link_table() . " ol ON ol.payout_id = op.id
+                             WHERE op.id <> %d AND op.status = 'completed' AND ol.booking_id = b.id
+                        )",
+                    $payment_id
+                ));
                 // Reconcile the ledger amount with what is actually being
                 // settled now: disputes/refunds/voids since the request shrink
                 // the eligible set and the row must not claim more.

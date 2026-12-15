@@ -173,6 +173,26 @@ class TAP_Money_Ledger {
             ];
         }
 
+        // Mirror image of the previous check: a completed payout whose
+        // bookings still say 'owed' means the settlement died halfway (or
+        // was completed without flipping the bookings) and must be reviewed
+        // before anyone settles them again.
+        $rows = $wpdb->get_results(
+            "SELECT b.id, b.booking_code FROM {$b} b
+              JOIN {$l} lnk ON lnk.booking_id = b.id
+              JOIN {$p} pay ON pay.id = lnk.payout_id AND pay.status = 'completed'
+             WHERE b.commission_status = 'owed' AND b.commission_amount > 0
+             LIMIT 50"
+        );
+        foreach ((array) $rows as $r) {
+            $issues[] = [
+                'type' => __('Payout completado con comisión aún por cobrar', 'travel-agency-platform'),
+                'booking' => (int) $r->id,
+                'code' => (string) $r->booking_code,
+                'detail' => __('Hay una transferencia completada pero la comisión sigue "por cobrar".', 'travel-agency-platform'),
+            ];
+        }
+
         $rows = $wpdb->get_results(
             "SELECT id, booking_code, amount_paid FROM {$b}
               WHERE payment_status = 'refunded' AND amount_paid > 0.01 LIMIT 50"

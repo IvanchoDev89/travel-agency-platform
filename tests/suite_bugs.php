@@ -352,7 +352,7 @@ $dm_single_seg   = ($dm_single_start !== false && $dm_single_end !== false && $d
     ? substr($admin_block, $dm_single_start, $dm_single_end - $dm_single_start)
     : '';
 tap_t_assert('' !== $dm_single_seg, 'single admin settle handler located for inspection');
-tap_t_assert(strpos($dm_single_seg, 'GET_LOCK') !== false, 'single admin settle serializes with the per-agency payout lock');
+tap_t_assert(strpos($dm_single_seg, "acquire_lock('commission_payout'") !== false, 'single admin settle serializes with the per-agency payout lock');
 
 // Source-level guard for the logged-in booking throttle (the guest branch
 // only throttles logged-out visitors; a registered account could flood an
