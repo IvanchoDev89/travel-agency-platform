@@ -488,6 +488,20 @@ $dm_src = (string) file_get_contents(dirname(__DIR__) . '/app/public/wp-content/
 tap_t_assert(false !== strpos($dm_src, "acquire_lock('commission_payout'"), 'dashboard commission settle uses the centralized payout lock');
 tap_t_assert(false === strpos($dm_src, 'tap_payout_request_'), 'stale ad-hoc lock name is gone from commission settlements');
 
+/* --- 9) loyalty redemption cannot double-spend a balance -------------------- */
+$loyal_user = tap_t_make_subscriber();
+if ($loyal_user > 0) {
+    $cleanup_users[] = $loyal_user;
+    $wpdb->delete($wpdb->prefix . 'tap_loyalty_points', ['user_id' => $loyal_user]);
+    TAP_Loyalty::award($loyal_user, 100, 'booking', 987650);
+    $first_redeem = TAP_Loyalty::redeem($loyal_user, 100);
+    tap_t_assert(abs((float) $first_redeem - 1.0) < 0.01, 'first redemption spends the awarded points once');
+    tap_t_assert(0 === (int) TAP_Loyalty::balance($loyal_user), 'balance is empty after redemption');
+    tap_t_assert(0.0 === (float) TAP_Loyalty::redeem($loyal_user, 100), 'second redemption against an empty balance is refused');
+    $loyal_src = (string) file_get_contents(dirname(__DIR__) . '/app/public/wp-content/plugins/travel-agency-platform/includes/class-loyalty.php');
+    tap_t_assert(false !== strpos($loyal_src, "acquire_lock('loyalty'"), 'loyalty award/redeem serialize on the per-user lock');
+}
+
 /* --- cleanup ----------------------------------------------------------------- */
 foreach ($cleanup_affiliates as $aid) {
     $wpdb->query('DELETE FROM ' . TAP_Affiliates::payout_items_table() . ' WHERE payout_id IN (SELECT id FROM ' . TAP_Affiliates::payouts_table() . ' WHERE affiliate_id = ' . (int) $aid . ')');
@@ -503,6 +517,9 @@ foreach ($cleanup_coupons as $cid) {
 }
 tap_t_cleanup_bookings($cleanup_bookings);
 $wpdb->delete($wpdb->prefix . 'tap_loyalty_points', ['user_id' => (int) ($referrer ?? 0)]);
+if (!empty($loyal_user)) {
+    $wpdb->delete($wpdb->prefix . 'tap_loyalty_points', ['user_id' => (int) $loyal_user]);
+}
 $wpdb->query($wpdb->prepare('DELETE FROM ' . TAP_Customer_Referrals::table() . ' WHERE referral_code = %s', 'MSREF' . strtoupper($sfx)));
 foreach ($cleanup_users as $uid) {
     if ($uid) {

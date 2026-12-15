@@ -78,12 +78,22 @@ class TAP_Loyalty {
         $user_id   = (int) $user_id;
         $source    = sanitize_key($source);
         $source_id = (int) $source_id;
+        // Serialize the idempotency check + insert per user so two concurrent
+        // completions/credits for the same source cannot both pass the check.
+        $lock = '';
+        if ($source_id > 0 && class_exists('TAP_Payouts')) {
+            $lock = TAP_Payouts::acquire_lock('loyalty', $user_id);
+            if ('' === $lock) {
+                return 0;
+            }
+        }
         if ($source_id > 0) {
             $existing = (int) $wpdb->get_var($wpdb->prepare(
                 'SELECT COUNT(*) FROM ' . self::table() . ' WHERE user_id = %d AND source = %s AND source_id = %d AND points > 0',
                 $user_id, $source, $source_id
             ));
             if ($existing > 0) {
+                TAP_Payouts::release_lock($lock);
                 return 0;
             }
         }
@@ -94,7 +104,9 @@ class TAP_Loyalty {
             'source_id'  => $source_id,
             'expires_at' => gmdate('Y-m-d H:i:s', strtotime('+12 months')),
         ]);
-        return (int) $wpdb->insert_id;
+        $id = (int) $wpdb->insert_id;
+        TAP_Payouts::release_lock($lock);
+        return $id;
     }
 
     /**
@@ -118,22 +130,35 @@ class TAP_Loyalty {
 
     /** Redeem points for a discount. Returns discount amount or 0. */
     public static function redeem($user_id, $points) {
+        global $wpdb;
         $points = (int) $points;
         if ($points <= 0) return 0;
+        $user_id = (int) $user_id;
+        // Serialize balance check + deduction per user: without the lock two
+        // concurrent redemptions could both spend the same balance.
+        $lock = '';
+        if (class_exists('TAP_Payouts')) {
+            $lock = TAP_Payouts::acquire_lock('loyalty', $user_id);
+            if ('' === $lock) {
+                return 0;
+            }
+        }
         $balance = self::balance($user_id);
-        if ($points > $balance) return 0;
         $rate = self::points_per_redemption_unit();
-        $discount = floor($points / $rate);
-        if ($discount <= 0) return 0;
+        $discount = $rate > 0 ? floor($points / $rate) : 0;
+        if ($points > $balance || $discount <= 0) {
+            TAP_Payouts::release_lock($lock);
+            return 0;
+        }
         $actual_points = $discount * $rate;
-        global $wpdb;
         $wpdb->insert(self::table(), [
-            'user_id'    => (int) $user_id,
+            'user_id'    => $user_id,
             'points'     => -$actual_points,
             'source'     => 'redemption',
             'source_id'  => 0,
             'expires_at' => null,
         ]);
+        TAP_Payouts::release_lock($lock);
         return (float) $discount;
     }
 
