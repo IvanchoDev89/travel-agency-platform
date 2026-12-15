@@ -2263,16 +2263,18 @@ class TAP_Booking {
     }
 
     /**
-     * Per-request memo for booking rows. Reads are cloned on the way out so
-     * caller mutations never pollute the memo. Every write path in this
-     * plugin must call forget_booking() after touching the row — see the
-     * call sites in create/update_status/apply_cancellation/record_paid_capture
-     * and the external writers (money-state, payouts, disputes, refunds).
+     * Booking reads always hit the database. A per-request memo was tried
+     * and reverted: writers outside this class (direct $wpdb updates in
+     * other modules, themes or filters) cannot be enumerated reliably, and
+     * serving a stale row to the money-state machine or the ledger is a
+     * correctness bug worth far more than the 1–3 queries saved.
+     * forget_booking() remains as a no-op-safe invalidation hook for any
+     * future caller-managed caching.
      */
     private static $booking_memo = [];
     private static $booking_code_memo = [];
 
-    /** Invalidate the memo for one booking (or all when $id is 0). */
+    /** Kept for call-site compatibility; reads are always fresh. */
     public static function forget_booking($booking_id = 0) {
         if (!$booking_id) {
             self::$booking_memo = [];
@@ -2289,36 +2291,19 @@ class TAP_Booking {
     }
 
     public static function get_booking($booking_id) {
-        $booking_id = (int) $booking_id;
-        if (array_key_exists($booking_id, self::$booking_memo)) {
-            $memo_row = self::$booking_memo[$booking_id];
-            return $memo_row ? clone $memo_row : null;
-        }
         global $wpdb;
-        $row = $wpdb->get_row($wpdb->prepare(
+        return $wpdb->get_row($wpdb->prepare(
             "SELECT * FROM {$wpdb->prefix}tap_bookings WHERE id = %d",
             $booking_id
         ));
-        self::$booking_memo[$booking_id] = $row ? clone $row : null;
-        return $row;
     }
 
     public static function get_booking_by_code($code) {
-        $code = (string) $code;
-        if (array_key_exists($code, self::$booking_code_memo)) {
-            $memo_row = self::$booking_code_memo[$code];
-            return $memo_row ? clone $memo_row : null;
-        }
         global $wpdb;
-        $row = $wpdb->get_row($wpdb->prepare(
+        return $wpdb->get_row($wpdb->prepare(
             "SELECT * FROM {$wpdb->prefix}tap_bookings WHERE booking_code = %s",
             $code
         ));
-        self::$booking_code_memo[$code] = $row ? clone $row : null;
-        if ($row) {
-            self::$booking_memo[(int) $row->id] = clone $row;
-        }
-        return $row;
     }
 
     public static function get_latest_bookings($limit = 8) {

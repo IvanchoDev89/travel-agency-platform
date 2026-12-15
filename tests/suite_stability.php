@@ -65,9 +65,9 @@ $wpdb->delete($wpdb->prefix . 'tap_bookings', ['id' => $bm_booking]);
 
 /* --- money source wiring ------------------------------------------------------ */
 $money = (string) file_get_contents($base . 'class-dashboard-money.php');
-tap_t_assert(2 === substr_count($money, "SELECT GET_LOCK(%s, 5)\", \$lock)") || false !== strpos($money, 'GET_LOCK'),
+tap_t_assert(2 === substr_count($money, "acquire_lock('commission_payout'"),
     'payout locking present');
-tap_t_assert(false !== strpos($money, 'GET_LOCK(%s, 5)", $lock)'), 'payout lock uses get_var, not query()');
+tap_t_assert(false !== strpos($money, "TAP_Payouts::release_lock(\$lock)"), 'payout locks are released through the central helper');
 $commerce = (string) file_get_contents($base . 'class-ajax-commerce.php');
 tap_t_assert(false !== strpos($commerce, "is_wp_error(\$recorded)"), 'PayPal capture failure is propagated');
 $payment = (string) file_get_contents($base . 'class-payment.php');

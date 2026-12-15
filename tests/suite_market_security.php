@@ -571,29 +571,23 @@ if ((int) $extra_tour > 0) {
     }
 }
 
-/* --- 12) get_booking memo: hits are free, writes never serve stale rows ------ */
+/* --- 12) get_booking always reads fresh (memo was reverted: correctness) ---- */
 $memo_booking = tap_t_seed_booking([
     'booking_code' => 'MS-MEMO-' . $sfx, 'total_amount' => 100,
     'payment_status' => 'pending', 'status' => 'confirmed', 'commission_status' => 'waiting',
 ]);
 $cleanup_bookings[] = $memo_booking;
-TAP_Booking::forget_booking($memo_booking);
-$wpdb->num_queries = 0;
 $first_read = TAP_Booking::get_booking($memo_booking);
-$first_queries = (int) $wpdb->num_queries;
-$wpdb->num_queries = 0;
+$first_read->total_amount = 9999;
 $second_read = TAP_Booking::get_booking($memo_booking);
-tap_t_assert($first_read && 1 === $first_queries, 'first get_booking hits the database once');
-tap_t_assert(0 === (int) $wpdb->num_queries, 'second get_booking is served from the request memo');
-$second_read->total_amount = 9999;
-$third_read = TAP_Booking::get_booking($memo_booking);
-tap_t_assert(abs(100.0 - (float) $third_read->total_amount) < 0.01, 'memoized rows are clones: caller mutations do not pollute the memo');
-TAP_Booking::update_payment_status($memo_booking, 'partial');
+tap_t_assert(abs(100.0 - (float) $second_read->total_amount) < 0.01, 'caller mutations never leak into later reads');
+// An external/direct writer in the same request must be visible immediately:
+// this is exactly the scenario a naive memo got wrong (money ledger + CAS).
+$wpdb->update($wpdb->prefix . 'tap_bookings', ['payment_status' => 'refunded', 'amount_paid' => 0], ['id' => $memo_booking]);
 $fresh = TAP_Booking::get_booking($memo_booking);
-tap_t_assert($fresh && 'partial' === $fresh->payment_status, 'payment transition invalidates the memo (no stale read)');
-TAP_Booking::update_status($memo_booking, 'completed');
-$fresh2 = TAP_Booking::get_booking($memo_booking);
-tap_t_assert($fresh2 && 'completed' === $fresh2->status, 'status transition invalidates the memo (no stale read)');
+tap_t_assert($fresh && 'refunded' === $fresh->payment_status, 'direct external writes are visible on the next read (no stale memo)');
+$refused = TAP_Money_State::transition_payment($memo_booking, 'paid', 'test');
+tap_t_assert(is_wp_error($refused) && 'invalid_transition' === $refused->get_error_code(), 'money-state machine sees the fresh state and refuses refunded→paid');
 
 /* --- cleanup ----------------------------------------------------------------- */
 foreach ($cleanup_affiliates as $aid) {
