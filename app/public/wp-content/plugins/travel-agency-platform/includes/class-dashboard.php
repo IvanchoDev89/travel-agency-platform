@@ -283,22 +283,38 @@ class TAP_Dashboard {
         }
         $result = [];
         $total  = 0;
+        // One grouped query for every type instead of one per post type.
+        // "Active" means published AND flagged active, not merely published.
+        $types = [];
+        $meta_keys = [];
         foreach (array_keys(TAP_Post_Types::get_service_types()) as $pt) {
             if ('tap_agency' === $pt) {
                 continue;
             }
             $prefix = TAP_Post_Types::meta_prefix($pt);
-            // "Active" means published AND flagged active, not merely published.
-            $active = $prefix ? (int) $wpdb->get_var($wpdb->prepare(
-                "SELECT COUNT(*) FROM {$wpdb->posts} p
+            if (!$prefix) {
+                $result[$pt] = 0;
+                continue;
+            }
+            $types[] = $pt;
+            $meta_keys[] = '_tap_' . $prefix . '_is_active';
+            $result[$pt] = 0;
+        }
+        if ($types) {
+            $type_ph = implode(',', array_fill(0, count($types), '%s'));
+            $key_ph  = implode(',', array_fill(0, count($meta_keys), '%s'));
+            $rows = $wpdb->get_results($wpdb->prepare(
+                "SELECT p.post_type, COUNT(*) c FROM {$wpdb->posts} p
                  INNER JOIN {$wpdb->postmeta} m ON m.post_id = p.ID
-                   AND m.meta_key = %s AND m.meta_value = '1'
-                 WHERE p.post_type = %s AND p.post_status = 'publish'",
-                '_tap_' . $prefix . '_is_active',
-                $pt
-            )) : 0;
-            $result[$pt] = $active;
-            $total += $active;
+                   AND m.meta_key IN ({$key_ph}) AND m.meta_value = '1'
+                 WHERE p.post_type IN ({$type_ph}) AND p.post_status = 'publish'
+                 GROUP BY p.post_type",
+                array_merge($meta_keys, $types)
+            ));
+            foreach ((array) $rows as $row) {
+                $result[$row->post_type] = (int) $row->c;
+                $total += (int) $row->c;
+            }
         }
         $result['total_services'] = $total;
         set_transient('tap_listing_counts', $result, 10 * MINUTE_IN_SECONDS);

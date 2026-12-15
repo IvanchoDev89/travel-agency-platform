@@ -254,6 +254,19 @@ wp_clear_scheduled_hook('tap_invoice_pdf_hook', [(int) $inv_id]);
 $wpdb->delete(TAP_Invoices::table(), ['id' => (int) $inv_id]);
 TAP_API::flush_catalog_cache();
 
+/* --- 11) listing counts use one grouped query when cold --------------------- */
+delete_transient('tap_listing_counts');
+$wpdb->num_queries = 0;
+$counts = TAP_Dashboard::listing_counts();
+tap_t_assert((int) $wpdb->num_queries <= 8, 'cold listing_counts stays within a small query budget (' . (int) $wpdb->num_queries . ')');
+$sum_parts = 0;
+foreach ($counts as $k => $v) {
+    if ('total_services' !== $k && is_numeric($v)) {
+        $sum_parts += (int) $v;
+    }
+}
+tap_t_assert((int) ($counts['total_services'] ?? -1) === $sum_parts, 'grouped listing counts reconcile with the total');
+
 /* --- cleanup ----------------------------------------------------------------- */
 foreach (['REMOTE_ADDR', 'HTTP_HOST', 'HTTP_X_FORWARDED_FOR'] as $sk) {
     if (null === $server_backup[$sk]) {
