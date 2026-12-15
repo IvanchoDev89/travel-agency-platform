@@ -59,6 +59,7 @@ class TAP_Money_State {
         if (1 !== $updated) {
             return new WP_Error('lost_race', __('El pago cambió en otra petición.', 'travel-agency-platform'));
         }
+        TAP_Booking::forget_booking($booking_id);
         if (class_exists('TAP_Money_Ledger')) {
             TAP_Money_Ledger::record($booking_id, 'payment_status_' . $to, 0, (string) $reason);
         }
@@ -90,6 +91,7 @@ class TAP_Money_State {
         if (1 !== $updated) {
             return new WP_Error('lost_race', __('La comisión cambió en otra petición.', 'travel-agency-platform'));
         }
+        TAP_Booking::forget_booking($booking_id);
         if (class_exists('TAP_Money_Ledger')) {
             TAP_Money_Ledger::record($booking_id, 'commission_status_' . $to, 0, (string) $reason);
         }

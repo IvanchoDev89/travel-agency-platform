@@ -66,6 +66,7 @@ class TAP_Test_Data {
                 TAP_Booking_Meta::delete_all_for_booking((int) $bid);
             }
             $wpdb->delete($wpdb->prefix . 'tap_bookings', ['id' => (int) $bid]);
+            TAP_Booking::forget_booking((int) $bid);
         }
         $wpdb->query("DELETE FROM {$wpdb->prefix}tap_booking_meta WHERE booking_id NOT IN (SELECT id FROM {$b})");
         $wpdb->query("DELETE FROM {$wpdb->prefix}tap_payout_bookings WHERE booking_id NOT IN (SELECT id FROM {$b})");

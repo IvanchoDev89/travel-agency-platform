@@ -571,6 +571,30 @@ if ((int) $extra_tour > 0) {
     }
 }
 
+/* --- 12) get_booking memo: hits are free, writes never serve stale rows ------ */
+$memo_booking = tap_t_seed_booking([
+    'booking_code' => 'MS-MEMO-' . $sfx, 'total_amount' => 100,
+    'payment_status' => 'pending', 'status' => 'confirmed', 'commission_status' => 'waiting',
+]);
+$cleanup_bookings[] = $memo_booking;
+TAP_Booking::forget_booking($memo_booking);
+$wpdb->num_queries = 0;
+$first_read = TAP_Booking::get_booking($memo_booking);
+$first_queries = (int) $wpdb->num_queries;
+$wpdb->num_queries = 0;
+$second_read = TAP_Booking::get_booking($memo_booking);
+tap_t_assert($first_read && 1 === $first_queries, 'first get_booking hits the database once');
+tap_t_assert(0 === (int) $wpdb->num_queries, 'second get_booking is served from the request memo');
+$second_read->total_amount = 9999;
+$third_read = TAP_Booking::get_booking($memo_booking);
+tap_t_assert(abs(100.0 - (float) $third_read->total_amount) < 0.01, 'memoized rows are clones: caller mutations do not pollute the memo');
+TAP_Booking::update_payment_status($memo_booking, 'partial');
+$fresh = TAP_Booking::get_booking($memo_booking);
+tap_t_assert($fresh && 'partial' === $fresh->payment_status, 'payment transition invalidates the memo (no stale read)');
+TAP_Booking::update_status($memo_booking, 'completed');
+$fresh2 = TAP_Booking::get_booking($memo_booking);
+tap_t_assert($fresh2 && 'completed' === $fresh2->status, 'status transition invalidates the memo (no stale read)');
+
 /* --- cleanup ----------------------------------------------------------------- */
 foreach ($cleanup_affiliates as $aid) {
     $wpdb->query('DELETE FROM ' . TAP_Affiliates::payout_items_table() . ' WHERE payout_id IN (SELECT id FROM ' . TAP_Affiliates::payouts_table() . ' WHERE affiliate_id = ' . (int) $aid . ')');

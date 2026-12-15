@@ -721,6 +721,7 @@ class TAP_Booking {
                     $create_error = new WP_Error('booking_error', __('Could not create booking', 'travel-agency-platform'));
                 } else {
                     $booking_id = $wpdb->insert_id;
+                    self::forget_booking($booking_id);
 
                     // Direct bookings are payable immediately; the window is
                     // measured from creation. Request bookings get theirs when
@@ -740,6 +741,7 @@ class TAP_Booking {
                             if (!$slot_booked) {
                                 // Slot filled between selection and booking — cancel the booking.
                                 $wpdb->update($wpdb->prefix . 'tap_bookings', ['status' => 'cancelled', 'cancel_reason' => __('El horario seleccionado se llenó. Por favor selecciona otro horario.', 'travel-agency-platform')], ['id' => $booking_id], ['%s', '%s'], ['%d']);
+                                self::forget_booking($booking_id);
                                 $create_error = new WP_Error('slot_full', __('El horario seleccionado ya no tiene cupos disponibles. Por favor selecciona otro horario.', 'travel-agency-platform'));
                             } else {
                                 TAP_Booking_Meta::update($booking_id, '_tap_slot_booked', '1');
@@ -779,6 +781,7 @@ class TAP_Booking {
                             ]);
                             if ($trip_id) {
                                 $wpdb->update($wpdb->prefix . 'tap_bookings', ['trip_id' => $trip_id], ['id' => $booking_id], ['%d'], ['%d']);
+                                self::forget_booking($booking_id);
                                 TAP_Transport_Trips::add_passenger($trip_id, $booking_id, !empty($data['guest_name']) ? sanitize_text_field($data['guest_name']) : 'Passenger');
                             }
                         }
@@ -1043,6 +1046,7 @@ class TAP_Booking {
         if (!$claimed) {
             return new WP_Error('bad_status', __('Esta reserva ya no puede cancelarse.', 'travel-agency-platform'));
         }
+        self::forget_booking((int) $booking_id);
 
         // Only the request that won the CAS may give the seat back. Releasing
         // before the claim let two concurrent cancellations return the same
@@ -1106,6 +1110,7 @@ class TAP_Booking {
             ],
             ['id' => $booking_id]
         );
+        self::forget_booking((int) $booking_id);
 
         if ($money_returned) {
             self::update_payment_status($booking_id, 'refunded');
@@ -1204,6 +1209,7 @@ class TAP_Booking {
                 if (1 !== $updated) {
                     return new WP_Error('payment_update_failed', __('Invalid payment status', 'travel-agency-platform'));
                 }
+                self::forget_booking((int) $booking->id);
                 do_action('tap_payment_completed', $booking->id, 'office', '');
                 if (class_exists('TAP_Audit_Log')) {
                     TAP_Audit_Log::log('booking_marked_paid', 'booking', $booking->id, null, (int) $booking->agency_id, $user_id);
@@ -1239,6 +1245,7 @@ class TAP_Booking {
                 if (1 !== $updated) {
                     return new WP_Error('payment_update_failed', __('Invalid payment status', 'travel-agency-platform'));
                 }
+                self::forget_booking((int) $booking->id);
                 TAP_Booking_Meta::update($booking->id, '_tap_offline_settlement', wp_json_encode([
                     'paid_before' => $paid_before,
                     'added'       => round($total - $paid_before, 2),
@@ -1268,6 +1275,7 @@ class TAP_Booking {
                     ['status' => 'no_show'],
                     ['id' => $booking->id, 'status' => $booking->status]
                 );
+                self::forget_booking((int) $booking->id);
                 do_action('tap_booking_status_updated', $booking->id, 'no_show', $booking->status);
                 if (class_exists('TAP_Audit_Log')) {
                     TAP_Audit_Log::log('booking_no_show', 'booking', $booking->id, $reason, (int) $booking->agency_id, $user_id);
@@ -1289,6 +1297,7 @@ class TAP_Booking {
                     ],
                     ['id' => $booking->id, 'status' => 'request']
                 );
+                self::forget_booking((int) $booking->id);
                 do_action('tap_booking_status_updated', $booking->id, 'cancelled', 'request');
                 if (class_exists('TAP_Emails_Send')) {
                     TAP_Emails_Send::send_user_status_update($booking->id, 'cancelled', 'request');
@@ -1538,6 +1547,7 @@ class TAP_Booking {
             }
         }
 
+        self::forget_booking((int) $booking_id);
         do_action('tap_booking_status_updated', $booking_id, $status, $prev);
 
         return true;
@@ -1647,6 +1657,7 @@ class TAP_Booking {
                 ['refunded_at' => current_time('mysql')],
                 ['id' => $booking_id]
             );
+            self::forget_booking($booking_id);
             do_action('tap_payment_refunded', $booking_id, self::booking_gateway($booking_id), TAP_Booking_Meta::get($booking_id, '_tap_' . self::booking_gateway($booking_id) . '_refund_id', true));
             do_action('tap_booking_refund_retried', $booking_id);
         }
@@ -1668,6 +1679,7 @@ class TAP_Booking {
         ));
         if (in_array($current, ['owed', 'waiting'], true)) {
             $wpdb->update($wpdb->prefix . 'tap_bookings', ['commission_status' => 'owed'], ['id' => $booking_id]);
+            self::forget_booking($booking_id);
         }
         return true;
     }
@@ -1705,6 +1717,7 @@ class TAP_Booking {
         }
         global $wpdb;
         $wpdb->update($wpdb->prefix . 'tap_bookings', ['commission_status' => 'void'], ['id' => $booking_id]);
+        self::forget_booking($booking_id);
         return true;
     }
 
@@ -1934,6 +1947,7 @@ class TAP_Booking {
                     $method
                 );
                 $wpdb->update($table, ['payment_status' => 'failed'], ['id' => (int) $booking_id, 'payment_status' => $booking->payment_status]);
+                self::forget_booking((int) $booking_id);
                 do_action('tap_payment_failed', (int) $booking_id, $method, $capture_id);
                 return new WP_Error('currency_mismatch', __('La moneda del pago no coincide; el pago fue reembolsado automáticamente.', 'travel-agency-platform'));
             }
@@ -1954,6 +1968,7 @@ class TAP_Booking {
                     if (1 !== $completed) {
                         return new WP_Error('lost_race', __('El pago se registró en otra petición.', 'travel-agency-platform'));
                     }
+                    self::forget_booking((int) $booking_id);
                     if ($capture_id) {
                         self::store_capture_reference((int) $booking_id, $method, $capture_id);
                     }
@@ -1979,6 +1994,7 @@ class TAP_Booking {
                     ['payment_status' => 'partial', 'amount_paid' => $paid_so_far],
                     ['id' => (int) $booking_id, 'payment_status' => $booking->payment_status]
                 );
+                self::forget_booking((int) $booking_id);
                 if ($capture_id) {
                     self::store_capture_reference((int) $booking_id, $method, $capture_id);
                 }
@@ -2027,6 +2043,7 @@ class TAP_Booking {
         if (1 !== $updated) {
             return new WP_Error('lost_race', __('El pago se registró en otra petición.', 'travel-agency-platform'));
         }
+        self::forget_booking((int) $booking_id);
 
         self::update_status((int) $booking_id, 'confirmed');
         if ($capture_id) {
@@ -2131,6 +2148,7 @@ class TAP_Booking {
         if (abs($new - $current) < 0.005) { return false; }
 
         $wpdb->update($wpdb->prefix . 'tap_bookings', ['commission_amount' => $new], ['id' => (int) $booking->id]);
+        self::forget_booking((int) $booking->id);
         TAP_Booking_Meta::update($booking->id, '_tap_commission_prorated', wp_json_encode([
             'original'     => $original,
             'refunded'     => $refund_amount,
@@ -2244,20 +2262,63 @@ class TAP_Booking {
         TAP_Booking_Meta::update($booking_id, '_tap_refund_error', '');
     }
 
+    /**
+     * Per-request memo for booking rows. Reads are cloned on the way out so
+     * caller mutations never pollute the memo. Every write path in this
+     * plugin must call forget_booking() after touching the row — see the
+     * call sites in create/update_status/apply_cancellation/record_paid_capture
+     * and the external writers (money-state, payouts, disputes, refunds).
+     */
+    private static $booking_memo = [];
+    private static $booking_code_memo = [];
+
+    /** Invalidate the memo for one booking (or all when $id is 0). */
+    public static function forget_booking($booking_id = 0) {
+        if (!$booking_id) {
+            self::$booking_memo = [];
+            self::$booking_code_memo = [];
+            return;
+        }
+        $booking_id = (int) $booking_id;
+        unset(self::$booking_memo[$booking_id]);
+        foreach (self::$booking_code_memo as $code => $memo_row) {
+            if ($memo_row && (int) $memo_row->id === $booking_id) {
+                unset(self::$booking_code_memo[$code]);
+            }
+        }
+    }
+
     public static function get_booking($booking_id) {
+        $booking_id = (int) $booking_id;
+        if (array_key_exists($booking_id, self::$booking_memo)) {
+            $memo_row = self::$booking_memo[$booking_id];
+            return $memo_row ? clone $memo_row : null;
+        }
         global $wpdb;
-        return $wpdb->get_row($wpdb->prepare(
+        $row = $wpdb->get_row($wpdb->prepare(
             "SELECT * FROM {$wpdb->prefix}tap_bookings WHERE id = %d",
             $booking_id
         ));
+        self::$booking_memo[$booking_id] = $row ? clone $row : null;
+        return $row;
     }
 
     public static function get_booking_by_code($code) {
+        $code = (string) $code;
+        if (array_key_exists($code, self::$booking_code_memo)) {
+            $memo_row = self::$booking_code_memo[$code];
+            return $memo_row ? clone $memo_row : null;
+        }
         global $wpdb;
-        return $wpdb->get_row($wpdb->prepare(
+        $row = $wpdb->get_row($wpdb->prepare(
             "SELECT * FROM {$wpdb->prefix}tap_bookings WHERE booking_code = %s",
             $code
         ));
+        self::$booking_code_memo[$code] = $row ? clone $row : null;
+        if ($row) {
+            self::$booking_memo[(int) $row->id] = clone $row;
+        }
+        return $row;
     }
 
     public static function get_latest_bookings($limit = 8) {

@@ -532,6 +532,7 @@ class TAP_Ajax {
         }
         global $wpdb;
         $wpdb->update($wpdb->prefix . 'tap_bookings', ['internal_notes' => $note], ['id' => $booking_id], ['%s'], ['%d']);
+        TAP_Booking::forget_booking($booking_id);
         wp_send_json_success(['message' => __('Nota guardada.', 'travel-agency-platform')]);
     }
 

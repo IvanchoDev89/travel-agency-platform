@@ -142,6 +142,7 @@ class TAP_Payouts {
                           WHERE id IN ({$eligible_in})
                             AND commission_status = 'owed'"
                     );
+                    TAP_Booking::forget_booking();
                 }
             }
         }
@@ -213,6 +214,7 @@ class TAP_Payouts {
                 )",
             $payment_id
         ));
+        TAP_Booking::forget_booking();
     }
 
     /** Atomic status claim: the UPDATE only lands when the row is still in $from. */

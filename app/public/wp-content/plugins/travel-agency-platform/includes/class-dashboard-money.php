@@ -109,6 +109,7 @@ class TAP_Dashboard_Money {
                         // CAS: only bookings still 'owed' flip to 'paid', so a
                         // concurrent dispute/cancel can never be overwritten.
                         $wpdb->query("UPDATE {$b_table} SET commission_status = 'paid' WHERE id IN ({$id_list}) AND commission_status = 'owed'");
+                        TAP_Booking::forget_booking();
                         TAP_Payouts::release_lock($lock);
                         $settled = true;
                         do_action('tap_commission_paid', $agency_id, $payment_id);
@@ -181,6 +182,7 @@ class TAP_Dashboard_Money {
                         "UPDATE {$b_table} SET commission_status = 'paid' WHERE id = %d AND commission_status = 'owed'",
                         $booking_id
                     ));
+                    TAP_Booking::forget_booking($booking_id);
                     do_action('tap_commission_paid', (int) $booking->agency_id, $payment_id);
                     set_transient('tap_commission_notice', __('Comisión liquidada individualmente.', 'travel-agency-platform'), 60);
                 } else {

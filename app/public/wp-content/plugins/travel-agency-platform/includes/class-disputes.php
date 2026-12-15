@@ -126,6 +126,7 @@ class TAP_Disputes {
         // dispute is resolved against the agency.
         if ($id && 'void' !== $booking->commission_status && 'disputed' !== $booking->commission_status) {
             $wpdb->update($wpdb->prefix . 'tap_bookings', ['commission_status' => 'disputed'], ['id' => $booking_id]);
+            TAP_Booking::forget_booking($booking_id);
         }
         do_action('tap_dispute_opened', $id, $booking_id, (int) $booking->agency_id);
         return $id;
@@ -216,6 +217,7 @@ class TAP_Disputes {
                 ? ((string) $dispute->prev_commission ?: 'owed')
                 : 'void';
             $wpdb->update($wpdb->prefix . 'tap_bookings', ['commission_status' => $next], ['id' => $booking_id]);
+            TAP_Booking::forget_booking($booking_id);
         }
         $wpdb->update(
             $wpdb->prefix . 'tap_disputes',

@@ -736,6 +736,7 @@ class TAP_Payment {
                     ],
                     ['id' => (int) $booking_id]
                 );
+                TAP_Booking::forget_booking((int) $booking_id);
                 TAP_Booking::prorate_commission_after_refund($booking_id, $cumulative);
                 do_action('tap_payment_partially_refunded', $booking_id, 'paypal', $refund_id, $refund_value);
                 return;
@@ -762,6 +763,7 @@ class TAP_Payment {
             if (empty($row->refunded_at) && ('cancelled' === $row->status || 'refunded' === $row->status)) {
                 $wpdb->update($wpdb->prefix . 'tap_bookings', ['refunded_at' => current_time('mysql')], ['id' => $booking_id]);
             }
+            TAP_Booking::forget_booking((int) $booking_id);
             TAP_Booking::void_commission($booking_id, true);
         }
     }

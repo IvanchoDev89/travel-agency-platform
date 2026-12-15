@@ -855,6 +855,7 @@ class TAP_Privacy {
                 TAP_Booking_Meta::delete_all_for_booking((int) $bid);
             }
             $removed += (int) $wpdb->delete($wpdb->prefix . 'tap_bookings', ['id' => (int) $bid]);
+            TAP_Booking::forget_booking((int) $bid);
         }
         if ($user_id) {
             $user_booking_ids = $wpdb->get_col($wpdb->prepare(
