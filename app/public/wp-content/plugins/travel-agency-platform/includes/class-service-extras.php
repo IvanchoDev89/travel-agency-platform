@@ -65,6 +65,13 @@ class TAP_Service_Extras {
         return $wpdb->prefix . 'tap_service_extras';
     }
 
+    /** Per-request memo (cleared whenever an extra is created/updated/deleted). */
+    private static $for_service_memo = [];
+
+    private static function clear_for_service_memo() {
+        self::$for_service_memo = [];
+    }
+
     /** List extras for a service. */
     public static function for_service($service_type, $service_id, $active_only = true) {
         global $wpdb;
@@ -72,9 +79,15 @@ class TAP_Service_Extras {
         $service_type = sanitize_key($service_type);
         $service_id = (int) $service_id;
         if (!$service_type || !$service_id) return [];
+        $memo_key = $service_type . '|' . $service_id . '|' . ($active_only ? '1' : '0');
+        if (isset(self::$for_service_memo[$memo_key])) {
+            return self::$for_service_memo[$memo_key];
+        }
         $where = 'WHERE service_type = %s AND service_id = %d';
         if ($active_only) $where .= ' AND is_active = 1';
-        return $wpdb->get_results($wpdb->prepare("SELECT * FROM {$t} {$where} ORDER BY sort_order ASC, id ASC", $service_type, $service_id)) ?: [];
+        $rows = $wpdb->get_results($wpdb->prepare("SELECT * FROM {$t} {$where} ORDER BY sort_order ASC, id ASC", $service_type, $service_id)) ?: [];
+        self::$for_service_memo[$memo_key] = $rows;
+        return $rows;
     }
 
     /** IDs that must always be charged, even if the client omits them. */
@@ -88,11 +101,24 @@ class TAP_Service_Extras {
 
     /** Merge client selection with mandatory extras (deduped, stable). */
     public static function effective_ids($supplied, $service_type, $service_id) {
-        $ids = array_map('intval', (array) $supplied);
-        foreach (self::required_ids($service_type, $service_id) as $required) {
-            if (!in_array($required, $ids, true)) { $ids[] = $required; }
+        // Only extras that are active AND belong to this service can ever be
+        // charged: a client-supplied id for a disabled extra (or another
+        // service's extra) is dropped instead of being priced/stored.
+        $active = self::for_service($service_type, $service_id, true);
+        $allowed = [];
+        $ids = [];
+        foreach ($active as $extra) {
+            $allowed[(int) $extra->id] = $extra;
+            if (!empty($extra->is_required)) {
+                $ids[] = (int) $extra->id;
+            }
         }
-        return array_values(array_unique($ids));
+        foreach (array_map('intval', (array) $supplied) as $supplied_id) {
+            if (isset($allowed[$supplied_id]) && !in_array($supplied_id, $ids, true)) {
+                $ids[] = $supplied_id;
+            }
+        }
+        return $ids;
     }
 
     /** Get a single extra. */
@@ -122,6 +148,7 @@ class TAP_Service_Extras {
             'sort_order'   => isset($data['sort_order']) ? (int) $data['sort_order'] : 0,
             'is_active'    => isset($data['is_active']) ? (int) $data['is_active'] : 1,
         ]);
+        self::clear_for_service_memo();
         return (int) $wpdb->insert_id;
     }
 
@@ -151,6 +178,7 @@ $formats[] = '%d'; }
 $formats[] = '%d'; }
         if (empty($fields)) return false;
         $wpdb->update($t, $fields, ['id' => $id], $formats, ['%d']);
+        self::clear_for_service_memo();
         return true;
     }
 
@@ -159,6 +187,7 @@ $formats[] = '%d'; }
         global $wpdb;
         $t = self::table();
         $wpdb->delete($t, ['id' => (int) $id], ['%d']);
+        self::clear_for_service_memo();
         return true;
     }
 
@@ -169,14 +198,21 @@ $formats[] = '%d'; }
         $placeholders = implode(',', array_fill(0, count($ids), '%d'));
         global $wpdb;
         $t = self::table();
-        $where = "id IN ({$placeholders})";
-        $params = $ids;
+        // Only active extras are ever charged (defense in depth alongside
+        // effective_ids(), for direct callers of total_for()). With a service
+        // context, reuse the memoized active list instead of re-querying.
         if ($service_type && $service_id) {
-            $where .= ' AND service_type = %s AND service_id = %d';
-            $params[] = sanitize_key($service_type);
-            $params[] = (int) $service_id;
+            $wanted = array_fill_keys($ids, true);
+            $rows = [];
+            foreach (self::for_service($service_type, $service_id, true) as $extra_row) {
+                if (isset($wanted[(int) $extra_row->id])) {
+                    $rows[] = $extra_row;
+                }
+            }
+        } else {
+            $where = "id IN ({$placeholders}) AND is_active = 1";
+            $rows = $wpdb->get_results($wpdb->prepare("SELECT * FROM {$t} WHERE {$where}", $ids)) ?: [];
         }
-        $rows = $wpdb->get_results($wpdb->prepare("SELECT * FROM {$t} WHERE {$where}", $params)) ?: [];
         $total = 0;
         foreach ($rows as $r) {
             $price = (float) $r->price;

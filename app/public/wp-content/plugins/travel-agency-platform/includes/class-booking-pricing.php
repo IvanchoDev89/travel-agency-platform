@@ -26,8 +26,11 @@ class TAP_Booking_Pricing {
      *                             coupon; TAP_Booking::create() commits the
      *                             use atomically after every validation passed.
      *                             Kept so existing callers keep working.
+     * @param float|null $commission_percent_override Precomputed rate from
+     *                             the caller (booking creation resolves it
+     *                             once); null resolves it here as before.
      */
-    public static function money_breakdown($subtotal, $base_total, $service_type, $service_id, $data = [], $commit_coupon = false) {
+    public static function money_breakdown($subtotal, $base_total, $service_type, $service_id, $data = [], $commit_coupon = false, $commission_percent_override = null) {
         $subtotal   = round(max(0.0, (float) $subtotal), 2);
         $base_total = $base_total > 0 ? round((float) $base_total, 2) : $subtotal;
 
@@ -49,9 +52,13 @@ class TAP_Booking_Pricing {
 
         $coupon_code   = sanitize_text_field(wp_unslash((string) ($data['coupon_code'] ?? '')));
         $coupon_discount = 0.0;
-        $agency_key    = class_exists('TAP_Post_Types') ? TAP_Post_Types::agency_meta_key($service_type) : '';
-        $agency_id     = $agency_key ? (int) get_post_meta($service_id, $agency_key, true) : 0;
-        $commission_percent = class_exists('TAP_Booking') ? (float) TAP_Booking::get_agency_commission($agency_id) : 0.0;
+        if (null !== $commission_percent_override) {
+            $commission_percent = (float) $commission_percent_override;
+        } else {
+            $agency_key    = class_exists('TAP_Post_Types') ? TAP_Post_Types::agency_meta_key($service_type) : '';
+            $agency_id     = $agency_key ? (int) get_post_meta($service_id, $agency_key, true) : 0;
+            $commission_percent = class_exists('TAP_Booking') ? (float) TAP_Booking::get_agency_commission($agency_id) : 0.0;
+        }
         if ('' !== $coupon_code && class_exists('TAP_Coupons')) {
             $coupon = TAP_Coupons::validate($coupon_code, $subtotal);
             if ($coupon) {

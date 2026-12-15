@@ -407,7 +407,8 @@ class TAP_Booking {
                 'coupon_code'    => $data['coupon_code'] ?? '',
                 'insurance_plan' => $data['insurance_plan'] ?? '',
             ],
-            true
+            true,
+            $commission_percent
         );
         $booking_fee        = $money['booking_fee'];
         $referral_code      = $money['referral_code'];

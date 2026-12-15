@@ -549,6 +549,28 @@ $commerce_src = (string) file_get_contents(dirname(__DIR__) . '/app/public/wp-co
 tap_t_assert(false !== strpos($commerce_src, "!empty(\$booking->currency)"), 'Onvo checkout uses the booking frozen currency');
 tap_t_assert(2 === substr_count($commerce_src, 'captured_amount_matches'), 'both AJAX capture handlers verify the captured amount');
 
+/* --- 11) only active extras of the booked service are ever charged ---------- */
+$extra_tour = wp_insert_post(['post_type' => 'tap_tour', 'post_status' => 'publish', 'post_title' => 'MS Extras ' . $sfx]);
+if ((int) $extra_tour > 0) {
+    $cleanup_posts[] = (int) $extra_tour;
+    $ex_active = TAP_Service_Extras::create(['service_type' => 'tap_tour', 'service_id' => (int) $extra_tour, 'name' => 'MS Active', 'price' => 10, 'is_per_person' => 1, 'is_active' => 1]);
+    $ex_inactive = TAP_Service_Extras::create(['service_type' => 'tap_tour', 'service_id' => (int) $extra_tour, 'name' => 'MS Inactive', 'price' => 99, 'is_active' => 0]);
+    $ex_other = TAP_Service_Extras::create(['service_type' => 'tap_tour', 'service_id' => 999999, 'name' => 'MS Other', 'price' => 77, 'is_active' => 1]);
+    $effective = TAP_Service_Extras::effective_ids([$ex_active, $ex_inactive, $ex_other], 'tap_tour', (int) $extra_tour);
+    tap_t_assert([$ex_active] === array_map('intval', $effective), 'effective_ids drops inactive and foreign-service extras');
+    tap_t_assert(abs(0.0 - TAP_Service_Extras::total_for([$ex_inactive], 1, 0, 'tap_tour', (int) $extra_tour)) < 0.01, 'inactive extra is never charged');
+    tap_t_assert(abs(20.0 - TAP_Service_Extras::total_for([$ex_active], 2, 0, 'tap_tour', (int) $extra_tour)) < 0.01, 'active per-service extra is charged once from the memoized list');
+    if ($ex_active) {
+        TAP_Service_Extras::delete((int) $ex_active);
+    }
+    if ($ex_inactive) {
+        TAP_Service_Extras::delete((int) $ex_inactive);
+    }
+    if ($ex_other) {
+        TAP_Service_Extras::delete((int) $ex_other);
+    }
+}
+
 /* --- cleanup ----------------------------------------------------------------- */
 foreach ($cleanup_affiliates as $aid) {
     $wpdb->query('DELETE FROM ' . TAP_Affiliates::payout_items_table() . ' WHERE payout_id IN (SELECT id FROM ' . TAP_Affiliates::payouts_table() . ' WHERE affiliate_id = ' . (int) $aid . ')');
