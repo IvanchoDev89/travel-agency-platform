@@ -117,8 +117,9 @@ class TAP_Front_Dash_Client {
         <?php
         // Same notification component as the agency dashboard.
         $notif_items = [];
+        $unread_by_booking = TAP_Chat::unread_counts_for_bookings(array_map(static fn($b) => (int) $b->id, $bookings), 'client');
         foreach ($bookings as $b) {
-            $u = TAP_Chat::unread_for($b->id, 'client');
+            $u = (int) ($unread_by_booking[(int) $b->id] ?? 0);
             if ($u > 0) {
                 $notif_items[] = [
                     'count' => $u,
@@ -326,6 +327,7 @@ class TAP_Front_Dash_Client {
         $pages    = max(1, (int) ceil($total / $per_page));
         if ($page > $pages) { $page = $pages; }
         $bookings_page = array_slice($bookings, ($page - 1) * $per_page, $per_page);
+        $unread_by_booking = TAP_Chat::unread_counts_for_bookings(array_map(static fn($b) => (int) $b->id, $bookings_page), 'client');
 
         ob_start();
         ?>
@@ -397,7 +399,7 @@ class TAP_Front_Dash_Client {
                             <div class="tap-dash-booking-chat">
                                 <button type="button" class="tap-btn tap-btn-outline tap-btn-sm tap-client-chat-toggle" data-id="<?php echo (int) $b->id; ?>">
                                     <?php esc_html_e('Chat con la agencia', 'travel-agency-platform'); ?>
-                                    <?php $c_unread = TAP_Chat::unread_for($b->id, 'client'); if ($c_unread) : ?>
+                                    <?php $c_unread = (int) ($unread_by_booking[(int) $b->id] ?? 0); if ($c_unread) : ?>
                                         <span class="tap-chat-badge"><?php echo (int) $c_unread; ?></span>
                                     <?php endif; ?>
                                 </button>
