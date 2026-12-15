@@ -33,6 +33,19 @@ class TAP_Payment {
         ]);
     }
 
+    /**
+     * Whether a PayPal capture actually collected the recorded order amount.
+     * A missing/unparseable capture amount never counts as a match: money
+     * that cannot be proven must not activate a paid period.
+     */
+    public static function captured_amount_matches($order_amount, $capture_or_response) {
+        $captured = TAP_Booking::capture_amount($capture_or_response);
+        if (!$captured || !isset($captured['value']) || null === $captured['value']) {
+            return false;
+        }
+        return abs((float) $captured['value'] - (float) $order_amount) <= 0.01;
+    }
+
     /** Resolve recorded object for a completed PayPal order (sub/promo). */
     public static function resolve_order($paypal_order_id) {
         global $wpdb;
@@ -498,7 +511,13 @@ class TAP_Payment {
                 return;
             }
             $booking = TAP_Booking::get_booking($booking_id);
-            self::record_order($paypal_order_id, 'booking', $booking_id, $booking ? (float) $booking->total_amount : 0, 'completed', $capture_id);
+            // Ledger the amount this capture actually collected (a partial
+            // capture is not the full booking total).
+            $webhook_captured = TAP_Booking::capture_amount($capture);
+            $captured_for_order = $webhook_captured && isset($webhook_captured['value'])
+                ? (float) $webhook_captured['value']
+                : ($booking ? (float) $booking->total_amount : 0);
+            self::record_order($paypal_order_id, 'booking', $booking_id, $captured_for_order, 'completed', $capture_id);
 
             // Mirror the AJAX path: a capture that could not be recorded must
             // never be silently acknowledged as a completed payment.
@@ -527,11 +546,12 @@ class TAP_Payment {
         if (!$order) return;
 
         // A webhook from PayPal is authentic, but the captured amount can still
-        // differ from the order (price change, stale approval). Never activate
-        // a paid period on a mismatched charge.
-        $captured_value = isset($capture->amount->value) ? (float) $capture->amount->value : 0.0;
+        // differ from the order (price change, stale approval), or be absent.
+        // Never activate a paid period on a mismatched or unproven charge.
+        $captured = TAP_Booking::capture_amount($capture);
+        $captured_value = $captured && isset($captured['value']) ? (float) $captured['value'] : 0.0;
         $order_amount = (float) $order->amount;
-        if ($captured_value > 0 && $order_amount > 0 && abs($captured_value - $order_amount) > 0.01) {
+        if (!self::captured_amount_matches($order_amount, $capture)) {
             self::record_order($paypal_order_id, $order->object_type, (int) $order->object_id, $order_amount, 'mismatch', $capture->id ?? '');
             if (class_exists('TAP_Audit_Log')) {
                 TAP_Audit_Log::log('payment_amount_mismatch', $order->object_type, (int) $order->object_id, null, 0, 0);

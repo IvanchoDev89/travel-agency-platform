@@ -502,6 +502,53 @@ if ($loyal_user > 0) {
     tap_t_assert(false !== strpos($loyal_src, "acquire_lock('loyalty'"), 'loyalty award/redeem serialize on the per-user lock');
 }
 
+/* --- 10) checkout currency is the booking's frozen currency; capture amounts
+        are proven before activating sub/promo payments ----------------------- */
+tap_t_assert(true === TAP_Payment::captured_amount_matches(10, (object) ['purchase_units' => [[ 'payments' => ['captures' => [[ 'amount' => (object) ['value' => '10.00', 'currency_code' => 'USD'] ]]]]]]), 'matching captured amount accepted');
+tap_t_assert(false === TAP_Payment::captured_amount_matches(10, (object) ['purchase_units' => [[ 'payments' => ['captures' => [[ 'amount' => (object) ['value' => '20.00', 'currency_code' => 'USD'] ]]]]]]), 'mismatched captured amount rejected');
+tap_t_assert(false === TAP_Payment::captured_amount_matches(10, (object) ['id' => 'CAP-NOAMT']), 'capture without an amount is never a match');
+
+$noamt_order = 'ORD-MS-NOAMT-' . $sfx;
+TAP_Payment::record_order($noamt_order, 'subscription', 987655, 10, 'created');
+$cap_handler = new ReflectionMethod('TAP_Payment', 'handle_capture_completed');
+$cap_handler->setAccessible(true);
+$cap_handler->invoke(null, (object) ['resource' => (object) [
+    'id' => 'CAP-MS-NOAMT-' . $sfx,
+    'supplementary_data' => (object) ['related_ids' => (object) ['order_id' => $noamt_order]],
+]]);
+$noamt_row = TAP_Payment::resolve_order($noamt_order);
+tap_t_assert($noamt_row && 'mismatch' === $noamt_row->status, 'amount-less subscription capture is flagged mismatch, not activated');
+$wpdb->delete(TAP_Payment::orders_table(), ['paypal_order_id' => $noamt_order]);
+
+$fx_booking = tap_t_seed_booking([
+    'booking_code' => 'MS-FX-' . $sfx, 'total_amount' => 100, 'amount_paid' => 30,
+    'currency' => 'EUR', 'payment_status' => 'partial', 'status' => 'confirmed',
+]);
+$cleanup_bookings[] = $fx_booking;
+tap_t_guard_paypal_credentials();
+update_option('tap_paypal_client_id', 'tap-e2e-client');
+update_option('tap_paypal_secret', 'tap-e2e-secret');
+tap_t_install_paypal_mock();
+$pp_order = TAP_PayPal::create_order($fx_booking, home_url('/checkout'), home_url('/'));
+$pp_body = null;
+foreach ((array) ($GLOBALS['tap_pp_log'] ?? []) as $entry) {
+    if (preg_match('#/v2/checkout/orders$#', (string) $entry['url'])) {
+        $pp_body = json_decode((string) ($entry['args']['body'] ?? ''), true);
+    }
+}
+tap_t_assert(is_array($pp_order) && 'EUR' === ($pp_body['purchase_units'][0]['amount']['currency_code'] ?? ''), 'PayPal order charges the booking currency, not the service current meta');
+tap_t_assert(abs(70.0 - (float) ($pp_body['purchase_units'][0]['amount']['value'] ?? 0)) < 0.01, 'PayPal retry order charges only the outstanding balance');
+$pp_ledger = !empty($pp_order['order_id']) ? TAP_Payment::resolve_order($pp_order['order_id']) : null;
+tap_t_assert($pp_ledger && abs(70.0 - (float) $pp_ledger->amount) < 0.01, 'payment ledger records the charged balance for the retry order');
+if (!empty($pp_order['order_id'])) {
+    $wpdb->delete(TAP_Payment::orders_table(), ['paypal_order_id' => $pp_order['order_id']]);
+}
+tap_t_remove_paypal_mock();
+
+$commerce_src = (string) file_get_contents(dirname(__DIR__) . '/app/public/wp-content/plugins/travel-agency-platform/includes/class-ajax-commerce.php');
+tap_t_assert(false !== strpos($commerce_src, "!empty(\$booking->currency)"), 'Onvo checkout uses the booking frozen currency');
+tap_t_assert(2 === substr_count($commerce_src, 'captured_amount_matches'), 'both AJAX capture handlers verify the captured amount');
+
 /* --- cleanup ----------------------------------------------------------------- */
 foreach ($cleanup_affiliates as $aid) {
     $wpdb->query('DELETE FROM ' . TAP_Affiliates::payout_items_table() . ' WHERE payout_id IN (SELECT id FROM ' . TAP_Affiliates::payouts_table() . ' WHERE affiliate_id = ' . (int) $aid . ')');

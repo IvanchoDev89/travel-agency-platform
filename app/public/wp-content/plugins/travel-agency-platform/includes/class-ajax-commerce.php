@@ -121,6 +121,12 @@ class TAP_Ajax_Commerce {
         }
 
         if ($result['capture_status'] === 'COMPLETED') {
+            // Mirror the webhook guard: never activate on a mismatched or
+            // unproven captured amount, whichever path reports the capture.
+            if (!TAP_Payment::captured_amount_matches((float) $order->amount, $result['full_response'] ?? null)) {
+                TAP_Payment::record_order($paypal_order_id, 'promotion', (int) $order->object_id, $order->amount, 'mismatch', $result['capture_id']);
+                wp_send_json_error(['message' => __('El monto capturado no coincide con la orden. Contacta a soporte.', 'travel-agency-platform')]);
+            }
             TAP_Payment::record_order($paypal_order_id, 'promotion', (int) $order->object_id, $order->amount, 'completed', $result['capture_id']);
             TAP_Payment::confirm_promotion_payment((int) $order->object_id, 'paypal', $result['capture_id']);
             wp_send_json_success([
@@ -208,6 +214,12 @@ class TAP_Ajax_Commerce {
         }
 
         if ($result['capture_status'] === 'COMPLETED') {
+            // Mirror the webhook guard: never activate on a mismatched or
+            // unproven captured amount, whichever path reports the capture.
+            if (!TAP_Payment::captured_amount_matches((float) $order->amount, $result['full_response'] ?? null)) {
+                TAP_Payment::record_order($paypal_order_id, 'subscription', (int) $order->object_id, $order->amount, 'mismatch', $result['capture_id']);
+                wp_send_json_error(['message' => __('El monto capturado no coincide con la orden. Contacta a soporte.', 'travel-agency-platform')]);
+            }
             TAP_Payment::record_order($paypal_order_id, 'subscription', (int) $order->object_id, $order->amount, 'completed', $result['capture_id']);
             TAP_Payment::confirm_subscription_payment((int) $order->object_id, 'paypal', $result['capture_id']);
             wp_send_json_success([
@@ -506,11 +518,15 @@ class TAP_Ajax_Commerce {
         $return_url = home_url('/checkout?code=' . $booking->booking_code . '&status=success');
         $cancel_url = home_url('/checkout?code=' . $booking->booking_code . '&status=cancel');
 
-        // Use the service's currency, not the display currency, to avoid
-        // mismatches (e.g. $240 USD showing as ₡240 CRC).
-        $prefix = class_exists('TAP_Post_Types') ? TAP_Post_Types::meta_prefix($booking->service_type) : '';
-        $currency = $prefix ? get_post_meta($booking->service_id, '_tap_' . $prefix . '_currency', true) : '';
-        if (empty($currency)) $currency = 'USD';
+        // Use the booking's frozen currency, not the service's current meta
+        // currency (which may have changed since creation) nor the display
+        // currency (e.g. $240 USD showing as ₡240 CRC).
+        $currency = !empty($booking->currency) ? (string) $booking->currency : '';
+        if ('' === $currency) {
+            $prefix = class_exists('TAP_Post_Types') ? TAP_Post_Types::meta_prefix($booking->service_type) : '';
+            $currency = $prefix ? (string) get_post_meta($booking->service_id, '_tap_' . $prefix . '_currency', true) : '';
+        }
+        if ('' === $currency) $currency = 'USD';
         $remaining = TAP_Booking::remaining_amount($booking);
 
         $line_items = [[

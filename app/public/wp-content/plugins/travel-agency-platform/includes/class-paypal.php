@@ -97,10 +97,15 @@ class TAP_PayPal {
         $service = get_post($booking->service_id);
         $service_name = $service ? $service->post_title : __('Travel Service', 'travel-agency-platform');
 
-        // Use the service's currency, not the display currency.
-        $prefix = class_exists('TAP_Post_Types') ? TAP_Post_Types::meta_prefix($booking->service_type) : '';
-        $currency = $prefix ? get_post_meta($booking->service_id, '_tap_' . $prefix . '_currency', true) : '';
-        if (empty($currency)) $currency = 'USD';
+        // The booking's frozen currency is authoritative: the service's
+        // current currency meta may have changed since the booking was made,
+        // and charging in it would be auto-refunded as a currency mismatch.
+        $currency = !empty($booking->currency) ? (string) $booking->currency : '';
+        if ('' === $currency) {
+            $prefix = class_exists('TAP_Post_Types') ? TAP_Post_Types::meta_prefix($booking->service_type) : '';
+            $currency = $prefix ? (string) get_post_meta($booking->service_id, '_tap_' . $prefix . '_currency', true) : '';
+        }
+        if ('' === $currency) $currency = 'USD';
 
         $url = self::get_base_url() . '/v2/checkout/orders';
 
@@ -168,7 +173,10 @@ class TAP_PayPal {
         // resolve to their booking so a later capture webhook credits the
         // right reservation instead of being dropped as an orphan.
         if (class_exists('TAP_Payment')) {
-            TAP_Payment::record_order($result->id, 'booking', (int) $booking_id, (float) $booking->total_amount, 'created');
+            // Record what this order actually charges (the outstanding
+            // balance), not the full total: partial-payment retries create
+            // orders for less than the booking total.
+            TAP_Payment::record_order($result->id, 'booking', (int) $booking_id, (float) $remaining, 'created');
         }
 
         $approval_url = '';
