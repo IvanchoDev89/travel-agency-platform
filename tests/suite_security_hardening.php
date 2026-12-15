@@ -218,6 +218,42 @@ tap_t_assert(false === strpos($inv_src, 'tap_payout_request_'), 'inventory no lo
 $inv_src2 = (string) file_get_contents(dirname(__DIR__) . '/app/public/wp-content/plugins/travel-agency-platform/includes/class-invoices.php');
 tap_t_assert(false !== strpos($inv_src2, 'realpath($target'), 'agency PDF download resolves the canonical path with realpath containment');
 
+/* --- 10) public catalog cache and deferred invoice PDF (performance) ------- */
+TAP_API::flush_catalog_cache();
+$wpdb->num_queries = 0;
+TAP_API::get_services();
+$cold_queries = (int) $wpdb->num_queries;
+$wpdb->num_queries = 0;
+TAP_API::get_services();
+$warm_queries = (int) $wpdb->num_queries;
+tap_t_assert($cold_queries > 20, 'cold catalog build hits the database (' . $cold_queries . ' queries)');
+tap_t_assert($warm_queries <= 5, 'warm catalog is served from cache (' . $warm_queries . ' queries)');
+
+$wpdb->num_queries = 0;
+$types_first = TAP_Destination_Spots::used_types();
+$first_type_queries = (int) $wpdb->num_queries;
+$wpdb->num_queries = 0;
+$types_second = TAP_Destination_Spots::used_types();
+tap_t_assert($types_first === $types_second, 'cached used_types returns the same payload');
+tap_t_assert((int) $wpdb->num_queries <= $first_type_queries, 'used_types second call does not re-query terms');
+
+$pdf_booking = tap_t_seed_booking([
+    'booking_code' => 'SH-PDF-' . $sfx, 'total_amount' => 100, 'amount_paid' => 100,
+    'payment_status' => 'paid', 'status' => 'confirmed', 'guest_email' => '',
+]);
+$cleanup_bookings[] = $pdf_booking;
+$inv_id = TAP_Invoices::issue($pdf_booking);
+tap_t_assert((int) $inv_id > 0, 'invoice issued');
+$pdf_url_now = (string) $wpdb->get_var($wpdb->prepare('SELECT pdf_url FROM ' . TAP_Invoices::table() . ' WHERE id = %d', $inv_id));
+tap_t_assert('' === $pdf_url_now, 'PDF generation is deferred out of the payment path');
+tap_t_assert(false !== wp_next_scheduled('tap_invoice_pdf_hook', [(int) $inv_id]), 'deferred PDF job is scheduled');
+TAP_Invoices::handle_generate_pdf((int) $inv_id);
+$pdf_url_after = (string) $wpdb->get_var($wpdb->prepare('SELECT pdf_url FROM ' . TAP_Invoices::table() . ' WHERE id = %d', $inv_id));
+tap_t_assert('' !== $pdf_url_after, 'deferred PDF job renders and stores the URL');
+wp_clear_scheduled_hook('tap_invoice_pdf_hook', [(int) $inv_id]);
+$wpdb->delete(TAP_Invoices::table(), ['id' => (int) $inv_id]);
+TAP_API::flush_catalog_cache();
+
 /* --- cleanup ----------------------------------------------------------------- */
 foreach (['REMOTE_ADDR', 'HTTP_HOST', 'HTTP_X_FORWARDED_FOR'] as $sk) {
     if (null === $server_backup[$sk]) {

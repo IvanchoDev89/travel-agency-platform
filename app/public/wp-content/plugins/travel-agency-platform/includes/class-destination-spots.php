@@ -749,6 +749,14 @@ class TAP_Destination_Spots {
      * @return array<int,array{slug:string,name:string,count:int}>
      */
     public static function used_types() {
+        // Same versioned transient as the map payloads: bumped by the
+        // save/delete hooks via clear_map_cache(), so no separate TTL logic.
+        $ver = (int) get_option('tap_map_cache_version', 1);
+        $cache_key = 'tap_map_types_v1_' . $ver;
+        $cached = get_transient($cache_key);
+        if (is_array($cached)) {
+            return $cached;
+        }
         $terms = get_terms([
             'taxonomy'   => self::TAX,
             'hide_empty' => true,
@@ -767,6 +775,7 @@ class TAP_Destination_Spots {
         usort($out, function ($a, $b) {
             return strnatcasecmp($a['name'], $b['name']);
         });
+        set_transient($cache_key, $out, 5 * MINUTE_IN_SECONDS);
         return $out;
     }
 
@@ -1149,6 +1158,14 @@ class TAP_Destination_Spots {
         }
 
         $page_id = (int) get_option(self::PAGE_OPTION);
+
+        // The option is autoloaded (zero extra queries when valid). Only
+        // re-validate with a post read on admin requests, where healing a
+        // stale link is acceptable to defer; front-end requests trust the
+        // option and spend no query here.
+        if ($page_id && !is_admin()) {
+            return;
+        }
 
         // Re-validate with a single post read: a stale option (page deleted,
         // trashed or replaced) must fall through and heal. get_post() is

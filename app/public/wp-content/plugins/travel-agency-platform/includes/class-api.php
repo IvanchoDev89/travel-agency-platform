@@ -2,6 +2,46 @@
 defined('ABSPATH') || exit;
 
 class TAP_API {
+
+    /** Cache invalidation hooks (registered on every request). */
+    public static function init() {
+        add_action('save_post', [__CLASS__, 'flush_catalog_cache'], 20, 2);
+        add_action('deleted_post', [__CLASS__, 'flush_catalog_cache']);
+        add_action('updated_post_meta', [__CLASS__, 'maybe_flush_on_meta'], 10, 4);
+        add_action('added_post_meta', [__CLASS__, 'maybe_flush_on_meta'], 10, 4);
+    }
+
+    private static function catalog_version() {
+        return (int) get_option('tap_api_cache_ver', 1);
+    }
+
+    /** Bump the catalog version: every cached public response goes stale at once. */
+    public static function flush_catalog_cache($post_id = 0, $post = null) {
+        $type = $post instanceof WP_Post ? $post->post_type : ($post_id ? get_post_type($post_id) : '');
+        $catalog_types = ['tap_agency', 'tap_accommodation', 'tap_room', 'tap_tour', 'tap_experience', 'tap_transport', 'tap_car_rental', 'tap_boat', 'tap_package', 'tap_equipment'];
+        if ($post_id && $type && !in_array($type, $catalog_types, true)) {
+            return;
+        }
+        update_option('tap_api_cache_ver', self::catalog_version() + 1, false);
+    }
+
+    public static function maybe_flush_on_meta($meta_id, $post_id, $meta_key, $meta_value) {
+        if (false !== strpos((string) $meta_key, 'agency')
+            || false !== strpos((string) $meta_key, '_is_active')
+            || false !== strpos((string) $meta_key, '_status')) {
+            self::flush_catalog_cache();
+        }
+    }
+
+    private static function catalog_cache_get($suffix) {
+        $value = get_transient('tap_api_' . self::catalog_version() . '_' . $suffix);
+        return false === $value ? null : $value;
+    }
+
+    private static function catalog_cache_set($suffix, $value) {
+        set_transient('tap_api_' . self::catalog_version() . '_' . $suffix, $value, 5 * MINUTE_IN_SECONDS);
+    }
+
     public static function register_routes() {
         $namespace = 'tap/v1';
 
@@ -93,6 +133,10 @@ class TAP_API {
     }
 
     public static function get_services() {
+        $cached = self::catalog_cache_get('svc_all');
+        if (null !== $cached) {
+            return rest_ensure_response($cached);
+        }
         $types = ['tap_accommodation', 'tap_tour', 'tap_transport', 'tap_car_rental', 'tap_boat', 'tap_package'];
         $results = [];
 
@@ -111,6 +155,7 @@ class TAP_API {
             }
         }
 
+        self::catalog_cache_set('svc_all', $results);
         return rest_ensure_response($results);
     }
 
@@ -127,6 +172,11 @@ class TAP_API {
         $per_page = min(100, max(1, absint($request->get_param('per_page') ?: 12)));
         $paged = max(1, absint($request->get_param('page') ?: 1));
         $location = $request->get_param('location');
+        $cache_key = 'svc_' . md5($type . '|' . $per_page . '|' . $paged . '|' . (int) $location);
+        $cached_page = self::catalog_cache_get($cache_key);
+        if (null !== $cached_page) {
+            return rest_ensure_response($cached_page);
+        }
 
         $args = TAP_Approval::exclude_from_query([
             'post_type'      => $type,
@@ -151,12 +201,14 @@ class TAP_API {
             $services[] = self::format_service($post, $type);
         }
 
-        return rest_ensure_response([
+        $payload = [
             'services'   => $services,
             'total'      => $query->found_posts,
             'pages'      => $query->max_num_pages,
             'current'    => intval($paged),
-        ]);
+        ];
+        self::catalog_cache_set($cache_key, $payload);
+        return rest_ensure_response($payload);
     }
 
     public static function get_service_detail($request) {
@@ -176,6 +228,10 @@ class TAP_API {
     }
 
     public static function get_agencies() {
+        $cached = self::catalog_cache_get('agencies_all');
+        if (null !== $cached) {
+            return rest_ensure_response($cached);
+        }
         $agencies = get_posts([
             'post_type'      => 'tap_agency',
             'posts_per_page' => -1,
@@ -198,6 +254,7 @@ class TAP_API {
             $result[] = self::format_agency($agency);
         }
 
+        self::catalog_cache_set('agencies_all', $result);
         return rest_ensure_response($result);
     }
 

@@ -80,10 +80,12 @@ class TAP_Invoices {
             }
         }
 
-        // Generate a downloadable PDF and store its URL.
-        $pdf_url = self::generate_pdf($inv_id);
-        if ('' !== $pdf_url) {
-            $wpdb->update(self::table(), ['pdf_url' => $pdf_url], ['id' => $inv_id]);
+        // Defer PDF generation to cron: issuing an invoice runs inside the
+        // payment webhook/capture path, and rendering the PDF there delays
+        // the gateway acknowledgement. The agency download endpoint
+        // regenerates on demand if the file is not there yet.
+        if (!wp_next_scheduled('tap_invoice_pdf_hook', [$inv_id])) {
+            wp_schedule_single_event(time(), 'tap_invoice_pdf_hook', [$inv_id]);
         }
 
         // Email the invoice.
@@ -505,7 +507,17 @@ class TAP_Invoices {
     }
 
     /** Init: hook into payment completion. */
+    /** Cron worker: render the deferred invoice PDF and store its URL. */
+    public static function handle_generate_pdf($inv_id) {
+        $url = self::generate_pdf((int) $inv_id);
+        if ('' !== $url) {
+            global $wpdb;
+            $wpdb->update(self::table(), ['pdf_url' => $url], ['id' => (int) $inv_id]);
+        }
+    }
+
     public static function init() {
+        add_action('tap_invoice_pdf_hook', [__CLASS__, 'handle_generate_pdf'], 10, 1);
         add_action('tap_payment_completed', [__CLASS__, 'on_payment_completed'], 10, 3);
         add_action('tap_payment_partially_refunded', [__CLASS__, 'on_refund'], 20, 4);
         add_action('tap_payment_refunded', [__CLASS__, 'on_refund'], 20, 3);
