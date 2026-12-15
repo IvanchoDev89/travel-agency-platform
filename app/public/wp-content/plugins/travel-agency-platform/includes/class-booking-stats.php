@@ -119,19 +119,37 @@ class TAP_Booking_Stats {
         $table = $wpdb->prefix . 'tap_bookings';
         $where = $agency_id ? $wpdb->prepare('WHERE agency_id = %d', $agency_id) : 'WHERE 1=1';
 
+        // One pass instead of ten: status counters keep every status, while
+        // all money figures share ONE basis (paid + not cancelled/refunded)
+        // via conditional sums.
+        $money_cond = "CASE WHEN payment_status = 'paid' AND status NOT IN ('cancelled', 'refunded') THEN %s ELSE 0 END";
+        $row = $wpdb->get_row(
+            "SELECT COUNT(*) total,
+                    COALESCE(SUM(status = 'pending'), 0) pending,
+                    COALESCE(SUM(status = 'request'), 0) request,
+                    COALESCE(SUM(status = 'confirmed'), 0) confirmed,
+                    COALESCE(SUM(status = 'completed'), 0) completed,
+                    COALESCE(SUM(status = 'cancelled'), 0) cancelled,
+                    COALESCE(SUM(" . sprintf($money_cond, self::revenue_expr()) . "), 0) revenue,
+                    COALESCE(SUM(" . sprintf($money_cond, self::commission_case()) . "), 0) commission,
+                    COALESCE(SUM(" . sprintf($money_cond, self::net_expr()) . "), 0) net,
+                    COALESCE(SUM(" . sprintf($money_cond, 'booking_fee') . "), 0) fees
+             FROM $table $where"
+        );
+        if (!$row) {
+            return array_fill_keys(['total', 'pending', 'request', 'confirmed', 'completed', 'cancelled', 'revenue', 'commission', 'net', 'fees'], 0);
+        }
         return [
-            'total'      => $wpdb->get_var("SELECT COUNT(*) FROM $table $where"),
-            'pending'    => $wpdb->get_var("SELECT COUNT(*) FROM $table $where AND status = 'pending'"),
-            'request'    => $wpdb->get_var("SELECT COUNT(*) FROM $table $where AND status = 'request'"),
-            'confirmed'  => $wpdb->get_var("SELECT COUNT(*) FROM $table $where AND status = 'confirmed'"),
-            'completed'  => $wpdb->get_var("SELECT COUNT(*) FROM $table $where AND status = 'completed'"),
-            'cancelled'  => $wpdb->get_var("SELECT COUNT(*) FROM $table $where AND status = 'cancelled'"),
-            // All money figures share ONE basis: paid + not cancelled/refunded.
-            // Counters above intentionally keep every status.
-            'revenue'    => $wpdb->get_var('SELECT COALESCE(SUM(' . self::revenue_expr() . '), 0) FROM ' . $table . ' ' . $where . " AND payment_status = 'paid' AND status NOT IN ('cancelled', 'refunded')"),
-            'commission' => $wpdb->get_var('SELECT COALESCE(SUM(' . self::commission_case() . '), 0) FROM ' . $table . ' ' . $where . " AND payment_status = 'paid' AND status NOT IN ('cancelled', 'refunded')"),
-            'net'        => $wpdb->get_var('SELECT COALESCE(SUM(' . self::net_expr() . '), 0) FROM ' . $table . ' ' . $where . " AND payment_status = 'paid' AND status NOT IN ('cancelled', 'refunded')"),
-            'fees'       => $wpdb->get_var("SELECT COALESCE(SUM(booking_fee), 0) FROM $table $where AND payment_status = 'paid' AND status NOT IN ('cancelled', 'refunded')"),
+            'total'      => (int) $row->total,
+            'pending'    => (int) $row->pending,
+            'request'    => (int) $row->request,
+            'confirmed'  => (int) $row->confirmed,
+            'completed'  => (int) $row->completed,
+            'cancelled'  => (int) $row->cancelled,
+            'revenue'    => (float) $row->revenue,
+            'commission' => (float) $row->commission,
+            'net'        => (float) $row->net,
+            'fees'       => (float) $row->fees,
         ];
     }
 }

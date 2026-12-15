@@ -59,18 +59,31 @@ class TAP_Subscriptions {
         ];
     }
 
+    /** Per-request memo (cleared by subscribe/mark_paid/expire_active). */
+    private static $current_memo = [];
+
+    private static function clear_current_memo() {
+        self::$current_memo = [];
+    }
+
     public static function current_subscription($agency_id) {
         global $wpdb;
+        $agency_id = (int) $agency_id;
+        if (array_key_exists($agency_id, self::$current_memo)) {
+            return self::$current_memo[$agency_id];
+        }
         $tplans = self::plans_table();
-        return $wpdb->get_row($wpdb->prepare(
+        $row = $wpdb->get_row($wpdb->prepare(
             'SELECT s.*, p.name AS plan_name, p.slug AS plan_slug, p.price_monthly,
                     p.commission_rate, p.listing_limit, p.featured_slots
              FROM ' . self::subs_table() . " s
              LEFT JOIN $tplans p ON p.id = s.plan_id
              WHERE s.agency_id = %d
              ORDER BY s.created_at DESC, s.id DESC LIMIT 1",
-            (int) $agency_id
+            $agency_id
         ));
+        self::$current_memo[$agency_id] = $row ?: null;
+        return $row ?: null;
     }
 
     public static function active_plan($agency_id) {
@@ -179,6 +192,7 @@ class TAP_Subscriptions {
      * @return int|WP_Error New or reused pending subscription ID.
      */
     public static function subscribe($agency_id, $plan_id) {
+        self::clear_current_memo();
         global $wpdb;
         // Tanda C (C14): only approved agencies may contract a plan; pending or
         // rejected ones must wait for the admin review.
@@ -237,6 +251,7 @@ class TAP_Subscriptions {
     }
 
     public static function mark_paid($sub_id, $admin_id = 0, $months = 1) {
+        self::clear_current_memo();
         global $wpdb;
         $sub = $wpdb->get_row($wpdb->prepare(
             'SELECT * FROM ' . self::subs_table() . ' WHERE id = %d',
@@ -304,6 +319,7 @@ class TAP_Subscriptions {
     }
 
     public static function expire_active() {
+        self::clear_current_memo();
         global $wpdb;
         $wpdb->query('UPDATE ' . self::subs_table() . " SET status = 'expired' WHERE status = 'active' AND paid_until < CURDATE()");
     }

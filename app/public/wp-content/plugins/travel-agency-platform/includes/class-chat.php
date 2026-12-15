@@ -56,6 +56,7 @@ class TAP_Chat {
             return new WP_Error('db_error', __('No se pudo guardar el mensaje.', 'travel-agency-platform'));
         }
         $message_id = (int) $wpdb->insert_id;
+        self::$unread_total_memo = [];
         do_action('tap_chat_message_sent', (int) $booking_id, $author_type, $message_id);
         return $message_id;
     }
@@ -116,19 +117,27 @@ class TAP_Chat {
      * Unread guest messages across every booking that belongs to an agency.
      * Powers the global badge in the agency back-office.
      */
+    /** Per-request memo for agency unread totals (cleared on send/mark_read). */
+    private static $unread_total_memo = [];
+
     public static function unread_total_for_agency($agency_id) {
         global $wpdb;
         $agency_id = (int) $agency_id;
         if ($agency_id <= 0) {
             return 0;
         }
+        if (isset(self::$unread_total_memo[$agency_id])) {
+            return self::$unread_total_memo[$agency_id];
+        }
         $bookings = $wpdb->prefix . 'tap_bookings';
-        return (int) $wpdb->get_var($wpdb->prepare(
+        $total = (int) $wpdb->get_var($wpdb->prepare(
             'SELECT COUNT(m.id) FROM ' . self::table() . " m
              INNER JOIN {$bookings} b ON b.id = m.booking_id
              WHERE b.agency_id = %d AND m.author_type = 'client' AND m.is_read = 0",
             $agency_id
         ));
+        self::$unread_total_memo[$agency_id] = $total;
+        return $total;
     }
 
     /** Last message id of a thread (0 when empty). Used by the polling clients. */
@@ -142,6 +151,7 @@ class TAP_Chat {
 
     /** Mark the reader's perspective as seen (clears the other side's flags). */
     public static function mark_read($booking_id, $reader_type) {
+        self::$unread_total_memo = [];
         global $wpdb;
         $reader_type = in_array($reader_type, ['client', 'agency'], true) ? $reader_type : 'client';
         return (bool) $wpdb->query($wpdb->prepare(
