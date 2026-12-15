@@ -267,6 +267,11 @@ foreach ($counts as $k => $v) {
 }
 tap_t_assert((int) ($counts['total_services'] ?? -1) === $sum_parts, 'grouped listing counts reconcile with the total');
 
+/* --- 12) Leaflet JS loads in the footer on archives (never blocks <head>) ---- */
+$main_src = (string) file_get_contents(dirname(__DIR__) . '/app/public/wp-content/plugins/travel-agency-platform/travel-agency-platform.php');
+tap_t_assert(false !== strpos($main_src, "assets/leaflet/leaflet.js', [], '1.9.4', true"), 'leaflet.js is enqueued for the footer');
+tap_t_assert(false === strpos($main_src, "assets/leaflet/leaflet.js', [], '1.9.4', false"), 'leaflet.js is never enqueued in the head');
+
 /* --- cleanup ----------------------------------------------------------------- */
 foreach (['REMOTE_ADDR', 'HTTP_HOST', 'HTTP_X_FORWARDED_FOR'] as $sk) {
     if (null === $server_backup[$sk]) {
