@@ -99,8 +99,10 @@ class TAP_Waiver {
             'signature_data' => $signature_data,
             'signed_name'    => $signed_name,
             'signed_at'      => current_time('mysql'),
-            'ip_address'     => isset($_SERVER['REMOTE_ADDR']) ? sanitize_text_field(wp_unslash($_SERVER['REMOTE_ADDR'])) : '',
-            'user_agent'     => isset($_SERVER['HTTP_USER_AGENT']) ? sanitize_text_field(wp_unslash($_SERVER['HTTP_USER_AGENT'])) : '',
+            // Signature evidence keeps the salted hashes (same standard as
+            // legal acceptances): raw IP/UA are personal data.
+            'ip_address'     => isset($_SERVER['REMOTE_ADDR']) ? (class_exists('TAP_Privacy') ? TAP_Privacy::hash_ip(sanitize_text_field(wp_unslash($_SERVER['REMOTE_ADDR']))) : hash_hmac('sha256', sanitize_text_field(wp_unslash($_SERVER['REMOTE_ADDR'])), wp_salt('auth'))) : '',
+            'user_agent'     => isset($_SERVER['HTTP_USER_AGENT']) ? hash_hmac('sha256', sanitize_text_field(wp_unslash($_SERVER['HTTP_USER_AGENT'])), wp_salt('auth')) : '',
         ]);
         $id = (int) $wpdb->insert_id;
         if (!$id) return new WP_Error('db_error', __('No se pudo guardar la firma.', 'travel-agency-platform'));

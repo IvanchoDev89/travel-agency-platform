@@ -676,12 +676,16 @@ class TAP_Installer {
             $wpdb->query("ALTER TABLE {$wpdb->prefix}tap_kyc_documents ADD COLUMN is_encrypted tinyint(1) NOT NULL DEFAULT 0 AFTER file_size");
         }
         if (class_exists('TAP_KYC_Docs')) { TAP_KYC_Docs::encrypt_legacy(20); }
-        foreach (['tap_consents', 'tap_privacy_requests', 'tap_audit_log'] as $privacy_table) {
+        foreach (['tap_consents', 'tap_privacy_requests', 'tap_audit_log', 'tap_leads', 'tap_affiliate_clicks'] as $privacy_table) {
             $full = $wpdb->prefix . $privacy_table;
             $ip_col = $wpdb->get_row("DESCRIBE {$full} ip", ARRAY_A);
             if ($ip_col && false === strpos((string) ($ip_col['Type'] ?? ''), '64')) {
                 $wpdb->query("ALTER TABLE {$full} MODIFY ip varchar(64) DEFAULT NULL");
             }
+        }
+        $waiver_ip = $wpdb->get_row("DESCRIBE {$wpdb->prefix}tap_waivers ip_address", ARRAY_A);
+        if ($waiver_ip && false === strpos((string) ($waiver_ip['Type'] ?? ''), '64')) {
+            $wpdb->query("ALTER TABLE {$wpdb->prefix}tap_waivers MODIFY ip_address varchar(64) NOT NULL DEFAULT ''");
         }
         if (class_exists('TAP_Privacy')) { TAP_Privacy::hash_legacy_ips(100); }
 
@@ -1125,7 +1129,7 @@ class TAP_Installer {
             signature_data longtext,
             signed_name varchar(255) NOT NULL DEFAULT '',
             signed_at datetime DEFAULT NULL,
-            ip_address varchar(45) NOT NULL DEFAULT '',
+            ip_address varchar(64) NOT NULL DEFAULT '',
             user_agent varchar(255) NOT NULL DEFAULT '',
             created_at datetime DEFAULT CURRENT_TIMESTAMP,
             PRIMARY KEY (id),

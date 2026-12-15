@@ -54,8 +54,9 @@ return $wpdb->prefix . 'tap_affiliate_conversions'; }
         global $wpdb;
         $wpdb->insert(self::clicks_table(), [
             'affiliate_id' => (int) $aff->id,
-            'ip' => $ip,
-            'user_agent' => isset($_SERVER['HTTP_USER_AGENT']) ? substr(sanitize_text_field(wp_unslash($_SERVER['HTTP_USER_AGENT'])), 0, 255) : '',
+            // Same privacy standard as the audit log: salted hashes, no raw IP/UA.
+            'ip' => class_exists('TAP_Privacy') ? TAP_Privacy::hash_ip($ip) : hash_hmac('sha256', $ip, wp_salt('auth')),
+            'user_agent' => isset($_SERVER['HTTP_USER_AGENT']) ? hash_hmac('sha256', sanitize_text_field(wp_unslash($_SERVER['HTTP_USER_AGENT'])), wp_salt('auth')) : '',
         ]);
         setcookie('tap_affiliate_code', $code, time() + (30 * DAY_IN_SECONDS), COOKIEPATH, COOKIE_DOMAIN, is_ssl(), true);
     }

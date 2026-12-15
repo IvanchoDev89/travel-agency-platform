@@ -808,9 +808,29 @@ class TAP_API {
             $prefix . '%'
         ));
 
+        // This payload is public. Return an explicit allowlist of descriptive
+        // / pricing / capacity fields instead of every prefixed meta key, so
+        // operational internals (overbooking %, commission, costs, owner
+        // user ids, vehicle/route linkage) can never leak by prefix accident.
+        $denied_fragments = [
+            'agency_id', 'is_active', 'user_id', 'commission', 'cost', 'margin',
+            'markup', 'supplier', 'internal', 'overbooking', 'vehicle_id',
+            'route_id', 'deposit', 'quantity',
+        ];
         $result = [];
         foreach ($metas as $meta) {
             $key = str_replace($prefix . '_', '', $meta->meta_key);
+            $lower = strtolower((string) $key);
+            $denied = false;
+            foreach ($denied_fragments as $fragment) {
+                if (false !== strpos($lower, $fragment)) {
+                    $denied = true;
+                    break;
+                }
+            }
+            if ($denied) {
+                continue;
+            }
             $result[$key] = maybe_unserialize($meta->meta_value);
         }
 

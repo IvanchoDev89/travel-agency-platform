@@ -72,7 +72,13 @@ class TAP_Leads {
         $message = isset($args['message']) ? sanitize_textarea_field(wp_unslash($args['message'])) : '';
         $agency_id = isset($args['agency_id']) ? (int) $args['agency_id'] : 0;
         $service_id = isset($args['service_id']) ? (int) $args['service_id'] : 0;
-        $ip        = isset($args['ip']) ? sanitize_text_field((string) $args['ip']) : self::client_ip();
+        $ip_raw    = isset($args['ip']) ? sanitize_text_field((string) $args['ip']) : self::client_ip();
+        // IPs are personal data: rate-limit and store only the salted hash
+        // (same standard as consents/audit log). Explicit caller-supplied
+        // addresses (tests/internal callers) hash identically.
+        $ip        = (class_exists('TAP_Privacy') && filter_var($ip_raw, FILTER_VALIDATE_IP))
+            ? TAP_Privacy::hash_ip($ip_raw)
+            : (preg_match('/^[0-9a-f]{64}$/i', (string) $ip_raw) ? strtolower((string) $ip_raw) : '');
         $source    = sanitize_key($args['source'] ?? 'agency');
         if ($source === '') {
             $source = 'agency';
@@ -428,14 +434,11 @@ class TAP_Leads {
     }
 
     private static function client_ip() {
-        if (!empty($_SERVER['HTTP_X_FORWARDED_FOR'])) {
-            $parts = explode(',', (string) $_SERVER['HTTP_X_FORWARDED_FOR']);
-            return sanitize_text_field(trim($parts[0]));
-        }
-        if (!empty($_SERVER['REMOTE_ADDR'])) {
-            return sanitize_text_field((string) $_SERVER['REMOTE_ADDR']);
-        }
-        return '';
+        // Never trust X-Forwarded-For here: without a configured trusted
+        // proxy it is attacker-controlled and would let a spammer rotate
+        // identities to dodge the per-IP hourly limit (and poison logs).
+        $ip = isset($_SERVER['REMOTE_ADDR']) ? sanitize_text_field(wp_unslash($_SERVER['REMOTE_ADDR'])) : '';
+        return filter_var($ip, FILTER_VALIDATE_IP) ? $ip : '';
     }
 
     private static function csv_cell($value) {

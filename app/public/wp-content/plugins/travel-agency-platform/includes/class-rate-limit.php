@@ -7,9 +7,12 @@ defined('ABSPATH') || exit;
  * wizard all run expensive WP_Query / price lookups that a scraper could
  * hammer.
  *
- * The bucket + optional id + client IP + host key keeps independent budgets
- * per feature and per site. Counting is inclusive: the request that reaches
- * the limit is the first one rejected.
+ * The bucket + optional id + client IP key keeps independent budgets per
+ * feature. The Host header is deliberately NOT part of the key: it is
+ * attacker-controlled and varying it would reset the bucket. Counting is
+ * inclusive: the request that reaches the limit is the first one rejected.
+ * The read-modify-write is serialized with a short MySQL advisory lock so
+ * concurrent bursts cannot all read the same count and slip through.
  */
 class TAP_Rate_Limit {
 
@@ -18,8 +21,7 @@ class TAP_Rate_Limit {
      * reset a bucket deterministically.
      */
     public static function key($bucket, $id = '') {
-        $host = isset($_SERVER['HTTP_HOST']) ? sanitize_text_field(wp_unslash($_SERVER['HTTP_HOST'])) : '';
-        return 'tap_rl_' . md5($bucket . '|' . $id . '|' . self::client_ip() . '|' . $host);
+        return 'tap_rl_' . md5($bucket . '|' . $id . '|' . self::client_ip());
     }
 
     /**
@@ -32,17 +34,31 @@ class TAP_Rate_Limit {
      * @return bool True when the caller is over the limit.
      */
     public static function too_many($bucket, $limit, $window, $id = '') {
+        global $wpdb;
         $key  = self::key($bucket, $id);
-        $data = get_transient($key);
-        if (false === $data) {
-            set_transient($key, 1, $window);
-            return false;
-        }
-        if ((int) $data >= (int) $limit) {
+        $lock = 'tap_rl_' . substr(md5($key), 0, 48);
+        $locked = $wpdb && 1 === (int) $wpdb->get_var($wpdb->prepare('SELECT GET_LOCK(%s, 2)', $lock));
+        if (!$locked && $wpdb) {
+            // Another request holds this bucket: fail closed briefly rather
+            // than letting a parallel burst through unchecked.
             return true;
         }
-        set_transient($key, (int) $data + 1, $window);
-        return false;
+        try {
+            $data = get_transient($key);
+            if (false === $data) {
+                set_transient($key, 1, $window);
+                return false;
+            }
+            if ((int) $data >= (int) $limit) {
+                return true;
+            }
+            set_transient($key, (int) $data + 1, $window);
+            return false;
+        } finally {
+            if ($locked) {
+                $wpdb->get_var($wpdb->prepare('SELECT RELEASE_LOCK(%s)', $lock));
+            }
+        }
     }
 
     /** Best-effort client IP (no proxy headers: they are spoofable). */

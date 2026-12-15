@@ -29,40 +29,83 @@ class TAP_Travel_Insurance {
         return round((float) $amount * $pct / 100, 2);
     }
 
-    /** Issue a policy for a booking. */
+    /**
+     * Issue (or idempotently return) the policy for a booking.
+     *
+     * One policy per booking: the first record wins, later calls return it.
+     * A booking that has not been paid gets a 'quoted' record only — the
+     * policy becomes 'issued' when the traveler actually pays (see
+     * on_payment_completed), so unpaid/abandoned bookings never mint
+     * issued policies or commission.
+     */
     public static function issue($booking_id, $plan) {
         global $wpdb;
         $booking_id = (int) $booking_id;
         $booking = $wpdb->get_row($wpdb->prepare("SELECT * FROM {$wpdb->prefix}tap_bookings WHERE id = %d", $booking_id));
         if (!$booking) return new WP_Error('not_found', __('Reserva no encontrada.', 'travel-agency-platform'));
+        $plan = sanitize_key((string) $plan);
+        if (!isset(self::plans()[$plan])) return new WP_Error('invalid_plan', __('Plan inválido.', 'travel-agency-platform'));
 
-        // Use the premium frozen at booking time. Recalculating it from the
-        // total (which already contains the premium) produced a policy amount
-        // different from what the traveler actually paid.
-        $premium = round((float) ($booking->insurance_premium ?? 0), 2);
-        if ($premium <= 0) {
-            $premium = round((float) self::quote($plan, (float) ($booking->commission_base ?? $booking->total_amount)), 2);
+        $lock = class_exists('TAP_Payouts') ? TAP_Payouts::acquire_lock('insurance_issue', $booking_id) : '';
+        if (class_exists('TAP_Payouts') && '' === $lock) {
+            return new WP_Error('busy', __('La póliza se está procesando. Inténtalo de nuevo.', 'travel-agency-platform'));
         }
-        if ($premium <= 0) return new WP_Error('invalid_plan', __('Plan inválido.', 'travel-agency-platform'));
+        try {
+            $existing = self::for_booking($booking_id);
+            if ($existing) {
+                if ('paid' === (string) ($booking->payment_status ?? '') && 'issued' !== (string) $existing->status) {
+                    $wpdb->update(self::table(), ['status' => 'issued', 'issued_at' => current_time('mysql')], ['id' => (int) $existing->id]);
+                }
+                return (int) $existing->id;
+            }
 
-        // Commission for platform (20% of premium).
-        $commission = round($premium * 0.20, 2);
+            // Use the premium frozen at booking time. Recalculating it from
+            // the total (which already contains the premium) produced a
+            // policy amount different from what the traveler actually paid.
+            // The recalculation fallback is kept only for legacy paid rows
+            // created before the premium column existed.
+            $paid = 'paid' === (string) ($booking->payment_status ?? '');
+            $premium = round((float) ($booking->insurance_premium ?? 0), 2);
+            if ($premium <= 0 && $paid) {
+                $premium = round((float) self::quote($plan, (float) ($booking->commission_base ?? $booking->total_amount)), 2);
+            }
+            if ($premium <= 0) return new WP_Error('invalid_plan', __('Plan inválido.', 'travel-agency-platform'));
 
-        $wpdb->insert(self::table(), [
-            'booking_id' => $booking_id,
-            'plan'       => sanitize_key($plan),
-            'provider'   => 'internal',
-            'premium'    => $premium,
-            'commission' => $commission,
-            'status'     => 'quoted',
-        ]);
-        $id = (int) $wpdb->insert_id;
+            // Commission for platform (20% of premium).
+            $commission = round($premium * 0.20, 2);
 
-        // Generate policy number.
-        $policy = 'POL-' . gmdate('Ymd') . '-' . str_pad((string) $id, 4, '0', STR_PAD_LEFT);
-        $wpdb->update(self::table(), ['policy_number' => $policy, 'status' => 'issued', 'issued_at' => current_time('mysql')], ['id' => $id]);
+            $wpdb->insert(self::table(), [
+                'booking_id' => $booking_id,
+                'plan'       => $plan,
+                'provider'   => 'internal',
+                'premium'    => $premium,
+                'commission' => $commission,
+                'status'     => $paid ? 'issued' : 'quoted',
+                'issued_at'  => $paid ? current_time('mysql') : null,
+            ]);
+            $id = (int) $wpdb->insert_id;
+            if (!$id) {
+                return new WP_Error('db_error', __('No se pudo emitir la póliza.', 'travel-agency-platform'));
+            }
 
-        return $id;
+            // Generate policy number.
+            $policy = 'POL-' . gmdate('Ymd') . '-' . str_pad((string) $id, 4, '0', STR_PAD_LEFT);
+            $wpdb->update(self::table(), ['policy_number' => $policy], ['id' => $id]);
+
+            return $id;
+        } finally {
+            if ('' !== $lock) {
+                TAP_Payouts::release_lock($lock);
+            }
+        }
+    }
+
+    /** Activate a quoted policy once the booking is actually paid. */
+    public static function on_payment_completed($booking_id) {
+        $existing = self::for_booking((int) $booking_id);
+        if ($existing) {
+            self::issue((int) $booking_id, (string) $existing->plan);
+        }
     }
 
     /** Get insurance for a booking. */
@@ -111,6 +154,7 @@ class TAP_Travel_Insurance {
             ]);
         });
         add_action('tap_booking_created', [__CLASS__, 'on_booking_created'], 10, 2);
+        add_action('tap_payment_completed', [__CLASS__, 'on_payment_completed'], 40, 1);
     }
 
     public static function on_booking_created($booking_id, $data) {
@@ -140,6 +184,12 @@ class TAP_Travel_Insurance {
         $is_agency = $agency && (int) $agency === (int) $booking->agency_id;
         if (!$is_admin && !$is_owner && !$is_agency) {
             return new WP_Error('forbidden', __('No tienes permiso para esta reserva.', 'travel-agency-platform'), ['status' => 403]);
+        }
+        // A policy can only be issued against money actually received: an
+        // unpaid booking must never mint an issued policy (or its
+        // commission) through this endpoint.
+        if ('paid' !== (string) ($booking->payment_status ?? '')) {
+            return new WP_Error('unpaid_booking', __('La póliza solo puede emitirse para reservas pagadas.', 'travel-agency-platform'), ['status' => 402]);
         }
         $id = self::issue($booking_id, $plan);
         if (is_wp_error($id)) {

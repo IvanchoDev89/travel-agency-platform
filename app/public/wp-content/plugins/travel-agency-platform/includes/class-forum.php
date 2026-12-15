@@ -203,7 +203,17 @@ endif;
         if (!$id) {
             wp_send_json_error(['message' => __('ID inválido.', 'travel-agency-platform')], 400);
         }
-        self::like($id);
+        // Public endpoint: throttle per IP and count each IP once per post
+        // (30-day dedupe marker), so the counter cannot be inflated freely.
+        if (class_exists('TAP_Rate_Limit') && TAP_Rate_Limit::too_many('forum_like', 30, MINUTE_IN_SECONDS, 'p' . $id)) {
+            wp_send_json_error(['message' => __('Demasiadas solicitudes.', 'travel-agency-platform')], 429);
+        }
+        $ip = isset($_SERVER['REMOTE_ADDR']) ? sanitize_text_field(wp_unslash($_SERVER['REMOTE_ADDR'])) : '';
+        $dedupe_key = 'tap_like_' . md5($ip . '|' . $id);
+        if (!get_transient($dedupe_key)) {
+            self::like($id);
+            set_transient($dedupe_key, 1, 30 * DAY_IN_SECONDS);
+        }
         wp_send_json_success(['ok' => true]);
     }
 }

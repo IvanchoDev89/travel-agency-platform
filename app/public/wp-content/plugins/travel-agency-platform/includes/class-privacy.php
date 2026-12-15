@@ -217,18 +217,29 @@ class TAP_Privacy {
         global $wpdb;
         $limit = max(1, (int) $limit);
         $done = 0;
-        foreach (['tap_consents', 'tap_privacy_requests', 'tap_audit_log'] as $table) {
+        // Table => IP column (internal constants only). Includes the tables
+        // that historically stored raw addresses (leads, affiliate clicks,
+        // waivers) so their legacy rows are hashed on the next migration.
+        $targets = [
+            'tap_consents' => 'ip',
+            'tap_privacy_requests' => 'ip',
+            'tap_audit_log' => 'ip',
+            'tap_leads' => 'ip',
+            'tap_affiliate_clicks' => 'ip',
+            'tap_waivers' => 'ip_address',
+        ];
+        foreach ($targets as $table => $col) {
             $full = $wpdb->prefix . $table;
             $cols = $wpdb->get_col("DESCRIBE {$full}");
-            if (!in_array('ip', $cols, true)) { continue; }
+            if (!in_array($col, $cols, true)) { continue; }
             while (true) {
                 // Filter valid raw IPs in SQL so legacy garbage (e.g. "unknown")
                 // cannot fill the batch and leave real addresses unhashed.
                 $rows = $wpdb->get_results($wpdb->prepare(
-                    "SELECT id, ip FROM {$full}
-                     WHERE ip <> '' AND ip IS NOT NULL
-                       AND ip NOT REGEXP '^[0-9a-f]{64}$'
-                       AND INET6_ATON(ip) IS NOT NULL
+                    "SELECT id, {$col} AS ip FROM {$full}
+                     WHERE {$col} <> '' AND {$col} IS NOT NULL
+                       AND {$col} NOT REGEXP '^[0-9a-f]{64}$'
+                       AND INET6_ATON({$col}) IS NOT NULL
                      ORDER BY id ASC LIMIT %d",
                     $limit
                 ));
@@ -236,7 +247,7 @@ class TAP_Privacy {
                 $progress = 0;
                 foreach ((array) $rows as $row) {
                     if (!filter_var($row->ip, FILTER_VALIDATE_IP)) { continue; }
-                    if ($wpdb->update($full, ['ip' => self::hash_ip($row->ip)], ['id' => (int) $row->id])) {
+                    if ($wpdb->update($full, [$col => self::hash_ip($row->ip)], ['id' => (int) $row->id])) {
                         ++$done;
                         ++$progress;
                     }

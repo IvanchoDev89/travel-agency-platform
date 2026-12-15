@@ -51,6 +51,12 @@ class TAP_Push {
         }
         global $wpdb;
         $t = self::table();
+        // An endpoint already bound to another account cannot be hijacked by
+        // whoever presents it: that account must unsubscribe it first.
+        $owner = (int) $wpdb->get_var($wpdb->prepare("SELECT user_id FROM {$t} WHERE endpoint = %s LIMIT 1", $endpoint));
+        if ($owner && $owner !== (int) $user_id && !current_user_can('manage_options')) {
+            return 0;
+        }
         // Remove existing subscription for same endpoint.
         $wpdb->delete($t, ['endpoint' => $endpoint], ['%s']);
         $wpdb->insert($t, [
@@ -58,15 +64,19 @@ class TAP_Push {
             'endpoint'   => $endpoint,
             'p256dh'     => $p256dh,
             'auth'       => $auth,
-            'user_agent' => isset($_SERVER['HTTP_USER_AGENT']) ? substr(sanitize_text_field(wp_unslash($_SERVER['HTTP_USER_AGENT'])), 0, 255) : '',
+            'user_agent' => isset($_SERVER['HTTP_USER_AGENT']) ? hash_hmac('sha256', sanitize_text_field(wp_unslash($_SERVER['HTTP_USER_AGENT'])), wp_salt('auth')) : '',
         ]);
         return (int) $wpdb->insert_id;
     }
 
-    /** Unsubscribe. */
-    public static function unsubscribe($endpoint) {
+    /** Unsubscribe. With a user id, only that user's subscription is removed. */
+    public static function unsubscribe($endpoint, $user_id = 0) {
         global $wpdb;
-        return (bool) $wpdb->delete(self::table(), ['endpoint' => $endpoint], ['%s']);
+        $where = ['endpoint' => $endpoint];
+        if ((int) $user_id > 0 && !current_user_can('manage_options')) {
+            $where['user_id'] = (int) $user_id;
+        }
+        return (bool) $wpdb->delete(self::table(), $where);
     }
 
     /** Get subscriptions for a user (or all if 0). */
@@ -401,8 +411,8 @@ class TAP_Push {
         if (!$endpoint) {
             return new WP_Error('invalid', __('Endpoint requerido.', 'travel-agency-platform'), ['status' => 400]);
         }
-        self::unsubscribe($endpoint);
-        return rest_ensure_response(['ok' => true]);
+        $removed = self::unsubscribe($endpoint, get_current_user_id());
+        return rest_ensure_response(['ok' => (bool) $removed]);
     }
     /** Render a subscribe button (shortcode). */
     public static function render_subscribe_button($atts = []) {

@@ -568,13 +568,22 @@ class TAP_Invoices {
         if ((int) TAP_Booking::get_agency_for_user(get_current_user_id()) !== $agency) {
             wp_die(esc_html__('No autorizado.', 'travel-agency-platform'), '', ['response' => 403]);
         }
-        $url = (string) $inv->pdf_url;
-        if ('' === $url || !file_exists(ABSPATH . ltrim(str_replace(home_url('/'), '', $url), '/'))) {
+        // Never derive the file path from the stored pdf_url: serve only the
+        // canonical invoice path under uploads (same containment as KYC).
+        $target   = self::pdf_target($inv);
+        $base     = realpath($target['dir']);
+        $path     = realpath($target['path']);
+        $in_base  = $base && $path && 0 === strpos($path, $base . DIRECTORY_SEPARATOR);
+        if (!$in_base || !is_readable($path)) {
             $url = (string) self::generate_pdf((int) $id);
-            if ('' !== $url) { $wpdb->update(self::table(), ['pdf_url' => $url], ['id' => (int) $id]); }
+            if ('' !== $url) {
+                $wpdb->update(self::table(), ['pdf_url' => $url], ['id' => (int) $id]);
+            }
+            $base = realpath($target['dir']);
+            $path = realpath($target['path']);
+            $in_base = $base && $path && 0 === strpos($path, $base . DIRECTORY_SEPARATOR);
         }
-        $path = ABSPATH . ltrim(str_replace(home_url('/'), '', $url), '/');
-        if ('' === $url || !is_readable($path)) {
+        if (!$in_base || !is_readable($path)) {
             wp_die(esc_html__('PDF no disponible.', 'travel-agency-platform'), '', ['response' => 404]);
         }
         nocache_headers();
