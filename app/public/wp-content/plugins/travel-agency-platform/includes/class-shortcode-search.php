@@ -165,31 +165,35 @@ class TAP_Shortcode_Search {
             TAP_API::prime_rating_stats($rating_pairs);
         }
 
-        // Sort: featured bucket first, then chosen order.
-        usort($rows, function ($a, $b) use ($sort) {
-            $fa = (int) TAP_Promotions::is_featured($a->ID);
-            $fb = (int) TAP_Promotions::is_featured($b->ID);
-            if ($fa !== $fb) {
-                return $fb - $fa;
+        // Sort: featured bucket first, then chosen order. Decorate once per
+        // row (featured/price/rating) instead of recomputing inside the
+        // comparator on every comparison.
+        $decorated = [];
+        foreach ($rows as $p) {
+            $price_key = TAP_API::get_price_key($p->post_type);
+            $decorated[] = [
+                'post'     => $p,
+                'featured' => (int) TAP_Promotions::is_featured($p->ID),
+                'price'    => $price_key ? floatval(get_post_meta($p->ID, $price_key, true)) : 0.0,
+                'rating'   => 'rating' === $sort ? (float) (TAP_API::get_rating_stats($p->post_type, $p->ID)['avg'] ?? 0) : 0.0,
+            ];
+        }
+        usort($decorated, function ($a, $b) use ($sort) {
+            if ($a['featured'] !== $b['featured']) {
+                return $b['featured'] <=> $a['featured'];
             }
-            $pa = TAP_API::get_price_key($a->post_type) ? floatval(get_post_meta($a->ID, TAP_API::get_price_key($a->post_type), true)) : 0;
-            $pb = TAP_API::get_price_key($b->post_type) ? floatval(get_post_meta($b->ID, TAP_API::get_price_key($b->post_type), true)) : 0;
-
             switch ($sort) {
                 case 'price_asc':
-                    return $pa <=> $pb;
+                    return $a['price'] <=> $b['price'];
                 case 'price_desc':
-                    return $pb <=> $pa;
+                    return $b['price'] <=> $a['price'];
                 case 'rating':
-                    $ra = TAP_API::get_rating_stats($a->post_type, $a->ID);
-                    $rb = TAP_API::get_rating_stats($b->post_type, $b->ID);
-                    return ($rb['avg'] ?? 0) <=> ($ra['avg'] ?? 0);
-                case 'newest':
-                    return strcmp($b->post_date, $a->post_date);
+                    return $b['rating'] <=> $a['rating'];
                 default:
-                    return strcmp($b->post_date, $a->post_date);
+                    return strcmp($b['post']->post_date, $a['post']->post_date);
             }
         });
+        $rows = array_column($decorated, 'post');
 
         $total = count($rows);
         $per_page = max(1, intval($atts['per_page']));
