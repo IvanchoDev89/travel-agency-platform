@@ -185,11 +185,118 @@ class TAP_Booking {
      * Returns true when this call actually cancelled the booking.
      */
     public static function expire_if_unpaid($booking) {
-        if (!$booking || 'paid' === $booking->payment_status) return false;
+        if (!$booking || in_array((string) $booking->payment_status, ['paid', 'refunded'], true)) return false;
         if (!in_array($booking->status, ['pending', 'confirmed'], true)) return false;
-        if (self::is_payable($booking)) return false;
+        $deadline = self::payment_deadline($booking);
+        if (!$deadline || current_time('timestamp') <= $deadline) return false;
         $reason = __('La reserva se canceló automáticamente por no completarse el pago dentro del plazo.', 'travel-agency-platform');
         return true === self::apply_cancellation((int) $booking->id, $booking, 'system', 'cancelled', $reason);
+    }
+
+    /** Per-request guard: once a resource was swept, don't re-query for it. */
+    private static $hold_sweep_memo = [];
+    private static $hold_swept_rooms = [];
+
+    /**
+     * Release expired unpaid holds immediately (lazy sweep).
+     *
+     * Availability checks call this right before counting occupancy so an
+     * abandoned checkout no longer blocks the next traveller while waiting
+     * for cron. Context filters narrow the scan to one room/service; no
+     * context sweeps globally (used by the 5-minute cron).
+     *
+     * Only unpaid/failed holds are swept inline: a partial capture triggers a
+     * real gateway refund when cancelled and stays in the cron path.
+     *
+     * @param int   $limit   Max bookings to expire per call.
+     * @param array $context Optional: room_id, room_ids, service_type, service_id.
+     * @return int Number of bookings cancelled.
+     */
+    public static function release_expired_holds($limit = 50, array $context = []) {
+        global $wpdb;
+        $windows = array_filter(
+            [self::payment_hold_minutes(), self::request_payment_hold_minutes()],
+            static function ($minutes) { return $minutes > 0; }
+        );
+        if (!$windows) {
+            return 0;
+        }
+        $rooms = [];
+        if (!empty($context['room_ids'])) {
+            $rooms = array_values(array_filter(array_map('intval', (array) $context['room_ids'])));
+        } elseif (!empty($context['room_id'])) {
+            $rooms = [(int) $context['room_id']];
+        }
+        $service_type = isset($context['service_type']) ? sanitize_key((string) $context['service_type']) : '';
+        $service_id = isset($context['service_id']) ? (int) $context['service_id'] : 0;
+
+        if ($rooms) {
+            $pending_rooms = array_values(array_diff($rooms, self::$hold_swept_rooms));
+            if (!$pending_rooms) {
+                return 0;
+            }
+            $rooms = $pending_rooms;
+            foreach ($rooms as $rid) {
+                self::$hold_swept_rooms[] = $rid;
+            }
+        } else {
+            $memo_key = ($service_type && $service_id) ? 'svc:' . $service_type . ':' . $service_id : 'global';
+            if (!empty(self::$hold_sweep_memo[$memo_key])) {
+                return 0;
+            }
+            // Mark before querying so a concurrent call in the same request
+            // does not repeat the scan; failures are harmless (next request retries).
+            self::$hold_sweep_memo[$memo_key] = true;
+        }
+
+        $shortest = min($windows);
+        $cutoff = gmdate('Y-m-d H:i:s', current_time('timestamp') - $shortest * MINUTE_IN_SECONDS);
+        $table = $wpdb->prefix . 'tap_bookings';
+        $meta_table = $wpdb->prefix . 'tap_booking_meta';
+
+        $where = "b.status IN ('pending','confirmed') AND b.payment_status IN ('pending','failed')";
+        $where_params = [];
+        if ($rooms) {
+            $ph = implode(',', array_fill(0, count($rooms), '%d'));
+            $where .= " AND b.room_id IN ({$ph})";
+            $where_params = array_merge($where_params, $rooms);
+        }
+        if ($service_type && $service_id) {
+            $where .= ' AND b.service_type = %s AND b.service_id = %d';
+            $where_params[] = $service_type;
+            $where_params[] = $service_id;
+        }
+        $params = array_merge($where_params, [$cutoff, $cutoff, max(1, (int) $limit)]);
+
+        $ids = $wpdb->get_col($wpdb->prepare(
+            "SELECT b.id FROM {$table} b
+             LEFT JOIN {$meta_table} m ON m.booking_id = b.id AND m.meta_key = '_tap_payment_due_at'
+             WHERE {$where}
+               AND (
+                   (m.meta_value IS NOT NULL AND m.meta_value <> '' AND m.meta_value < %s)
+                   OR ((m.meta_value IS NULL OR m.meta_value = '') AND b.created_at < %s)
+               )
+             ORDER BY b.created_at ASC
+             LIMIT %d",
+            $params
+        ));
+        $count = 0;
+        foreach ((array) $ids as $id) {
+            $booking = self::get_booking((int) $id);
+            if (!$booking) {
+                continue;
+            }
+            if (self::expire_if_unpaid($booking)) {
+                ++$count;
+            }
+        }
+        return $count;
+    }
+
+    /** Cron safety net: sweep all expired unpaid holds. */
+    public static function sweep_expired_holds() {
+        self::reset_hold_sweep_memo();
+        return self::release_expired_holds(200);
     }
 
     /**
@@ -490,6 +597,17 @@ class TAP_Booking {
         $tour_slot_id = 0;
         $slot_booked  = false;
         $coupon_consumed = false;
+
+        // Release expired unpaid holds for this resource before counting
+        // occupancy, so a lapsed checkout never blocks the next traveller.
+        if (!empty($data['room_id']) && $room_check_in && $room_check_out) {
+            self::release_expired_holds(50, ['room_id' => (int) $data['room_id']]);
+        } elseif (in_array(sanitize_text_field($data['service_type']), ['tap_tour', 'tap_experience'], true) && !empty($data['check_in'])) {
+            self::release_expired_holds(50, [
+                'service_type' => sanitize_text_field($data['service_type']),
+                'service_id'   => (int) $data['service_id'],
+            ]);
+        }
 
         try {
             if (!empty($data['room_id']) && $room_check_in && $room_check_out) {
@@ -870,7 +988,10 @@ class TAP_Booking {
             $shortest = min($windows);
             $hold_cutoff = gmdate('Y-m-d H:i:s', current_time('timestamp') - $shortest * MINUTE_IN_SECONDS);
             $hold_ids = $wpdb->get_col($wpdb->prepare(
-                "SELECT id FROM $table WHERE status = 'pending' AND payment_status = 'pending' AND created_at < %s",
+                "SELECT id FROM $table
+                  WHERE status IN ('pending','confirmed')
+                    AND payment_status NOT IN ('paid','refunded')
+                    AND created_at < %s",
                 $hold_cutoff
             ));
             foreach ($hold_ids as $id) {
@@ -879,8 +1000,7 @@ class TAP_Booking {
                 // Still inside this booking's own payment window (for example
                 // a request accepted a few minutes ago): keep it alive.
                 if (self::is_payable($booking)) continue;
-                $reason = __('La reserva se canceló automáticamente por no completarse el pago dentro del plazo.', 'travel-agency-platform');
-                self::apply_cancellation((int) $id, $booking, 'system', 'cancelled', $reason);
+                self::expire_if_unpaid($booking);
             }
         }
 
@@ -2274,8 +2394,15 @@ class TAP_Booking {
     private static $booking_memo = [];
     private static $booking_code_memo = [];
 
+    /** Allow a fresh lazy sweep within the same request (e.g. meta changes). */
+    public static function reset_hold_sweep_memo() {
+        self::$hold_sweep_memo = [];
+        self::$hold_swept_rooms = [];
+    }
+
     /** Kept for call-site compatibility; reads are always fresh. */
     public static function forget_booking($booking_id = 0) {
+        self::reset_hold_sweep_memo();
         if (!$booking_id) {
             self::$booking_memo = [];
             self::$booking_code_memo = [];

@@ -39,7 +39,7 @@ foreach ($tables as $table) {
 
 // 2) Scheduled events ------------------------------------------------------
 foreach ([
-    'tap_maintenance_hook', 'tap_auto_hook', 'tap_refund_retry_hook',
+    'tap_maintenance_hook', 'tap_hold_sweep_hook', 'tap_auto_hook', 'tap_refund_retry_hook',
     'tap_points_expiry_hook', 'tap_push_reminders_hook', 'tap_admin_alerts_hook',
     'tap_affiliate_release_hook', 'tap_agency_registry_hook', 'tap_data_retention_hook',
     'tap_pay_reminder_hook', 'tap_process_email_campaigns',

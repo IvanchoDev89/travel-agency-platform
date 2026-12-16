@@ -38,6 +38,11 @@ class TAP_Automations {
 
     /** Custom cron recurrence used by the fast payment reminder sweep. */
     public static function add_intervals($schedules) {
+        $schedules['tap_every_5min'] = [
+            'interval' => 5 * MINUTE_IN_SECONDS,
+            /* translators: %s: number of minutes */
+            'display'  => sprintf(__('Cada %s minutos', 'travel-agency-platform'), 5),
+        ];
         $schedules['tap_every_10min'] = [
             'interval' => 10 * MINUTE_IN_SECONDS,
             /* translators: %s: number of minutes */

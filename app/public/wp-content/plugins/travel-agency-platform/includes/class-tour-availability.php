@@ -21,6 +21,10 @@ class TAP_Tour_Availability {
         $service_type = sanitize_key($service_type);
         $service_id = (int) $service_id;
         if (!$service_type || !$service_id) return [];
+        // Free expired unpaid holds so their seats count as available again.
+        if (class_exists('TAP_Booking')) {
+            TAP_Booking::release_expired_holds(50, ['service_type' => $service_type, 'service_id' => $service_id]);
+        }
         $where = 'WHERE service_type = %s AND service_id = %d';
         $params = [$service_type, $service_id];
         if ($from) { $where .= ' AND date >= %s';

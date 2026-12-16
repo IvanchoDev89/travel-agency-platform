@@ -217,6 +217,10 @@ class TAP_Booking_Pricing {
 
     public static function get_room_availability($room_id, $check_in, $check_out) {
         global $wpdb;
+        // Free expired unpaid holds before counting occupancy.
+        if (class_exists('TAP_Booking')) {
+            TAP_Booking::release_expired_holds(50, ['room_id' => (int) $room_id]);
+        }
         $inventory = intval(get_post_meta($room_id, '_tap_room_inventory', true)) ?: 1;
         $over_pct = (int) get_post_meta($room_id, '_tap_room_overbooking_pct', true);
         if ($over_pct > 0) {
@@ -251,6 +255,9 @@ class TAP_Booking_Pricing {
 
     public static function get_rooms_with_availability($accommodation_id, $check_in = '', $check_out = '', $adults = 1) {
         $rooms = TAP_Post_Types::get_accommodation_rooms($accommodation_id);
+        if ($rooms && class_exists('TAP_Booking')) {
+            TAP_Booking::release_expired_holds(50, ['room_ids' => array_map(static fn($r) => (int) $r->ID, $rooms)]);
+        }
         $results = [];
 
         foreach ($rooms as $room) {

@@ -41,6 +41,14 @@ final class TAP_Booking_Meta {
         return $wpdb->prefix . 'tap_booking_meta';
     }
 
+    /** Booking payment-window meta changes affect the lazy hold sweep memo. */
+    private static function after_write($key) {
+        if (in_array((string) $key, ['_tap_payment_due_at', '_tap_payment_window_minutes'], true)
+            && class_exists('TAP_Booking')) {
+            TAP_Booking::reset_hold_sweep_memo();
+        }
+    }
+
     /** Whether the dedicated table exists (older installs before the upgrade). */
     private static function ready() {
         global $wpdb;
@@ -110,6 +118,7 @@ final class TAP_Booking_Meta {
             'meta_key'   => $key,
             'meta_value' => maybe_serialize($value),
         ], ['%d', '%s', '%s']);
+        self::after_write($key);
         return false !== $ok;
     }
 
@@ -154,6 +163,7 @@ final class TAP_Booking_Meta {
             ['%s'],
             $where_format
         );
+        self::after_write($key);
         return false === $updated ? false : (int) $updated;
     }
 
@@ -186,6 +196,7 @@ final class TAP_Booking_Meta {
         $legacy = '' !== $value
             ? delete_post_meta($booking_id, $key, $value)
             : delete_post_meta($booking_id, $key);
+        self::after_write($key);
         return $deleted || $legacy;
     }
 

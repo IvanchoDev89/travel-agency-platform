@@ -23,7 +23,7 @@ require_once __DIR__ . '/includes/support-email.php';
 require_once __DIR__ . '/includes/class-llms.php';
 require_once __DIR__ . '/includes/class-simple-pdf.php';
 
-define('TAP_VERSION', '1.39.16');
+define('TAP_VERSION', '1.39.17');
 define('TAP_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('TAP_PLUGIN_URL', plugin_dir_url(__FILE__));
 
@@ -190,6 +190,9 @@ final class TravelAgencyPlatform {
             if (!wp_next_scheduled('tap_maintenance_hook')) {
                 wp_schedule_event(time(), 'hourly', 'tap_maintenance_hook');
             }
+            if (!wp_next_scheduled('tap_hold_sweep_hook')) {
+                wp_schedule_event(time(), 'tap_every_5min', 'tap_hold_sweep_hook');
+            }
             if (!wp_next_scheduled('tap_refund_retry_hook')) {
                 wp_schedule_event(time() + HOUR_IN_SECONDS, 'daily', 'tap_refund_retry_hook');
             }
@@ -221,6 +224,7 @@ final class TravelAgencyPlatform {
         add_action('tap_maintenance_hook', ['TAP_Installer', 'prune_orphans']);
         add_action('tap_maintenance_hook', ['TAP_Booking', 'cancel_stale_bookings']);
         add_action('tap_maintenance_hook', ['TAP_Booking', 'complete_past_bookings']);
+        add_action('tap_hold_sweep_hook', ['TAP_Booking', 'sweep_expired_holds']);
         add_action('tap_refund_retry_hook', ['TAP_Booking', 'retry_pending_refunds']);
         add_action('tap_points_expiry_hook', ['TAP_Loyalty', 'expire_points']);
         add_action('tap_push_reminders_hook', ['TAP_Push', 'send_reminders']);
