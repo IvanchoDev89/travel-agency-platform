@@ -231,7 +231,7 @@ tap_t_assert(false !== strpos($out, 'Solo el administrador de la agencia'), 'emp
 
 // legacy /dashboard/ redirect + unified back-office links
 tap_t_assert(has_action('template_redirect') && false !== strpos($src, 'dashboard_redirect'), 'legacy /dashboard/ page 301-redirects to /mi-cuenta/');
-$all_includes = implode("\n", array_map(function ($f) { return file_get_contents(WP_PLUGIN_DIR . '/travel-agency-platform/includes/' . $f); }, ['class-emails.php', 'class-emails-send.php', 'class-ajax.php', 'class-ajax-listing.php', 'class-listing-access.php', 'class-chatbot.php', 'class-shortcodes.php', 'class-front-dash.php', 'class-front-dash-client.php']));
+$all_includes = implode("\n", array_map(function ($f) { return file_get_contents(WP_PLUGIN_DIR . '/travel-agency-platform/includes/' . $f); }, ['class-emails.php', 'class-emails-send.php', 'class-ajax.php', 'class-ajax-listing.php', 'class-listing-access.php', 'class-chatbot.php', 'class-shortcodes.php', 'class-front-dash.php', 'class-front-dash-agency.php', 'class-front-dash-exports.php', 'class-front-dash-client.php']));
 tap_t_assert(false === strpos($all_includes, "home_url('/dashboard/')") && false === strpos($all_includes, 'home_url("/dashboard/")'), 'no plugin code links to the legacy /dashboard/ page anymore');
 
 $cols = $wpdb->get_col("DESCRIBE {$wpdb->prefix}tap_commission_payments");

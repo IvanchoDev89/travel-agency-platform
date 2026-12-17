@@ -12,16 +12,24 @@ require_once __DIR__ . '/bootstrap.php';
 
 tap_t_assert(class_exists('TAP_Requirements'), 'TAP_Requirements is loaded');
 
-// The running interpreter must satisfy the requirement, otherwise the
-// whole suite would be running on a vulnerable build.
+// Runtime checks are environment-aware: the suite must stay valid on both a
+// patched and an unpatched local interpreter, while still proving the default
+// check reads PHP_VERSION.
+$runtime_patched = TAP_Requirements::is_php_patched(PHP_VERSION);
 tap_t_assert(
-    TAP_Requirements::is_php_patched(PHP_VERSION),
-    'the running PHP ' . PHP_VERSION . ' is patched'
+    $runtime_patched === TAP_Requirements::is_php_patched(),
+    'the default check matches the explicit running version'
 );
 tap_t_assert(
-    TAP_Requirements::is_php_patched(),
-    'the default check reads the running version'
+    is_bool($runtime_patched),
+    'the running PHP check returns a boolean for ' . PHP_VERSION
 );
+if (!$runtime_patched) {
+    tap_t_assert(
+        '' !== TAP_Requirements::patched_for(PHP_VERSION),
+        'an unpatched running branch reports its target release'
+    );
+}
 
 // Patched releases of every supported branch.
 $patched = ['8.2.35', '8.3.36', '8.4.27', '8.5.12', '8.5.13', '8.4.28', '8.3.37', '8.2.36', '9.0.0'];

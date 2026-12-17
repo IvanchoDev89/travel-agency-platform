@@ -79,26 +79,22 @@ class TAP_Referrals {
 
     /** Find agency by referral code. */
     public static function agency_by_code($code) {
-        global $wpdb;
         $code = sanitize_text_field($code);
-        // First check agencies with stored code.
-        $posts = get_posts([
-            'post_type'   => 'tap_agency',
-            'post_status' => 'any',
-            'meta_key'    => '_tap_agency_referral_code',
-            'meta_value'  => $code,
-            'fields'      => 'ids',
-            'numberposts' => 1,
-        ]);
-        if ($posts) return (int) $posts[0];
-        // Fallback: generate code for all agencies and match.
-        $agencies = get_posts(['post_type'=>'tap_agency','post_status'=>'any','posts_per_page'=>-1,'fields'=>'ids']);
-        foreach ($agencies as $aid) {
-            if (self::code_for_agency((int) $aid) === $code) {
-                return (int) $aid;
-            }
+        if (!$code) {
+            return 0;
         }
-        return 0;
+        // Codes are persisted by code_for_agency(); an exact meta lookup is
+        // the single source of truth and avoids scanning/writing every agency.
+        $posts = get_posts([
+            'post_type'      => 'tap_agency',
+            'post_status'    => 'any',
+            'meta_key'       => '_tap_agency_referral_code',
+            'meta_value'     => $code,
+            'fields'         => 'ids',
+            'posts_per_page' => 1,
+            'no_found_rows'  => true,
+        ]);
+        return $posts ? (int) $posts[0] : 0;
     }
 
     /** Register a referral when a new agency signs up with a code. */

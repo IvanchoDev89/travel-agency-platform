@@ -254,15 +254,27 @@ class TAP_API {
         return rest_ensure_response(self::format_service($post, $type, true));
     }
 
-    public static function get_agencies() {
-        $cached = self::catalog_cache_get('agencies_all');
+    public static function get_agencies($request = null) {
+        // Public directory: accept page/per_page but keep the legacy flat-array
+        // response and cap the page size so one request cannot dump every
+        // agency on the site.
+        $per_page = 100;
+        $paged    = 1;
+        if ($request instanceof WP_REST_Request) {
+            $per_page = min(200, max(1, absint($request->get_param('per_page') ?: 100)));
+            $paged    = max(1, absint($request->get_param('page') ?: 1));
+        }
+        $cache_key = 'agencies_v2_' . $paged . '_' . $per_page;
+        $cached = self::catalog_cache_get($cache_key);
         if (null !== $cached) {
             return rest_ensure_response($cached);
         }
         $agencies = get_posts([
             'post_type'      => 'tap_agency',
-            'posts_per_page' => -1,
+            'posts_per_page' => $per_page,
+            'paged'          => $paged,
             'post_status'    => 'publish',
+            'no_found_rows'  => true,
             'meta_query'     => [
                 ['key' => '_tap_agency_verified', 'value' => '1'],
                 ['key' => TAP_Approval::STATUS_META, 'value' => TAP_Approval::APPROVED],
@@ -281,7 +293,7 @@ class TAP_API {
             $result[] = self::format_agency($agency);
         }
 
-        self::catalog_cache_set('agencies_all', $result);
+        self::catalog_cache_set($cache_key, $result);
         return rest_ensure_response($result);
     }
 
@@ -307,13 +319,18 @@ class TAP_API {
 
         $service_types = ['tap_accommodation', 'tap_tour', 'tap_transport', 'tap_car_rental', 'tap_boat', 'tap_package', 'tap_equipment'];
         $services = [];
+        $services_budget = 200;
 
         foreach ($service_types as $st) {
+            if ($services_budget <= 0) {
+                break;
+            }
             $prefix = '_tap_' . TAP_Post_Types::meta_prefix($st) . '_agency_id';
             $posts = get_posts([
                 'post_type'      => $st,
-                'posts_per_page' => -1,
+                'posts_per_page' => min(50, $services_budget),
                 'post_status'    => 'publish',
+                'no_found_rows'  => true,
                 'meta_key'       => $prefix,
                 'meta_value'     => $id,
             ]);
@@ -321,6 +338,7 @@ class TAP_API {
             foreach ($posts as $p) {
                 $services[] = self::format_service($p, $st);
             }
+            $services_budget -= count($posts);
         }
 
         $agency['services'] = $services;
@@ -507,12 +525,15 @@ class TAP_API {
         // Prime the service posts and fetch every item set in one query so the
         // loop below never queries per booking.
         if ($bookings) {
-            get_posts([
-                'post__in'         => array_values(array_filter(array_map(static fn($b) => (int) $b->service_id, $bookings))),
-                'post_type'        => 'any',
-                'post_status'      => 'any',
-                'posts_per_page'   => -1,
-            ]);
+            $service_ids = array_values(array_filter(array_map(static fn($b) => (int) $b->service_id, $bookings)));
+            if ($service_ids) {
+                get_posts([
+                    'post__in'       => $service_ids,
+                    'post_type'      => 'any',
+                    'post_status'    => 'any',
+                    'posts_per_page' => count($service_ids),
+                ]);
+            }
         }
         $items_by_booking = TAP_Booking::get_booking_items_for(array_map(static fn($b) => (int) $b->id, $bookings));
 
@@ -855,16 +876,22 @@ class TAP_API {
     public static function display_price($post_id, $type) {
         $post_id = (int) $post_id;
         if ('tap_accommodation' === $type) {
-            $rooms = get_posts([
-                'post_type' => 'tap_room', 'post_status' => 'publish',
-                'posts_per_page' => -1, 'fields' => 'ids', 'no_found_rows' => true,
-                'meta_query' => [['key' => '_tap_room_accommodation_id', 'value' => (string) $post_id]],
-            ]);
-            $min = 0;
-            foreach ($rooms as $rid) {
-                $price = (float) get_post_meta((int) $rid, '_tap_room_price_per_night', true);
-                if ($price > 0 && ($min <= 0 || $price < $min)) { $min = $price; }
-            }
+            global $wpdb;
+            // Lowest positive room price in a single aggregate query: never
+            // load every room row of the accommodation just to find the min.
+            $min = (float) $wpdb->get_var($wpdb->prepare(
+                "SELECT MIN(CAST(pm_price.meta_value AS DECIMAL(15,2)))
+                 FROM {$wpdb->posts} p
+                 INNER JOIN {$wpdb->postmeta} pm_acc
+                    ON pm_acc.post_id = p.ID AND pm_acc.meta_key = '_tap_room_accommodation_id'
+                 INNER JOIN {$wpdb->postmeta} pm_price
+                    ON pm_price.post_id = p.ID AND pm_price.meta_key = '_tap_room_price_per_night'
+                 WHERE p.post_type = 'tap_room'
+                   AND p.post_status = 'publish'
+                   AND pm_acc.meta_value = %s
+                   AND CAST(pm_price.meta_value AS DECIMAL(15,2)) > 0",
+                (string) $post_id
+            ));
             if ($min > 0) { return $min; }
         }
         $key = self::get_price_key($type);
@@ -926,21 +953,27 @@ class TAP_API {
     }
 
     private static function count_agency_services($agency_id) {
-        $count = 0;
+        global $wpdb;
         $types = ['tap_accommodation', 'tap_tour', 'tap_transport', 'tap_car_rental', 'tap_boat', 'tap_package'];
-
+        $meta_keys = [];
         foreach ($types as $type) {
-            $prefix = '_tap_' . TAP_Post_Types::meta_prefix($type) . '_agency_id';
-            $count += count(get_posts([
-                'post_type'      => $type,
-                'post_status'    => 'publish',
-                'fields'         => 'ids',
-                'meta_key'       => $prefix,
-                'meta_value'     => $agency_id,
-            ]));
+            $key = TAP_Post_Types::agency_meta_key($type);
+            if ($key) { $meta_keys[] = $key; }
         }
+        if (!$meta_keys) { return 0; }
 
-        return $count;
+        $type_ph = implode(',', array_fill(0, count($types), '%s'));
+        $key_ph  = implode(',', array_fill(0, count($meta_keys), '%s'));
+        return (int) $wpdb->get_var($wpdb->prepare(
+            "SELECT COUNT(DISTINCT p.ID)
+             FROM {$wpdb->posts} p
+             INNER JOIN {$wpdb->postmeta} pm ON pm.post_id = p.ID
+             WHERE p.post_status = 'publish'
+               AND p.post_type IN ({$type_ph})
+               AND pm.meta_key IN ({$key_ph})
+               AND pm.meta_value = %s",
+            array_merge($types, $meta_keys, [(string) (int) $agency_id])
+        ));
     }
 
     /**

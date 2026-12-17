@@ -182,7 +182,8 @@ tap_t_assert(false === strpos($reports_html, '>Booking fees<'), 'no raw English 
 $pricing_css = (string) file_get_contents($plugin_dir . 'assets/css/admin-pricing.css');
 tap_t_assert(false !== strpos($pricing_css, '@media (max-width: 640px)'), 'pricing dialog has a mobile breakpoint');
 tap_t_assert(false !== strpos($pricing_css, 'min-width: 0'), 'pricing dialog drops the fixed 420px minimum on mobile');
-$front_src = (string) file_get_contents($plugin_dir . 'includes/class-front-dash.php');
+$front_src  = (string) file_get_contents($plugin_dir . 'includes/class-front-dash.php');
+$front_src .= (string) file_get_contents($plugin_dir . 'includes/class-front-dash-agency.php');
 tap_t_assert(false !== strpos($front_src, 'bottom: 12px'), 'onboarding tooltip docks to the bottom on mobile');
 tap_t_assert(false !== strpos($front_src, 'window.innerWidth - tipWidth'), 'onboarding tooltip is clamped to the viewport');
 
@@ -202,6 +203,120 @@ if ((int) $help_post > 0) {
     tap_t_assert(false !== strpos($missing_html, 'Artículo no encontrado.'), 'unknown article shows a translated empty state');
     wp_delete_post($help_post, true);
     $cleanup_posts = array_diff($cleanup_posts, [(int) $help_post]);
+}
+
+/* --- 9) public query bounds ------------------------------------------------- */
+// REST agency directory accepts pagination and caps the page size.
+$perf_ag = wp_insert_post([
+    'post_type'   => 'tap_agency',
+    'post_status' => 'publish',
+    'post_title'  => 'PERF Agency ' . $sfx,
+]);
+if ((int) $perf_ag > 0) {
+    $cleanup_posts[] = (int) $perf_ag;
+    update_post_meta($perf_ag, '_tap_agency_verified', '1');
+    update_post_meta($perf_ag, TAP_Approval::STATUS_META, TAP_Approval::APPROVED);
+}
+$ag_resp = tap_t_rest('GET', '/tap/v1/agencies', ['per_page' => 1, 'page' => 1]);
+$ag_data = tap_t_rest_data($ag_resp);
+tap_t_assert(is_array($ag_data) && count($ag_data) <= 1, 'agencies REST honors per_page and stays bounded');
+
+// display_price: lowest positive room price with a single aggregate query.
+$perf_acc = wp_insert_post([
+    'post_type'   => 'tap_accommodation',
+    'post_status' => 'publish',
+    'post_title'  => 'PERF Accommodation ' . $sfx,
+]);
+$perf_room_a = wp_insert_post(['post_type' => 'tap_room', 'post_status' => 'publish', 'post_title' => 'PERF Room A ' . $sfx]);
+$perf_room_b = wp_insert_post(['post_type' => 'tap_room', 'post_status' => 'publish', 'post_title' => 'PERF Room B ' . $sfx]);
+if ((int) $perf_acc > 0 && (int) $perf_room_a > 0 && (int) $perf_room_b > 0) {
+    $cleanup_posts[] = (int) $perf_acc;
+    $cleanup_posts[] = (int) $perf_room_a;
+    $cleanup_posts[] = (int) $perf_room_b;
+    update_post_meta($perf_acc, '_tap_acc_price_per_night', '99');
+    update_post_meta($perf_room_a, '_tap_room_accommodation_id', (string) $perf_acc);
+    update_post_meta($perf_room_a, '_tap_room_price_per_night', '120');
+    update_post_meta($perf_room_b, '_tap_room_accommodation_id', (string) $perf_acc);
+    update_post_meta($perf_room_b, '_tap_room_price_per_night', '80');
+    tap_t_assert(abs(80.0 - (float) TAP_API::display_price((int) $perf_acc, 'tap_accommodation')) < 0.01, 'display_price finds the lowest positive room price');
+}
+
+// Agency profile renders a bounded slice per type but reports the real total.
+$prof_ag = wp_insert_post([
+    'post_type'   => 'tap_agency',
+    'post_status' => 'publish',
+    'post_title'  => 'PERF Profile Agency ' . $sfx,
+]);
+if ((int) $prof_ag > 0) {
+    $cleanup_posts[] = (int) $prof_ag;
+    for ($i = 1; $i <= 3; $i++) {
+        $pt = wp_insert_post([
+            'post_type'   => 'tap_tour',
+            'post_status' => 'publish',
+            'post_title'  => 'PERF Profile Tour ' . $i . ' ' . $sfx,
+        ]);
+        if ((int) $pt > 0) {
+            $cleanup_posts[] = (int) $pt;
+            update_post_meta($pt, '_tap_tour_agency_id', (int) $prof_ag);
+        }
+    }
+    $limit_cb = static function () { return 2; };
+    add_filter('tap_agency_profile_services_limit', $limit_cb);
+    $prof_html = do_shortcode('[tap_agency_profile id="' . (int) $prof_ag . '"]');
+    remove_filter('tap_agency_profile_services_limit', $limit_cb);
+    tap_t_assert(2 === substr_count($prof_html, 'class="tap-agency-service-card"'), 'agency profile caps rendered services per type');
+    tap_t_assert(false !== strpos($prof_html, '<span class="tap-agency-service-group-count">(3)</span>'), 'agency profile group count reports the real total');
+}
+
+// Destination spot service groups: bounded preview + exact found_posts total.
+$spot_term = wp_insert_term('PERF Spot Term ' . $sfx, 'tap_location');
+$spot_term_id = is_wp_error($spot_term) ? 0 : (int) $spot_term['term_id'];
+if ($spot_term_id) {
+    $perf_spot = wp_insert_post([
+        'post_type'   => 'tap_spot',
+        'post_status' => 'publish',
+        'post_title'  => 'PERF Spot ' . $sfx,
+    ]);
+    if ((int) $perf_spot > 0) {
+        $cleanup_posts[] = (int) $perf_spot;
+        TAP_Destination_Spots::set_location_term((int) $perf_spot, $spot_term_id);
+        for ($i = 1; $i <= 3; $i++) {
+            $spot_svc = wp_insert_post([
+                'post_type'   => 'tap_tour',
+                'post_status' => 'publish',
+                'post_title'  => 'PERF Spot Tour ' . $i . ' ' . $sfx,
+            ]);
+            if ((int) $spot_svc > 0) {
+                $cleanup_posts[] = (int) $spot_svc;
+                wp_set_object_terms((int) $spot_svc, [$spot_term_id], 'tap_location');
+            }
+        }
+        $spot_services = TAP_Destination_Spots::services_for_spot((int) $perf_spot, 2);
+        $spot_group = $spot_services['groups']['tap_tour'] ?? null;
+        tap_t_assert($spot_group && 3 === (int) $spot_group['total'] && 2 === count($spot_group['posts']), 'services_for_spot bounds preview posts and keeps the exact total');
+    }
+    wp_delete_term($spot_term_id, 'tap_location');
+}
+
+// Map data honors the safety cap filter.
+$map_cap_cb = static function () { return 1; };
+add_filter('tap_map_max_spots', $map_cap_cb);
+TAP_Destination_Spots::clear_map_cache();
+$capped_map = TAP_Destination_Spots::map_data();
+remove_filter('tap_map_max_spots', $map_cap_cb);
+TAP_Destination_Spots::clear_map_cache();
+tap_t_assert(is_array($capped_map) && count($capped_map) <= 1, 'map_data honors the max spots safety cap');
+
+// Unknown referral codes no longer scan/write every agency.
+$ref_ag = wp_insert_post([
+    'post_type'   => 'tap_agency',
+    'post_status' => 'publish',
+    'post_title'  => 'PERF Referral Agency ' . $sfx,
+]);
+if ((int) $ref_ag > 0) {
+    $cleanup_posts[] = (int) $ref_ag;
+    tap_t_assert(0 === TAP_Referrals::agency_by_code('ZZZZ' . strtoupper($sfx)), 'unknown referral code resolves to 0');
+    tap_t_assert('' === (string) get_post_meta((int) $ref_ag, '_tap_agency_referral_code', true), 'unknown referral lookup does not write codes across agencies');
 }
 
 /* --- cleanup ---------------------------------------------------------------- */

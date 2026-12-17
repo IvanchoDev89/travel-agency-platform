@@ -85,35 +85,54 @@ class TAP_Shortcode_Account {
             if (!$country) $country = (string) $row->country;
         }
 
-        // Services published by this agency.
+        // Services published by this agency (bounded per type).
         $types = TAP_Post_Types::get_service_types();
         unset($types['tap_room'], $types['tap_agency']);
+        $per_type_limit = max(1, (int) apply_filters('tap_agency_profile_services_limit', 24));
         $services_by_type = [];
-        $all_services = [];
+        $total_services = 0;
         foreach ($types as $pt => $label) {
-            $ids = get_posts([
+            $q = new WP_Query([
                 'post_type'      => $pt,
                 'post_status'    => 'publish',
-                'posts_per_page' => -1,
+                'posts_per_page' => $per_type_limit,
+                'no_found_rows'  => false,
                 'meta_key'       => TAP_Post_Types::agency_meta_key($pt),
                 'meta_value'     => $agency_id,
                 'fields'         => 'ids',
             ]);
-            if ($ids) {
-                $services_by_type[$pt] = ['label' => $label, 'ids' => $ids];
-                $all_services = array_merge($all_services, $ids);
+            if ($q->posts) {
+                $services_by_type[$pt] = [
+                    'label' => $label,
+                    'ids'   => array_map('intval', $q->posts),
+                    'total' => (int) $q->found_posts,
+                ];
+                $total_services += (int) $q->found_posts;
             }
         }
 
-        // Reviews for this agency's services.
+        // Latest approved reviews across this agency's published services.
         $reviews = [];
-        if ($all_services) {
-            $placeholders = implode(',', array_fill(0, count($all_services), '%d'));
+        $agency_meta_keys = [];
+        foreach (array_keys($types) as $pt) {
+            $mk = TAP_Post_Types::agency_meta_key($pt);
+            if ($mk) { $agency_meta_keys[] = $mk; }
+        }
+        if ($agency_meta_keys) {
+            $type_list = array_keys($types);
+            $type_ph = implode(',', array_fill(0, count($type_list), '%s'));
+            $key_ph  = implode(',', array_fill(0, count($agency_meta_keys), '%s'));
             $reviews = $wpdb->get_results($wpdb->prepare(
-                "SELECT r.* FROM {$wpdb->prefix}tap_reviews r
-                 WHERE r.service_id IN ({$placeholders}) AND r.is_approved = 1
+                "SELECT DISTINCT r.* FROM {$wpdb->prefix}tap_reviews r
+                 INNER JOIN {$wpdb->prefix}postmeta pm ON pm.post_id = r.service_id
+                 INNER JOIN {$wpdb->prefix}posts p ON p.ID = r.service_id
+                 WHERE r.is_approved = 1
+                   AND p.post_status = 'publish'
+                   AND p.post_type IN ({$type_ph})
+                   AND pm.meta_key IN ({$key_ph})
+                   AND pm.meta_value = %s
                  ORDER BY r.created_at DESC LIMIT 20",
-                $all_services
+                array_merge($type_list, $agency_meta_keys, [(string) $agency_id])
             ));
         }
 
@@ -200,9 +219,6 @@ $rating_count = 0;
             </section>
 
             <!-- Stats -->
-            <?php
-            $total_services = count($all_services);
-            ?>
             <div class="tap-agency-stats">
                 <div class="tap-agency-stat"><span class="tap-agency-stat-num"><?php echo (int) $total_services; ?></span><span class="tap-agency-stat-label"><?php esc_html_e('Servicios', 'travel-agency-platform'); ?></span></div>
                 <div class="tap-agency-stat"><span class="tap-agency-stat-num"><?php echo (int) count($services_by_type); ?></span><span class="tap-agency-stat-label"><?php esc_html_e('Categorías', 'travel-agency-platform'); ?></span></div>
@@ -228,7 +244,7 @@ $rating_count = 0;
                         <h2 class="tap-agency-section-title"><?php esc_html_e('Servicios', 'travel-agency-platform'); ?></h2>
                         <?php foreach ($services_by_type as $pt => $info): ?>
                             <div class="tap-agency-service-group">
-                                <h3 class="tap-agency-service-group-title"><?php echo esc_html($info['label']); ?> <span class="tap-agency-service-group-count">(<?php echo count($info['ids']); ?>)</span></h3>
+                                <h3 class="tap-agency-service-group-title"><?php echo esc_html($info['label']); ?> <span class="tap-agency-service-group-count">(<?php echo (int) ($info['total'] ?? count($info['ids'])); ?>)</span></h3>
                                 <div class="tap-agency-services-grid">
                                     <?php foreach ($info['ids'] as $sid): ?>
                                         <?php $sp = get_post($sid); ?>
@@ -651,9 +667,13 @@ $rating_count = 0;
 
 
     public static function agency_services($atts) {
-        $atts = shortcode_atts(['agency' => 0, 'limit' => -1], $atts);
+        $atts = shortcode_atts(['agency' => 0, 'limit' => 100], $atts);
         $agency_id = intval($atts['agency']);
         if (!$agency_id) return '';
+        $limit = (int) $atts['limit'];
+        if ($limit <= 0 || $limit > 200) {
+            $limit = 100;
+        }
 
         if (!TAP_Approval::is_approved($agency_id)) {
             $can_view = current_user_can('manage_options');
@@ -677,7 +697,7 @@ $rating_count = 0;
         }
         $posts = get_posts([
             'post_type'      => $types,
-            'posts_per_page' => intval($atts['limit']),
+            'posts_per_page' => $limit,
             'post_status'    => 'publish',
             'post__in'       => array_values(array_unique($ids)) ?: [0],
             'no_found_rows'  => true,

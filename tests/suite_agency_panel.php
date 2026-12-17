@@ -9,6 +9,7 @@ require __DIR__ . '/bootstrap.php';
 
 global $wpdb;
 $src      = (string) file_get_contents(dirname(__DIR__) . '/app/public/wp-content/plugins/travel-agency-platform/includes/class-front-dash.php');
+$src     .= (string) file_get_contents(dirname(__DIR__) . '/app/public/wp-content/plugins/travel-agency-platform/includes/class-front-dash-agency.php');
 $orig_uid = get_current_user_id();
 $sfx      = tap_t_suffix();
 $cleanup_users = [];

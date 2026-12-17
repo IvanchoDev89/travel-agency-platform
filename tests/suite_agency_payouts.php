@@ -64,7 +64,8 @@ if ($other) {
     tap_t_assert(is_wp_error($denied), 'unrelated user cannot request this agency payout');
 }
 
-$src = (string) file_get_contents(dirname(__DIR__) . '/app/public/wp-content/plugins/travel-agency-platform/includes/class-front-dash.php');
+$src  = (string) file_get_contents(dirname(__DIR__) . '/app/public/wp-content/plugins/travel-agency-platform/includes/class-front-dash.php');
+$src .= (string) file_get_contents(dirname(__DIR__) . '/app/public/wp-content/plugins/travel-agency-platform/includes/class-front-dash-agency.php');
 tap_t_assert(false !== strpos($src, 'TAP_Agency_Payouts::earnings'), 'finances panel shows agency earnings');
 tap_t_assert(false !== strpos($src, 'tap_agency_payout_request'), 'finances panel has a request form');
 

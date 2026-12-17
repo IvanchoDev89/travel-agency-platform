@@ -48,7 +48,8 @@ tap_t_assert(false !== strpos($wizard, 'name="action" value="tap_extra_save"'), 
 tap_t_assert(false !== strpos($wizard, 'name="action" value="tap_extra_delete"'), 'tour wizard has a delete-extra form');
 tap_t_assert(false !== strpos($wizard, 'tap_extra_0'), 'add form is nonce protected');
 
-$dash = (string) file_get_contents(dirname(__DIR__) . '/app/public/wp-content/plugins/travel-agency-platform/includes/class-front-dash.php');
+$dash  = (string) file_get_contents(dirname(__DIR__) . '/app/public/wp-content/plugins/travel-agency-platform/includes/class-front-dash.php');
+$dash .= (string) file_get_contents(dirname(__DIR__) . '/app/public/wp-content/plugins/travel-agency-platform/includes/class-front-dash-agency.php');
 tap_t_assert(false === strpos($dash, 'count($rows) >= 15'), 'featured picker no longer stops at 15 listings');
 tap_t_assert(false !== strpos($dash, "'fpaged'"), 'featured picker is paginated');
 

@@ -6,6 +6,11 @@ require_once __DIR__ . '/bootstrap.php';
 
 $base = dirname(__DIR__) . '/app/public/wp-content/plugins/travel-agency-platform/';
 
+/* --- god-class splits are autoloadable ---------------------------------------- */
+tap_t_assert(class_exists('TAP_Front_Dash_Agency') && method_exists('TAP_Front_Dash', 'agency_invoices'), 'front-dash agency sections live in the split class with a public delegate');
+tap_t_assert(class_exists('TAP_Front_Dash_Exports') && method_exists('TAP_Front_Dash', 'export_bookings_csv'), 'front-dash CSV exports live in the split class with delegates');
+tap_t_assert(class_exists('TAP_Destination_Spots_Seeder') && method_exists('TAP_Destination_Spots', 'seed_spots'), 'destination spot seeders live in the split class with delegates');
+
 /* --- shared labels ------------------------------------------------------------ */
 tap_t_assert('No show' === TAP_Labels::booking_status('no_show'), 'booking labels are centralized');
 tap_t_assert('Pagada' === TAP_Labels::payment_status('paid'), 'payment labels are centralized');
@@ -38,7 +43,8 @@ foreach (['Cerrar menú', 'Activar modo oscuro', 'Sobre esta experiencia', 'Busc
 $css = (string) file_get_contents($base . 'assets/css/public.css');
 tap_t_assert(false !== strpos($css, '.tap-testimonial-card'), 'landing testimonial cards are styled');
 tap_t_assert(false !== strpos($css, '.tap-gallery-grid'), 'landing gallery is styled');
-$dash = (string) file_get_contents($base . 'includes/class-front-dash.php');
+$dash  = (string) file_get_contents($base . 'includes/class-front-dash.php');
+$dash .= (string) file_get_contents($base . 'includes/class-front-dash-agency.php');
 tap_t_assert(false !== strpos($dash, 'onboarding_links'), 'onboarding checklist items are links');
 $cleanup = (string) file_get_contents($base . 'includes/class-test-data.php');
 tap_t_assert(false !== strpos($cleanup, "wp_get_environment_type()"), 'test-data menu is hidden in production');

@@ -21,7 +21,8 @@ $empty = TAP_Dashboard_UI::empty_state('Sin datos', 'Mensaje', home_url('/'), 'I
 tap_t_assert(false !== strpos($empty, 'tap-empty-state-icon') && false !== strpos($empty, 'tap-btn-primary'), 'empty states include an icon and a CTA');
 
 /* --- 2) source contracts ------------------------------------------------------- */
-$dash_src = (string) file_get_contents($base . 'includes/class-front-dash.php');
+$dash_src  = (string) file_get_contents($base . 'includes/class-front-dash.php');
+$dash_src .= (string) file_get_contents($base . 'includes/class-front-dash-agency.php');
 tap_t_assert(1 === substr_count($dash_src, '<td colspan="10">'), 'chat row spans all 10 columns');
 tap_t_assert(false === strpos($dash_src, '<td colspan="9">'), 'no stale 9-column chat row');
 $style_lines = array_filter(explode("\n", $dash_src), static function ($line) {

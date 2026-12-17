@@ -23,7 +23,7 @@ require_once __DIR__ . '/includes/support-email.php';
 require_once __DIR__ . '/includes/class-llms.php';
 require_once __DIR__ . '/includes/class-simple-pdf.php';
 
-define('TAP_VERSION', '1.39.19');
+define('TAP_VERSION', '1.39.20');
 define('TAP_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('TAP_PLUGIN_URL', plugin_dir_url(__FILE__));
 
@@ -312,7 +312,7 @@ final class TravelAgencyPlatform {
         add_action('wp_ajax_tap_transport_live', ['TAP_Transport_Ajax', 'live']);
         add_action('wp_ajax_tap_transport_checkin', ['TAP_Transport_Ajax', 'checkin']);
         add_action('wp_ajax_tap_save_internal_note', ['TAP_Ajax', 'save_internal_note']);
-        add_action('wp_ajax_tap_onboarding_tour_done', ['TAP_Front_Dash', 'mark_onboarding_tour_seen']);
+        add_action('wp_ajax_tap_onboarding_tour_done', ['TAP_Front_Dash_Agency', 'mark_onboarding_tour_seen']);
         add_action('wp_ajax_tap_agency_subscribe', ['TAP_Ajax_Commerce', 'agency_subscribe']);
         add_action('wp_ajax_tap_subscribe_paypal', ['TAP_Ajax_Commerce', 'subscribe_paypal']);
         add_action('wp_ajax_tap_capture_subscription_paypal', ['TAP_Ajax_Commerce', 'capture_subscription_paypal']);

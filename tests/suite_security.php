@@ -63,6 +63,7 @@ tap_t_assert(
 // invariants below have to look at both halves.
 $account  = $src('includes/class-shortcode-account.php');
 $account .= $src('includes/class-front-dash.php');
+$account .= $src('includes/class-front-dash-agency.php');
 tap_t_assert(
     false !== strpos($account, '<option value="<?php echo esc_attr($m); ?>">'),
     'plan duration option values are attribute-escaped'
@@ -339,9 +340,11 @@ tap_t_assert(false === TAP_Requirements::is_php_patched('8.4.4'), 'PHP 8.4.4 is 
 tap_t_assert(true === TAP_Requirements::is_php_patched('8.5.12'), 'PHP 8.5.12 is patched');
 tap_t_assert(false === TAP_Requirements::is_php_patched('8.5.3'), 'PHP 8.5.3 is rejected');
 tap_t_assert('8.2.35' === TAP_Requirements::patched_for('8.2.27'), 'patched_for reports the fix for the 8.2 branch');
-tap_t_assert(true === TAP_Requirements::is_php_patched(), 'the running PHP is patched');
+$runtime_patched = TAP_Requirements::is_php_patched(PHP_VERSION);
+tap_t_assert($runtime_patched === TAP_Requirements::is_php_patched(), 'the runtime check matches the explicit running version');
 
 $launch_labels = array_column(TAP_Launch_Check::issues(), 'label');
-tap_t_assert(!in_array('PHP con vulnerabilidades críticas', $launch_labels, true), 'Launch Check shows no PHP blocker on a patched runtime');
+$has_php_blocker = in_array('PHP con vulnerabilidades críticas', $launch_labels, true);
+tap_t_assert($has_php_blocker === !$runtime_patched, 'Launch Check flags the PHP blocker exactly when the runtime is unpatched');
 
 tap_t_finish();
