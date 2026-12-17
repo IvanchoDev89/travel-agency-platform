@@ -589,6 +589,37 @@ tap_t_assert($fresh && 'refunded' === $fresh->payment_status, 'direct external w
 $refused = TAP_Money_State::transition_payment($memo_booking, 'paid', 'test');
 tap_t_assert(is_wp_error($refused) && 'invalid_transition' === $refused->get_error_code(), 'money-state machine sees the fresh state and refuses refunded→paid');
 
+/* --- 13) disputed bookings are withheld from agency earnings until resolved -- */
+$disp_agency = wp_insert_post(['post_type' => 'tap_agency', 'post_status' => 'publish', 'post_title' => 'MS Disp ' . $sfx]);
+$cleanup_posts[] = (int) $disp_agency;
+update_post_meta($disp_agency, '_tap_agency_user_id', (int) $admin_uid);
+TAP_Approval::approve($disp_agency);
+$disp_booking = tap_t_seed_booking([
+    'booking_code' => 'MS-DISP-' . $sfx, 'agency_id' => (int) $disp_agency,
+    'service_type' => 'tap_tour', 'service_id' => 75,
+    'total_amount' => 100, 'booking_fee' => 0, 'insurance_premium' => 0,
+    'commission_amount' => 10, 'commission_percent' => 10, 'commission_status' => 'owed',
+    'payment_status' => 'paid', 'status' => 'confirmed',
+]);
+$cleanup_bookings[] = $disp_booking;
+$earn_before = TAP_Agency_Payouts::earnings((int) $disp_agency);
+tap_t_assert(abs(90.0 - (float) $earn_before['available']) < 0.01, 'paid booking is available before any dispute');
+$disp_id = TAP_Disputes::open((int) $disp_booking, 0, '', 'service_quality', 'Prueba ' . $sfx);
+tap_t_assert((int) $disp_id > 0, 'dispute opened on the booking');
+$earn_open = TAP_Agency_Payouts::earnings((int) $disp_agency);
+tap_t_assert(abs(0.0 - (float) $earn_open['available']) < 0.01 && abs(0.0 - (float) $earn_open['net']) < 0.01, 'open dispute withholds the booking from agency earnings/available');
+TAP_Agency_Payouts::save_payout_details((int) $disp_agency, [
+    'holder' => 'MS Disp ' . $sfx, 'method' => 'transfer_local',
+    'bank' => 'Banco Prueba', 'account_number' => 'CR00-0000-0000', 'currency' => 'USD',
+]);
+$req_disp = TAP_Agency_Payouts::request((int) $disp_agency, (int) $admin_uid);
+tap_t_assert(is_wp_error($req_disp) && 'nothing_to_pay' === $req_disp->get_error_code(), 'agency cannot request payout while the only balance is disputed');
+TAP_Disputes::resolve((int) $disp_id, TAP_Disputes::FOR_AGENCY, 'A favor');
+$earn_after = TAP_Agency_Payouts::earnings((int) $disp_agency);
+tap_t_assert(abs(90.0 - (float) $earn_after['available']) < 0.01, 'resolved dispute restores the balance to the agency');
+$wpdb->delete($wpdb->prefix . 'tap_disputes', ['booking_id' => $disp_booking]);
+$wpdb->delete($wpdb->prefix . 'tap_agencies', ['user_id' => (int) $admin_uid, 'name' => 'MS Disp ' . $sfx]);
+
 /* --- cleanup ----------------------------------------------------------------- */
 foreach ($cleanup_affiliates as $aid) {
     $wpdb->query('DELETE FROM ' . TAP_Affiliates::payout_items_table() . ' WHERE payout_id IN (SELECT id FROM ' . TAP_Affiliates::payouts_table() . ' WHERE affiliate_id = ' . (int) $aid . ')');

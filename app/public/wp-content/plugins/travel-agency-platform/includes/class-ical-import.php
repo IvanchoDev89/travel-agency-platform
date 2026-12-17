@@ -210,6 +210,9 @@ class TAP_ICal_Import {
                 $cur->modify('+1 day');
             }
         }
+        if ($count > 0 && class_exists('TAP_API')) {
+            TAP_API::flush_catalog_cache();
+        }
         return $count;
     }
 

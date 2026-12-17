@@ -133,10 +133,21 @@ if ($slot_id) {
     tap_t_assert(false, 'tour slot fixture created');
 }
 
-/* --- 4) 5-minute cron sweep wiring ----------------------------------------- */
+/* --- 4) 5-minute cron sweep wiring + centralized hook cleanup -------------- */
 tap_t_assert((bool) has_action('tap_hold_sweep_hook', ['TAP_Booking', 'sweep_expired_holds']), '5-minute hold sweep hook is wired');
 $schedules = apply_filters('cron_schedules', []);
 tap_t_assert(isset($schedules['tap_every_5min']) && 300 === (int) $schedules['tap_every_5min']['interval'], 'tap_every_5min schedule registered at 300s');
+$hooked = TAP_Installer::scheduled_hooks();
+tap_t_assert(in_array('tap_outbox_process_hook', $hooked, true) && in_array('tap_money_reconcile_hook', $hooked, true), 'deactivate/uninstall hook list covers outbox and money reconciliation');
+tap_t_assert(in_array('tap_hold_sweep_hook', $hooked, true), 'deactivate/uninstall hook list covers the hold sweep');
+
+/* --- 5) daily price edits invalidate the public catalog cache --------------- */
+$ver_before = (int) get_option('tap_api_cache_ver', 1);
+$cell_date = gmdate('Y-m-d', strtotime('+45 days'));
+TAP_Pricing::save_cell((int) $room, $cell_date, 150, null, 0, '');
+$ver_after = (int) get_option('tap_api_cache_ver', 1);
+tap_t_assert($ver_after > $ver_before, 'saving a daily price bumps the public catalog cache version');
+$wpdb->delete($wpdb->prefix . 'tap_daily_pricing', ['room_id' => (int) $room, 'date' => $cell_date]);
 
 /* --- cleanup --------------------------------------------------------------- */
 wp_set_current_user($orig_uid);

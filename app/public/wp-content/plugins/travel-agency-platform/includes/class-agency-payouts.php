@@ -289,7 +289,11 @@ class TAP_Agency_Payouts {
         return (bool) preg_match('/^[A-Z]{3}$/', strtoupper(trim((string) $currency)));
     }
 
-    /** Gross, fee, commission, net, already paid and available for an agency. */
+    /**
+     * Gross, fee, commission, net, already paid and available for an agency.
+     * Bookings with an open dispute are excluded until resolved: the agency
+     * must not withdraw money that may still be returned to the traveler.
+     */
     public static function earnings($agency_id) {
         global $wpdb;
         $row = $wpdb->get_row($wpdb->prepare(
@@ -299,7 +303,8 @@ class TAP_Agency_Payouts {
                 COALESCE(SUM(" . TAP_Booking_Stats::commission_case() . "),0) commission
              FROM {$wpdb->prefix}tap_bookings
              WHERE agency_id = %d AND payment_status = 'paid'
-               AND status NOT IN ('cancelled','refunded')",
+               AND status NOT IN ('cancelled','refunded')
+               AND (commission_status IS NULL OR commission_status <> 'disputed')",
             (int) $agency_id
         ));
         $gross = (float) ($row->gross ?? 0);

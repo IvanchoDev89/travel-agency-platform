@@ -356,6 +356,7 @@ class TAP_Pricing {
         if (!$keep_missing && $price === null && $min_stay === null && !$blocked && '' === $label) {
             if ($existing_row) {
                 $wpdb->delete($wpdb->prefix . 'tap_daily_pricing', ['id' => $existing_row->id]);
+                self::flush_public_catalog_cache();
                 return ['ok' => true, 'success' => true, 'action' => 'deleted', 'date' => $date];
             }
             return ['ok' => true, 'success' => true, 'action' => 'noop', 'date' => $date];
@@ -372,10 +373,19 @@ class TAP_Pricing {
 
         if ($existing_row) {
             $wpdb->update($wpdb->prefix . 'tap_daily_pricing', $data, ['id' => $existing_row->id]);
+            self::flush_public_catalog_cache();
             return ['ok' => true, 'success' => true, 'action' => 'updated', 'date' => $date];
         }
         $wpdb->insert($wpdb->prefix . 'tap_daily_pricing', $data);
+        self::flush_public_catalog_cache();
         return ['ok' => true, 'success' => true, 'action' => 'created', 'date' => $date];
+    }
+
+    /** Daily prices live outside post meta: bump the public API catalog cache. */
+    private static function flush_public_catalog_cache() {
+        if (class_exists('TAP_API')) {
+            TAP_API::flush_catalog_cache();
+        }
     }
 
     /**

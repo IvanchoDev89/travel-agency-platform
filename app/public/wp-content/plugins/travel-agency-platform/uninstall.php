@@ -38,12 +38,24 @@ foreach ($tables as $table) {
 }
 
 // 2) Scheduled events ------------------------------------------------------
-foreach ([
-    'tap_maintenance_hook', 'tap_hold_sweep_hook', 'tap_auto_hook', 'tap_refund_retry_hook',
-    'tap_points_expiry_hook', 'tap_push_reminders_hook', 'tap_admin_alerts_hook',
-    'tap_affiliate_release_hook', 'tap_agency_registry_hook', 'tap_data_retention_hook',
-    'tap_pay_reminder_hook', 'tap_process_email_campaigns',
-] as $hook) {
+// Single source of truth shared with TAP_Installer::deactivate().
+$tap_installer_file = __DIR__ . '/includes/class-installer.php';
+if (!class_exists('TAP_Installer') && is_readable($tap_installer_file)) {
+    require_once $tap_installer_file;
+}
+$tap_hooks = class_exists('TAP_Installer') ? TAP_Installer::scheduled_hooks() : [];
+if (!$tap_hooks) {
+    $tap_hooks = [
+        'tap_maintenance_hook', 'tap_hold_sweep_hook', 'tap_auto_hook', 'tap_refund_retry_hook',
+        'tap_points_expiry_hook', 'tap_push_reminders_hook', 'tap_admin_alerts_hook',
+        'tap_affiliate_release_hook', 'tap_agency_registry_hook', 'tap_outbox_process_hook',
+        'tap_money_reconcile_hook', 'tap_data_retention_hook',
+        'tap_pay_reminder_hook', 'tap_process_email_campaigns',
+        'tap_invoice_pdf_hook',
+        'tap_agency_onboarding_day1', 'tap_agency_onboarding_day3', 'tap_agency_onboarding_day7',
+    ];
+}
+foreach ($tap_hooks as $hook) {
     wp_clear_scheduled_hook($hook);
 }
 

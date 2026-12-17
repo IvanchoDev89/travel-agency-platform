@@ -14,16 +14,29 @@ class TAP_Installer {
         add_option('tap_version', TAP_VERSION);
     }
 
+    /**
+     * Every cron hook the plugin can schedule (recurring + one-shot). Used by
+     * deactivation and uninstall so no orphan event keeps firing.
+     *
+     * @return string[]
+     */
+    public static function scheduled_hooks() {
+        return [
+            'tap_maintenance_hook', 'tap_hold_sweep_hook', 'tap_auto_hook', 'tap_refund_retry_hook',
+            'tap_points_expiry_hook', 'tap_push_reminders_hook', 'tap_admin_alerts_hook',
+            'tap_affiliate_release_hook', 'tap_agency_registry_hook', 'tap_outbox_process_hook',
+            'tap_money_reconcile_hook', 'tap_data_retention_hook',
+            'tap_pay_reminder_hook', 'tap_process_email_campaigns',
+            'tap_invoice_pdf_hook',
+            'tap_agency_onboarding_day1', 'tap_agency_onboarding_day3', 'tap_agency_onboarding_day7',
+        ];
+    }
+
     public static function deactivate() {
         TAP_Roles::remove();
         // Clear EVERY scheduled hook, not just three: orphan events kept
         // firing after deactivation.
-        foreach ([
-            'tap_maintenance_hook', 'tap_hold_sweep_hook', 'tap_auto_hook', 'tap_refund_retry_hook',
-            'tap_points_expiry_hook', 'tap_push_reminders_hook', 'tap_admin_alerts_hook',
-            'tap_affiliate_release_hook', 'tap_agency_registry_hook', 'tap_data_retention_hook',
-            'tap_pay_reminder_hook', 'tap_process_email_campaigns',
-        ] as $hook) {
+        foreach (self::scheduled_hooks() as $hook) {
             wp_clear_scheduled_hook($hook);
         }
         flush_rewrite_rules();
