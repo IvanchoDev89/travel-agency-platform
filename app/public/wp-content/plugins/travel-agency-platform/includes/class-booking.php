@@ -216,7 +216,9 @@ class TAP_Booking {
         global $wpdb;
         $windows = array_filter(
             [self::payment_hold_minutes(), self::request_payment_hold_minutes()],
-            static function ($minutes) { return $minutes > 0; }
+            static function ($minutes) {
+                return $minutes > 0;
+            }
         );
         if (!$windows) {
             return 0;
@@ -982,7 +984,9 @@ class TAP_Booking {
         //    the per-booking deadline (is_payable) makes the final call.
         $windows = array_filter(
             [self::payment_hold_minutes(), self::request_payment_hold_minutes()],
-            static function ($minutes) { return $minutes > 0; }
+            static function ($minutes) {
+                return $minutes > 0;
+            }
         );
         if ($windows) {
             $shortest = min($windows);
@@ -1592,18 +1596,16 @@ class TAP_Booking {
                 }
                 $accepted_slot_id = $slot_id;
                 $accepted_seats   = $guests;
-            } else {
+            } elseif ('tap_tour' === $booking->service_type) {
                 // Legacy request without a slot id: validate the date pool.
-                if ('tap_tour' === $booking->service_type) {
-                    $slots = self::tour_slots((int) $booking->service_id, (string) $booking->check_in, (string) $booking->service_type);
-                    if ($slots['booked'] + $guests > $slots['capacity']) {
-                        $wpdb->get_var($wpdb->prepare('SELECT RELEASE_LOCK(%s)', $tour_lock));
-                        return new WP_Error(
-                            'tour_full',
-                            /* translators: 1: cupos ocupados, 2: capacidad del tour */
-                            sprintf(__('El tour ya no tiene cupos disponibles para la fecha seleccionada (%1$d de %2$d ocupados).', 'travel-agency-platform'), $slots['booked'] + $guests, $slots['capacity'])
-                        );
-                    }
+                $slots = self::tour_slots((int) $booking->service_id, (string) $booking->check_in, (string) $booking->service_type);
+                if ($slots['booked'] + $guests > $slots['capacity']) {
+                    $wpdb->get_var($wpdb->prepare('SELECT RELEASE_LOCK(%s)', $tour_lock));
+                    return new WP_Error(
+                        'tour_full',
+                        /* translators: 1: cupos ocupados, 2: capacidad del tour */
+                        sprintf(__('El tour ya no tiene cupos disponibles para la fecha seleccionada (%1$d de %2$d ocupados).', 'travel-agency-platform'), $slots['booked'] + $guests, $slots['capacity'])
+                    );
                 }
             }
         }

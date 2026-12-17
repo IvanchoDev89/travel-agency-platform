@@ -573,7 +573,13 @@ class TAP_Shortcode_Search {
                         <?php if (!empty($card_imgs)): ?>
                             <div class="tap-card-carousel">
                                 <div class="tap-card-carousel-track">
-                                    <?php foreach ($card_imgs as $ci): $cu = wp_get_attachment_image_url($ci, 'large'); if (!$cu) continue; ?>
+                                    <?php
+                                    foreach ($card_imgs as $ci):
+                                        $cu = wp_get_attachment_image_url($ci, 'large');
+                                        if (!$cu) {
+                                            continue;
+                                        }
+                                        ?>
                                         <a href="<?php the_permalink(); ?>" class="tap-card-carousel-slide" aria-label="<?php echo esc_attr(get_the_title()); ?>">
                                             <img src="<?php echo esc_url($cu); ?>" alt="" loading="lazy" decoding="async" style="width:100%;height:220px;object-fit:cover;display:block;">
                                         </a>

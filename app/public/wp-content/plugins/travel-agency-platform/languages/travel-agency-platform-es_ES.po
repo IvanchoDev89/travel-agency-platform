@@ -20351,9 +20351,6 @@ msgstr "Debes tener al menos %d años para firmar."
 msgid "He leído y acepto los términos del waiver."
 msgstr "He leído y acepto los términos del waiver."
 
-#: includes/class-waiver.php:169
-msgid ""
-
 #: includes/class-waiver.php:172
 msgid "Área de firma"
 msgstr "Área de firma"
@@ -22925,3 +22922,642 @@ msgstr "La hora de fin debe ser posterior a la hora de inicio."
 #: includes/class-tour-wizard.php
 msgid "La capacidad no puede ser menor a los reservados (%1)."
 msgstr "La capacidad no puede ser menor a los reservados (%1)."
+
+#: includes/class-affiliates.php:439
+#: includes/class-agency-payouts.php:389
+msgid "No se pudo registrar la solicitud. Inténtalo de nuevo."
+msgstr "No se pudo registrar la solicitud. Inténtalo de nuevo."
+
+#: includes/class-agency-payouts.php:126
+msgid "No se pudieron cifrar los datos de cobro. Contacta a soporte."
+msgstr "No se pudieron cifrar los datos de cobro. Contacta a soporte."
+
+#: includes/class-agency-payouts.php:255
+#: includes/class-front-dash.php:1627
+msgid "Transferencia local"
+msgstr "Transferencia local"
+
+#: includes/class-agency-payouts.php:256
+#: includes/class-front-dash.php:1628
+msgid "Transferencia internacional"
+msgstr "Transferencia internacional"
+
+#: includes/class-agency-payouts.php:257
+msgid "Otro (acordado)"
+msgstr "Otro (acordado)"
+
+#: includes/class-agency-payouts.php:364
+#: includes/class-front-dash.php:1176
+msgid "No se pudieron leer tus datos de cobro. Contacta a soporte antes de solicitar una liquidación."
+msgstr "No se pudieron leer tus datos de cobro. Contacta a soporte antes de solicitar una liquidación."
+
+#: includes/class-agency-payouts.php:367
+msgid "Completa tus datos de cobro en Perfil de la agencia antes de solicitar una liquidación."
+msgstr "Completa tus datos de cobro en Perfil de la agencia antes de solicitar una liquidación."
+
+#, php-format
+#: includes/class-agency-payouts.php:450
+#: includes/class-agency-payouts.php:488
+msgid "Referencia: %s"
+msgstr "Referencia: %s"
+
+#: includes/class-agency-payouts.php:531
+msgid "Estado de la liquidación actualizado."
+msgstr "Estado de la liquidación actualizado."
+
+#: includes/class-agency-payouts.php:535
+msgid "La liquidación ya no está pendiente."
+msgstr "La liquidación ya no está pendiente."
+
+#: includes/class-agency-payouts.php:536
+msgid "Ya no hay saldo suficiente para completar esta liquidación."
+msgstr "Ya no hay saldo suficiente para completar esta liquidación."
+
+#: includes/class-agency-payouts.php:537
+msgid "La liquidación cambió mientras se procesaba. Recarga e inténtalo de nuevo."
+msgstr "La liquidación cambió mientras se procesaba. Recarga e inténtalo de nuevo."
+
+#: includes/class-agency-payouts.php:541
+msgid "No se pudo actualizar la liquidación."
+msgstr "No se pudo actualizar la liquidación."
+
+#: includes/class-agency-payouts.php:543
+msgid "Datos bancarios sensibles: visibles solo para operadores autorizados. Revisa los datos de cobro de la agencia, realiza la transferencia fuera de la plataforma y luego marca la solicitud como pagada con una referencia."
+msgstr "Datos bancarios sensibles: visibles solo para operadores autorizados. Revisa los datos de cobro de la agencia, realiza la transferencia fuera de la plataforma y luego marca la solicitud como pagada con una referencia."
+
+#: includes/class-agency-payouts.php:548
+msgid "Datos de cobro"
+msgstr "Datos de cobro"
+
+#: includes/class-agency-payouts.php:558
+msgid "No se pudieron descifrar los datos de cobro. Revisa las claves del sitio."
+msgstr "No se pudieron descifrar los datos de cobro. Revisa las claves del sitio."
+
+#: includes/class-agency-payouts.php:560
+msgid "Datos incompletos"
+msgstr "Datos incompletos"
+
+#: includes/class-agency-payouts.php:563
+msgid "Titular:"
+msgstr "Titular:"
+
+#: includes/class-agency-payouts.php:564
+msgid "Método:"
+msgstr "Método:"
+
+#: includes/class-agency-payouts.php:565
+msgid "Banco:"
+msgstr "Banco:"
+
+#: includes/class-agency-payouts.php:566
+msgid "Tipo:"
+msgstr "Tipo:"
+
+#: includes/class-agency-payouts.php:567
+msgid "Cuenta:"
+msgstr "Cuenta:"
+
+#: includes/class-agency-payouts.php:570
+msgid "Moneda:"
+msgstr "Moneda:"
+
+#: includes/class-agency-payouts.php:571
+msgid "Notas:"
+msgstr "Notas:"
+
+#: includes/class-agency-payouts.php:572
+msgid "Sin datos de cobro."
+msgstr "Sin datos de cobro."
+
+#: includes/class-agency-payouts.php:585
+msgid "Referencia / motivo"
+msgstr "Referencia / motivo"
+
+#: includes/class-ajax-commerce.php:128
+#: includes/class-ajax-commerce.php:221
+msgid "El monto capturado no coincide con la orden. Contacta a soporte."
+msgstr "El monto capturado no coincide con la orden. Contacta a soporte."
+
+#: includes/class-ajax-dash.php:185
+msgid "No se pudieron leer los datos de cobro actuales. Contacta a soporte antes de guardar cambios."
+msgstr "No se pudieron leer los datos de cobro actuales. Contacta a soporte antes de guardar cambios."
+
+#: includes/class-ajax-dash.php:190
+msgid "El nombre de la agencia es obligatorio."
+msgstr "El nombre de la agencia es obligatorio."
+
+#: includes/class-ajax-dash.php:196
+msgid "El email de contacto no es válido."
+msgstr "El email de contacto no es válido."
+
+#: includes/class-ajax-dash.php:201
+msgid "El sitio web debe ser una URL válida (http o https)."
+msgstr "El sitio web debe ser una URL válida (http o https)."
+
+#: includes/class-ajax-dash.php:223
+msgid "El IBAN no es válido. Revisa los dígitos o déjalo vacío si no aplica."
+msgstr "El IBAN no es válido. Revisa los dígitos o déjalo vacío si no aplica."
+
+#: includes/class-ajax-dash.php:226
+msgid "El código SWIFT/BIC no es válido (8 u 11 caracteres)."
+msgstr "El código SWIFT/BIC no es válido (8 u 11 caracteres)."
+
+#: includes/class-ajax-dash.php:229
+msgid "La moneda debe ser un código de 3 letras (ej: USD, CRC)."
+msgstr "La moneda debe ser un código de 3 letras (ej: USD, CRC)."
+
+#: includes/class-ajax-dash.php:254
+msgid "No se pudo guardar el perfil."
+msgstr "No se pudo guardar el perfil."
+
+#: includes/class-ajax-public.php:245
+msgid "Solicitud inválida."
+msgstr "Solicitud inválida."
+
+#: includes/class-ajax.php:318
+#: includes/class-booking.php:1438
+#: includes/class-booking.php:1518
+msgid "Solo los administradores pueden cancelar reservas con pagos recibidos."
+msgstr "Solo los administradores pueden cancelar reservas con pagos recibidos."
+
+#: includes/class-booking.php:763
+msgid "El cupón ya no está disponible. Retíralo e intenta de nuevo."
+msgstr "El cupón ya no está disponible. Retíralo e intenta de nuevo."
+
+#: includes/class-booking.php:2036
+msgid "Se recibió un pago adicional para una reserva ya pagada; el pago fue reembolsado automáticamente."
+msgstr "Se recibió un pago adicional para una reserva ya pagada; el pago fue reembolsado automáticamente."
+
+#: includes/class-booking.php:2040
+msgid "Esta reserva ya estaba pagada; el pago adicional fue reembolsado automáticamente."
+msgstr "Esta reserva ya estaba pagada; el pago adicional fue reembolsado automáticamente."
+
+#, php-format
+#: includes/class-finance-exceptions.php:66
+msgid "Excedente %1$s (cobrado %2$s, esperado %3$s). Revisión manual requerida."
+msgstr "Excedente %1$s (cobrado %2$s, esperado %3$s). Revisión manual requerida."
+
+#: includes/class-forum.php:209
+msgid "Demasiadas solicitudes."
+msgstr "Demasiadas solicitudes."
+
+#: includes/class-front-dash-client.php:411
+msgid "Mensaje para la agencia"
+msgstr "Mensaje para la agencia"
+
+#: includes/class-front-dash-client.php:741
+msgid "Requerida solo si cambias la contraseña"
+msgstr "Requerida solo si cambias la contraseña"
+
+#: includes/class-front-dash-client.php:749
+msgid "Confirmar nueva contraseña"
+msgstr "Confirmar nueva contraseña"
+
+#, php-format
+#: includes/class-front-dash.php:231
+msgid "Tienes %d reservas por atender (solicitudes y pendientes)."
+msgstr "Tienes %d reservas por atender (solicitudes y pendientes)."
+
+#: includes/class-front-dash.php:383
+#: includes/class-front-dash.php:1737
+msgid "Aprobación en revisión"
+msgstr "Aprobación en revisión"
+
+#: includes/class-front-dash.php:414
+msgid "Ir al perfil"
+msgstr "Ir al perfil"
+
+#: includes/class-front-dash.php:720
+msgid "Mensaje para el huésped"
+msgstr "Mensaje para el huésped"
+
+#: includes/class-front-dash.php:1154
+msgid "Para solicitar liquidaciones, completa tus datos de cobro (titular y cuenta/IBAN)."
+msgstr "Para solicitar liquidaciones, completa tus datos de cobro (titular y cuenta/IBAN)."
+
+#: includes/class-front-dash.php:1155
+msgid "Ir a Perfil de la agencia"
+msgstr "Ir a Perfil de la agencia"
+
+#: includes/class-front-dash.php:1167
+msgid "Tienes saldo disponible, pero debes completar tus datos de cobro antes de solicitar la liquidación."
+msgstr "Tienes saldo disponible, pero debes completar tus datos de cobro antes de solicitar la liquidación."
+
+#: includes/class-front-dash.php:1170
+msgid "Solicitud enviada. El administrador procesará el pago usando tus datos de cobro registrados."
+msgstr "Solicitud enviada. El administrador procesará el pago usando tus datos de cobro registrados."
+
+#: includes/class-front-dash.php:1175
+msgid "Completa tus datos de cobro antes de solicitar la liquidación."
+msgstr "Completa tus datos de cobro antes de solicitar la liquidación."
+
+#: includes/class-front-dash.php:1179
+msgid "Otra liquidación está en curso. Inténtalo de nuevo en unos minutos."
+msgstr "Otra liquidación está en curso. Inténtalo de nuevo en unos minutos."
+
+#: includes/class-front-dash.php:1183
+msgid "No se pudo procesar la solicitud de liquidación. Intenta de nuevo."
+msgstr "No se pudo procesar la solicitud de liquidación. Intenta de nuevo."
+
+#: includes/class-front-dash.php:1464
+msgid "Solo el administrador de la agencia puede ver y editar este perfil."
+msgstr "Solo el administrador de la agencia puede ver y editar este perfil."
+
+#: includes/class-front-dash.php:1498
+msgid "La agencia no es válida."
+msgstr "La agencia no es válida."
+
+#: includes/class-front-dash.php:1499
+msgid "El tipo de documento no es válido."
+msgstr "El tipo de documento no es válido."
+
+#: includes/class-front-dash.php:1502
+#: includes/class-kyc-docs.php:303
+msgid "Solo se permiten JPG, PNG o PDF válidos."
+msgstr "Solo se permiten JPG, PNG o PDF válidos."
+
+#: includes/class-front-dash.php:1504
+msgid "El servidor no puede cifrar el documento. Contacta a soporte."
+msgstr "El servidor no puede cifrar el documento. Contacta a soporte."
+
+#: includes/class-front-dash.php:1506
+msgid "No se pudo registrar el documento. Inténtalo de nuevo."
+msgstr "No se pudo registrar el documento. Inténtalo de nuevo."
+
+#: includes/class-front-dash.php:1507
+msgid "Tu agencia ya está verificada. Contacta a soporte para actualizar documentos."
+msgstr "Tu agencia ya está verificada. Contacta a soporte para actualizar documentos."
+
+#: includes/class-front-dash.php:1509
+msgid "No se pudo subir el documento."
+msgstr "No se pudo subir el documento."
+
+#: includes/class-front-dash.php:1512
+msgid "Contrato firmado y registrado. Enviamos una constancia a tu correo."
+msgstr "Contrato firmado y registrado. Enviamos una constancia a tu correo."
+
+#: includes/class-front-dash.php:1517
+msgid "Debes aceptar todos los documentos del contrato."
+msgstr "Debes aceptar todos los documentos del contrato."
+
+#: includes/class-front-dash.php:1518
+msgid "Escribe el nombre completo del firmante."
+msgstr "Escribe el nombre completo del firmante."
+
+#: includes/class-front-dash.php:1520
+msgid "No se pudo firmar el contrato. Inténtalo de nuevo."
+msgstr "No se pudo firmar el contrato. Inténtalo de nuevo."
+
+#: includes/class-front-dash.php:1523
+msgid "No se pudieron descifrar los datos de cobro guardados. No guardes cambios hasta contactar a soporte; así evitamos perder información."
+msgstr "No se pudieron descifrar los datos de cobro guardados. No guardes cambios hasta contactar a soporte; así evitamos perder información."
+
+#: includes/class-front-dash.php:1536
+msgid "Configuración de la agencia"
+msgstr "Configuración de la agencia"
+
+#: includes/class-front-dash.php:1538
+msgid "Mantén actualizados tus datos públicos, de contacto y de cobro. Una ficha completa genera más confianza en los viajeros y agiliza tus liquidaciones."
+msgstr "Mantén actualizados tus datos públicos, de contacto y de cobro. Una ficha completa genera más confianza en los viajeros y agiliza tus liquidaciones."
+
+#: includes/class-front-dash.php:1541
+msgid "Datos de cobro listos"
+msgstr "Datos de cobro listos"
+
+#: includes/class-front-dash.php:1541
+msgid "Datos de cobro pendientes"
+msgstr "Datos de cobro pendientes"
+
+#: includes/class-front-dash.php:1562
+msgid "Información general"
+msgstr "Información general"
+
+#: includes/class-front-dash.php:1563
+msgid "Datos básicos y de contacto que verán los viajeros en tu perfil público."
+msgstr "Datos básicos y de contacto que verán los viajeros en tu perfil público."
+
+#: includes/class-front-dash.php:1573
+msgid "Describe tu agencia, servicios y experiencia..."
+msgstr "Describe tu agencia, servicios y experiencia..."
+
+#: includes/class-front-dash.php:1574
+msgid "Una descripción clara ayuda a los viajeros a conocer tu propuesta."
+msgstr "Una descripción clara ayuda a los viajeros a conocer tu propuesta."
+
+#: includes/class-front-dash.php:1586
+msgid "Ej: +506 8888 8888"
+msgstr "Ej: +506 8888 8888"
+
+#: includes/class-front-dash.php:1613
+msgid "Datos de cobro para liquidaciones"
+msgstr "Datos de cobro para liquidaciones"
+
+#: includes/class-front-dash.php:1614
+msgid "El administrador usará estos datos para transferirte el saldo de tus reservas. Mantenlos actualizados para evitar retrasos."
+msgstr "El administrador usará estos datos para transferirte el saldo de tus reservas. Mantenlos actualizados para evitar retrasos."
+
+#: includes/class-front-dash.php:1616
+msgid "Listo para cobrar"
+msgstr "Listo para cobrar"
+
+#: includes/class-front-dash.php:1616
+msgid "Pendiente de completar"
+msgstr "Pendiente de completar"
+
+#: includes/class-front-dash.php:1620
+msgid "Titular de la cuenta"
+msgstr "Titular de la cuenta"
+
+#: includes/class-front-dash.php:1621
+msgid "Nombre completo o razón social"
+msgstr "Nombre completo o razón social"
+
+#: includes/class-front-dash.php:1624
+msgid "Método de pago preferido"
+msgstr "Método de pago preferido"
+
+#: includes/class-front-dash.php:1626
+msgid "Seleccionar..."
+msgstr "Seleccionar..."
+
+#: includes/class-front-dash.php:1629
+msgid "Otro (acordar con administrador)"
+msgstr "Otro (acordar con administrador)"
+
+#: includes/class-front-dash.php:1633
+msgid "Banco / Entidad"
+msgstr "Banco / Entidad"
+
+#: includes/class-front-dash.php:1637
+#: includes/class-privacy.php:749
+msgid "Tipo de cuenta"
+msgstr "Tipo de cuenta"
+
+#: includes/class-front-dash.php:1638
+msgid "Ej: Ahorros, Corriente"
+msgstr "Ej: Ahorros, Corriente"
+
+#: includes/class-front-dash.php:1641
+#: includes/class-privacy.php:750
+msgid "Número de cuenta"
+msgstr "Número de cuenta"
+
+#: includes/class-front-dash.php:1643
+msgid "Incluye el número completo tal como aparece en tu banco."
+msgstr "Incluye el número completo tal como aparece en tu banco."
+
+#: includes/class-front-dash.php:1646
+msgid "Moneda preferida"
+msgstr "Moneda preferida"
+
+#: includes/class-front-dash.php:1647
+msgid "Ej: USD, CRC"
+msgstr "Ej: USD, CRC"
+
+#: includes/class-front-dash.php:1650
+msgid "IBAN (si aplica)"
+msgstr "IBAN (si aplica)"
+
+#: includes/class-front-dash.php:1654
+msgid "SWIFT/BIC (si aplica)"
+msgstr "SWIFT/BIC (si aplica)"
+
+#: includes/class-front-dash.php:1658
+msgid "Notas adicionales para el pago"
+msgstr "Notas adicionales para el pago"
+
+#: includes/class-front-dash.php:1659
+msgid "Instrucciones o datos adicionales (opcional)"
+msgstr "Instrucciones o datos adicionales (opcional)"
+
+#: includes/class-front-dash.php:1664
+msgid "Por seguridad, estos datos solo son visibles para ti y para los administradores autorizados a procesar liquidaciones."
+msgstr "Por seguridad, estos datos solo son visibles para ti y para los administradores autorizados a procesar liquidaciones."
+
+#: includes/class-front-dash.php:1671
+msgid "Se aplican al perfil público y a la información de cobro."
+msgstr "Se aplican al perfil público y a la información de cobro."
+
+#: includes/class-front-dash.php:1736
+msgid "Agencia aprobada"
+msgstr "Agencia aprobada"
+
+#: includes/class-front-dash.php:1738
+msgid "Aprobación rechazada"
+msgstr "Aprobación rechazada"
+
+#: includes/class-front-dash.php:1752
+msgid "Sube los documentos requeridos para verificar tu agencia. La verificación aumenta la confianza de los viajeros."
+msgstr "Sube los documentos requeridos para verificar tu agencia. La verificación aumenta la confianza de los viajeros."
+
+#: includes/class-front-dash.php:1774
+msgid "Revisa y firma el contrato para poder contratar un plan o publicar destacados en la plataforma."
+msgstr "Revisa y firma el contrato para poder contratar un plan o publicar destacados en la plataforma."
+
+#: includes/class-front-dash.php:1776
+msgid "Pendiente de firma"
+msgstr "Pendiente de firma"
+
+#: includes/class-kyc-docs.php:308
+msgid "El PDF no es válido."
+msgstr "El PDF no es válido."
+
+#: includes/class-kyc-docs.php:336
+msgid "No se pudo guardar el documento."
+msgstr "No se pudo guardar el documento."
+
+#: includes/class-kyc-docs.php:406
+msgid "Solo el administrador de la agencia puede subir documentos."
+msgstr "Solo el administrador de la agencia puede subir documentos."
+
+#: includes/class-kyc-docs.php:474
+#: includes/class-privacy.php:595
+msgid "Aprobado"
+msgstr "Aprobado"
+
+#: includes/class-kyc-docs.php:475
+#: includes/class-privacy.php:596
+msgid "Rechazado"
+msgstr "Rechazado"
+
+#: includes/class-kyc-docs.php:537
+msgid "Formatos aceptados: JPG, PNG o PDF."
+msgstr "Formatos aceptados: JPG, PNG o PDF."
+
+#: includes/class-kyc-docs.php:540
+msgid "Tu agencia ya está verificada. Si necesitas actualizar un documento, contacta a soporte."
+msgstr "Tu agencia ya está verificada. Si necesitas actualizar un documento, contacta a soporte."
+
+#: includes/class-launch-check.php:93
+msgid "Facturación electrónica Hacienda sin integración"
+msgstr "Facturación electrónica Hacienda sin integración"
+
+#: includes/class-launch-check.php:94
+msgid "tap_hacienda_enabled=1 pero no hay ningún proveedor conectado al hook tap_invoice_submit_hacienda. Las facturas se emiten sin envío electrónico."
+msgstr "tap_hacienda_enabled=1 pero no hay ningún proveedor conectado al hook tap_invoice_submit_hacienda. Las facturas se emiten sin envío electrónico."
+
+#: includes/class-legal.php:296
+msgid "Firmar contrato"
+msgstr "Firmar contrato"
+
+#: includes/class-legal.php:310
+msgid "Contexto legal no válido."
+msgstr "Contexto legal no válido."
+
+#: includes/class-legal.php:313
+msgid "Reserva no válida."
+msgstr "Reserva no válida."
+
+#: includes/class-legal.php:316
+msgid "Solicitud no válida."
+msgstr "Solicitud no válida."
+
+#: includes/class-legal.php:360
+msgid "Solo el administrador de la agencia puede firmar este contrato."
+msgstr "Solo el administrador de la agencia puede firmar este contrato."
+
+#: includes/class-money-ledger.php:189
+msgid "Payout completado con comisión aún por cobrar"
+msgstr "Payout completado con comisión aún por cobrar"
+
+#: includes/class-money-ledger.php:192
+msgid "Hay una transferencia completada pero la comisión sigue \"por cobrar\"."
+msgstr "Hay una transferencia completada pero la comisión sigue \"por cobrar\"."
+
+#: includes/class-ops-log.php:88
+msgid "IP (hash)"
+msgstr "IP (hash)"
+
+#: includes/class-pii-inventory.php:65
+msgid "Verificación de identidad de agencias; archivos cifrados en almacenamiento privado."
+msgstr "Verificación de identidad de agencias; archivos cifrados en almacenamiento privado."
+
+#: includes/class-pii-inventory.php:66
+msgid "Mientras la agencia esté activa y sea necesario para prevención de fraude; se eliminan con la supresión de la cuenta."
+msgstr "Mientras la agencia esté activa y sea necesario para prevención de fraude; se eliminan con la supresión de la cuenta."
+
+#: includes/class-pii-inventory.php:71
+msgid "Evidencia de aceptación de contratos y términos legales."
+msgstr "Evidencia de aceptación de contratos y términos legales."
+
+#: includes/class-pii-inventory.php:72
+msgid "Conservado durante el plazo legal aplicable como prueba de la relación contractual."
+msgstr "Conservado durante el plazo legal aplicable como prueba de la relación contractual."
+
+#: includes/class-pii-inventory.php:77
+msgid "Solicitudes y estado de liquidaciones de agencias."
+msgstr "Solicitudes y estado de liquidaciones de agencias."
+
+#: includes/class-pii-inventory.php:78
+msgid "Mientras exista obligación contable o fiscal."
+msgstr "Mientras exista obligación contable o fiscal."
+
+#: includes/class-pii-inventory.php:85
+msgid "Datos bancarios de cobro de la agencia, cifrados con AES-256-GCM."
+msgstr "Datos bancarios de cobro de la agencia, cifrados con AES-256-GCM."
+
+#: includes/class-pii-inventory.php:86
+msgid "Mientras la agencia esté activa; se eliminan con la supresión de la cuenta."
+msgstr "Mientras la agencia esté activa; se eliminan con la supresión de la cuenta."
+
+#: includes/class-privacy.php:722
+msgid "Agency KYC documents"
+msgstr "Documentos KYC de la agencia"
+
+#: includes/class-privacy.php:729
+msgid "Subido"
+msgstr "Subido"
+
+#: includes/class-privacy.php:730
+msgid "Nota de revisión"
+msgstr "Nota de revisión"
+
+#: includes/class-privacy.php:742
+msgid "Agency payout details"
+msgstr "Datos de cobro de la agencia"
+
+#: includes/class-privacy.php:748
+msgid "Banco"
+msgstr "Banco"
+
+#: includes/class-privacy.php:751
+msgid "IBAN"
+msgstr "IBAN"
+
+#: includes/class-privacy.php:752
+msgid "SWIFT/BIC"
+msgstr "SWIFT/BIC"
+
+#: includes/class-privacy.php:781
+msgid "Legal acceptances"
+msgstr "Aceptaciones legales"
+
+#: includes/class-privacy.php:786
+msgid "Contexto"
+msgstr "Contexto"
+
+#: includes/class-privacy.php:895
+msgid "Las aceptaciones legales se conservan como evidencia de cumplimiento; no se eliminan con la supresión de la cuenta."
+msgstr "Las aceptaciones legales se conservan como evidencia de cumplimiento; no se eliminan con la supresión de la cuenta."
+
+#: includes/class-refunds.php:134
+#: includes/class-refunds.php:178
+msgid "La pasarela no pudo completar el reembolso."
+msgstr "La pasarela no pudo completar el reembolso."
+
+#: includes/class-refunds.php:150
+msgid "El importe reembolsable no coincide con las capturas registradas; se requiere revisión manual."
+msgstr "El importe reembolsable no coincide con las capturas registradas; se requiere revisión manual."
+
+#: includes/class-shortcode-booking.php:180
+#: includes/class-shortcode-booking.php:215
+msgid "— Sin horarios disponibles —"
+msgstr "— Sin horarios disponibles —"
+
+#: includes/class-shortcode-booking.php:203
+msgid "Cargando horarios..."
+msgstr "Cargando horarios..."
+
+#: includes/class-shortcode-booking.php:218
+msgid "— Error al cargar horarios —"
+msgstr "— Error al cargar horarios —"
+
+#: includes/class-site-hardening.php:85
+msgid "No encontrado."
+msgstr "No encontrado."
+
+#: includes/class-tour-availability.php:671
+msgid "No hay cambios."
+msgstr "No hay cambios."
+
+#: includes/class-tour-availability.php:675
+msgid "No se pudo actualizar. Verifica capacidad (no menor a reservados) o que no haya otro horario igual ese día."
+msgstr "No se pudo actualizar. Verifica capacidad (no menor a reservados) o que no haya otro horario igual ese día."
+
+#: includes/class-tour-availability.php:677
+msgid "Horario actualizado."
+msgstr "Horario actualizado."
+
+#: includes/class-tour-wizard.php:72
+msgid "Editar horario"
+msgstr "Editar horario"
+
+#: includes/class-tour-wizard.php:76
+msgid "Hora fin"
+msgstr "Hora fin"
+
+#: includes/class-tour-wizard.php:78
+msgid "Precio (vacío = base)"
+msgstr "Precio (vacío = base)"
+
+#: includes/class-travel-insurance.php:51
+msgid "La póliza se está procesando. Inténtalo de nuevo."
+msgstr "La póliza se está procesando. Inténtalo de nuevo."
+
+#: includes/class-travel-insurance.php:88
+msgid "No se pudo emitir la póliza."
+msgstr "No se pudo emitir la póliza."
+
+#: includes/class-travel-insurance.php:192
+msgid "La póliza solo puede emitirse para reservas pagadas."
+msgstr "La póliza solo puede emitirse para reservas pagadas."

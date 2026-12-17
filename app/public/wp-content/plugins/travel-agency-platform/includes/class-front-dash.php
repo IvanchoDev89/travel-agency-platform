@@ -2441,7 +2441,8 @@ endif;
                     </table>
                 </div>
                 <div class="tap-dash-recent-cards">
-                    <?php foreach ($recent as $b):
+                    <?php
+                    foreach ($recent as $b):
                         $b_title = get_the_title($b->service_id);
                         $b_title = $b_title ?: __('Listado eliminado', 'travel-agency-platform');
                         $b_status_class = in_array($b->status, ['confirmed', 'completed'], true) ? 'confirmed' : 'pending';

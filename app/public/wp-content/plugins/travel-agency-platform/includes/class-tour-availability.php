@@ -645,11 +645,11 @@ $formats[] = '%s'; }
             $data = [];
             if (isset($_POST['time_slot'])) {
                 $ts = sanitize_text_field(wp_unslash($_POST['time_slot']));
-                $data['time_slot'] = (preg_match('/^\d{1,2}:\d{2}$/', $ts)) ? sprintf('%02d:%02d', (int)substr($ts,0,2), (int)substr($ts,3,2)) : $ts;
+                $data['time_slot'] = (preg_match('/^\d{1,2}:\d{2}$/', $ts)) ? sprintf('%02d:%02d', (int) substr($ts, 0, 2), (int) substr($ts, 3, 2)) : $ts;
             }
             if (isset($_POST['time_end'])) {
                 $te = sanitize_text_field(wp_unslash($_POST['time_end']));
-                $data['time_end'] = $te === '' ? null : (preg_match('/^\d{1,2}:\d{2}$/', $te) ? sprintf('%02d:%02d', (int)substr($te,0,2), (int)substr($te,3,2)) : $te);
+                $data['time_end'] = $te === '' ? null : (preg_match('/^\d{1,2}:\d{2}$/', $te) ? sprintf('%02d:%02d', (int) substr($te, 0, 2), (int) substr($te, 3, 2)) : $te);
             }
             if (!empty($data['time_slot']) && !empty($data['time_end']) && $data['time_end'] <= $data['time_slot']) {
                 wp_send_json_error(['message' => __('La hora de fin debe ser posterior a la hora de inicio.', 'travel-agency-platform')]);

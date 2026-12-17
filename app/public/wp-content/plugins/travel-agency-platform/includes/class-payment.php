@@ -330,13 +330,13 @@ class TAP_Payment {
             // A replay of the same intent, or a second intent for an already
             // funded/cancelled booking (automatically refunded there), is
             // resolved: acknowledging it stops an endless provider retry.
-            if ('already_paid' === $code) {
-                // Fall through: storing the session/fee below is idempotent.
-            } elseif ('auto_refunded' === $code) {
+            if ('auto_refunded' === $code) {
                 return true;
-            } else {
+            }
+            if ('already_paid' !== $code) {
                 return false;
             }
+            // Fall through: storing the session/fee below is idempotent.
         }
 
         // Store the payment intent ID for refunds (record_paid_capture()
