@@ -180,7 +180,7 @@ $run_like = static function () use ($die_factory, $forum_id) {
     add_filter('wp_die_json_handler', $die_factory);
     add_filter('wp_die_ajax_handler', $die_factory);
     add_filter('wp_doing_ajax', '__return_true');
-    $_POST['nonce'] = wp_create_nonce('tap_front_dash_nonce');
+    $_POST['nonce'] = wp_create_nonce('tap_forum_like');
     $_POST['id'] = $forum_id;
     $_REQUEST['nonce'] = $_POST['nonce'];
     $_REQUEST['id'] = $forum_id;
@@ -337,6 +337,224 @@ if (!empty($admin)) {
     $legal_owner = (object) ['client_id' => (int) $admin, 'guest_email' => '', 'booking_code' => 'SH-LEGAL-O-' . $sfx];
     tap_t_assert(true === TAP_Legal::can_accept_booking($legal_owner, (int) $admin, ''), 'booking owner may accept their own terms');
 }
+
+/* --- 14) audit priority-2 fixes (F-07..F-12) -------------------------------- */
+$p2_ajax = static function ($fn) {
+    $handler = static function () {
+        throw new RuntimeException('sh_p2_die');
+    };
+    $filters = ['wp_die_ajax_handler', 'wp_die_json_handler', 'wp_die_rest_handler', 'wp_die_handler'];
+    foreach ($filters as $filter) {
+        add_filter($filter, $handler);
+    }
+    add_filter('wp_doing_ajax', '__return_true');
+    ob_start();
+    try {
+        $fn();
+    } catch (RuntimeException $e) {
+        // wp_send_json_* terminated the request as expected.
+    }
+    $out = trim(ob_get_clean());
+    foreach ($filters as $filter) {
+        remove_filter($filter, $handler);
+    }
+    remove_filter('wp_doing_ajax', '__return_true');
+    $json = json_decode($out, true);
+    return is_array($json) ? $json : ['raw' => $out];
+};
+
+/* F-07: public pricing/rooms/slots/quote reject non-visible listings. */
+$p2_hidden_acc = wp_insert_post([
+    'post_type' => 'tap_accommodation', 'post_status' => 'publish',
+    'post_title' => 'SH Hidden Acc ' . $sfx,
+]);
+if ($p2_hidden_acc) {
+    $cleanup_posts[] = (int) $p2_hidden_acc;
+    update_post_meta($p2_hidden_acc, '_tap_acc_agency_id', (int) $pending_agency);
+}
+$p2_hidden_room = wp_insert_post([
+    'post_type' => 'tap_room', 'post_status' => 'publish',
+    'post_title' => 'SH Hidden Room ' . $sfx,
+]);
+if ($p2_hidden_room) {
+    $cleanup_posts[] = (int) $p2_hidden_room;
+    update_post_meta($p2_hidden_room, '_tap_room_accommodation_id', (int) $p2_hidden_acc);
+    update_post_meta($p2_hidden_room, '_tap_room_price_per_night', 100);
+}
+wp_set_current_user(0);
+$_SERVER['REMOTE_ADDR'] = '203.0.113.41';
+$p2_nonce = wp_create_nonce('tap_nonce');
+$p2_date = gmdate('Y-m-d', strtotime('+20 days'));
+$_POST = [
+    'nonce' => $p2_nonce, 'service_type' => 'tap_tour', 'service_id' => (int) $pending_tour,
+    'date' => $p2_date,
+];
+$_REQUEST = $_POST;
+$p2_slots = $p2_ajax(static function () { TAP_Ajax_Public::get_tour_slots(); });
+tap_t_assert(empty($p2_slots['success']), 'public tour slots reject listings from pending agencies');
+
+$_POST = [
+    'nonce' => $p2_nonce, 'service_type' => 'tap_tour', 'service_id' => (int) $pending_tour,
+    'check_in' => $p2_date, 'check_out' => gmdate('Y-m-d', strtotime('+21 days')), 'adults' => 1,
+];
+$_REQUEST = $_POST;
+$p2_quote = $p2_ajax(static function () { TAP_Ajax_Public::calculate_booking_total(); });
+tap_t_assert(empty($p2_quote['success']), 'public quote rejects listings from pending agencies');
+
+$_POST = [
+    'nonce' => $p2_nonce, 'year' => (int) gmdate('Y', strtotime('+20 days')),
+    'month' => (int) gmdate('m', strtotime('+20 days')), 'room_id' => (int) $p2_hidden_room,
+];
+$_REQUEST = $_POST;
+$p2_pricing = $p2_ajax(static function () { TAP_Ajax_Public::get_public_pricing(); });
+tap_t_assert(empty($p2_pricing['success']), 'public pricing rejects rooms of pending agencies');
+
+$_POST = ['nonce' => $p2_nonce, 'accommodation_id' => (int) $p2_hidden_acc];
+$_REQUEST = $_POST;
+$p2_rooms = $p2_ajax(static function () { TAP_Ajax_Public::get_rooms(); });
+tap_t_assert(empty($p2_rooms['success']), 'public room lookup rejects accommodations from pending agencies');
+
+/* F-08: forum flagged content is not auto-approved; likes require approved post. */
+$p2_forum_rows = [];
+$wpdb->insert(TAP_Forum::table(), [
+    'destination_id' => 0, 'user_id' => (int) $owner, 'post_type' => 'tip',
+    'title' => 'SH pending forum', 'content' => 'SH pending fixture',
+    'status' => 'pending', 'mod_status' => 'review', 'likes' => 0,
+]);
+$p2_forum_pending = (int) $wpdb->insert_id;
+if ($p2_forum_pending) {
+    $p2_forum_rows[] = $p2_forum_pending;
+}
+wp_set_current_user(0);
+$_SERVER['REMOTE_ADDR'] = '203.0.113.42';
+delete_transient(TAP_Rate_Limit::key('forum_like', 'p' . $p2_forum_pending));
+$_POST = ['nonce' => wp_create_nonce('tap_forum_like'), 'id' => $p2_forum_pending];
+$_REQUEST = $_POST;
+$p2_like_pending = $p2_ajax(static function () { TAP_Forum::ajax_like(); });
+$p2_pending_likes = (int) $wpdb->get_var($wpdb->prepare('SELECT likes FROM ' . TAP_Forum::table() . ' WHERE id = %d', $p2_forum_pending));
+tap_t_assert(empty($p2_like_pending['success']) && 0 === $p2_pending_likes, 'forum likes reject pending/non-approved posts');
+
+$p2_forum_user = tap_t_make_subscriber();
+if ($p2_forum_user) {
+    $cleanup_users[] = (int) $p2_forum_user;
+    wp_set_current_user((int) $p2_forum_user);
+    $_SERVER['REMOTE_ADDR'] = '203.0.113.43';
+    delete_transient(TAP_Rate_Limit::key('forum_submit', 'u' . (int) $p2_forum_user));
+    $_POST = [
+        'nonce' => wp_create_nonce('tap_forum_submit'), 'destination_id' => 0,
+        'post_type' => 'tip', 'title' => 'SH link review',
+        'content' => 'Mira este enlace https://example.test/promo para más información',
+    ];
+    $_REQUEST = $_POST;
+    $p2_submit = $p2_ajax(static function () { TAP_Forum::ajax_submit(); });
+    $p2_new_forum = (int) ($p2_submit['data']['id'] ?? 0);
+    if ($p2_new_forum) {
+        $p2_forum_rows[] = $p2_new_forum;
+    }
+    $p2_mod = (string) $wpdb->get_var($wpdb->prepare('SELECT mod_status FROM ' . TAP_Forum::table() . ' WHERE id = %d', $p2_new_forum));
+    $p2_status = (string) $wpdb->get_var($wpdb->prepare('SELECT status FROM ' . TAP_Forum::table() . ' WHERE id = %d', $p2_new_forum));
+    tap_t_assert($p2_new_forum > 0 && 'review' === $p2_mod && 'pending' === $p2_status, 'forum posts flagged review stay pending for moderation');
+
+    $p2_limit_key = TAP_Rate_Limit::key('forum_submit', 'u' . (int) $p2_forum_user);
+    set_transient($p2_limit_key, 10, HOUR_IN_SECONDS);
+    $_POST = [
+        'nonce' => wp_create_nonce('tap_forum_submit'), 'destination_id' => 0,
+        'post_type' => 'tip', 'title' => 'SH throttled', 'content' => 'Contenido normal de prueba',
+    ];
+    $_REQUEST = $_POST;
+    $p2_throttled = $p2_ajax(static function () { TAP_Forum::ajax_submit(); });
+    tap_t_assert(empty($p2_throttled['success']), 'forum submissions are rate limited');
+    delete_transient($p2_limit_key);
+    foreach ($p2_forum_rows as $p2_row_id) {
+        delete_transient(TAP_Rate_Limit::key('forum_like', 'p' . $p2_row_id));
+    }
+    wp_set_current_user(0);
+}
+
+/* F-09: ARCO requests are throttled and the form carries a honeypot. */
+$_SERVER['REMOTE_ADDR'] = '203.0.113.44';
+delete_transient(TAP_Rate_Limit::key('privacy_request'));
+$p2_priv_allowed = 0;
+for ($p2_i = 0; $p2_i < 5; $p2_i++) {
+    $p2_email = 'sh_priv_' . $p2_i . '_' . $sfx . '@example.test';
+    if (!TAP_Privacy::request_rate_limited($p2_email)) {
+        $p2_priv_allowed++;
+    }
+    delete_transient(TAP_Rate_Limit::key('privacy_request_email', md5($p2_email)));
+}
+tap_t_assert(5 === $p2_priv_allowed, 'ARCO endpoint allows five requests per IP window');
+tap_t_assert(true === TAP_Privacy::request_rate_limited('sh_priv_overflow_' . $sfx . '@example.test'), 'ARCO endpoint throttles the sixth request');
+delete_transient(TAP_Rate_Limit::key('privacy_request'));
+$priv_src = (string) file_get_contents(dirname(__DIR__) . '/app/public/wp-content/plugins/travel-agency-platform/includes/class-privacy.php');
+tap_t_assert(false !== strpos($priv_src, 'name="tap_hp"'), 'ARCO form includes a honeypot field');
+tap_t_assert(false !== strpos($priv_src, 'self::request_rate_limited($email)'), 'ARCO handler applies the rate limiter');
+
+/* F-11: SSRF helpers fail closed and Push pins the validated IP on POST. */
+tap_t_assert(is_wp_error(TAP_ICal_Import::pinned_request('GET', 'http://127.0.0.1/secret')), 'pinned HTTP request rejects loopback');
+tap_t_assert(is_wp_error(TAP_ICal_Import::pinned_request('GET', 'ftp://example.com/x')), 'pinned HTTP request rejects non-http schemes');
+$ical_import_src = (string) file_get_contents(dirname(__DIR__) . '/app/public/wp-content/plugins/travel-agency-platform/includes/class-ical-import.php');
+tap_t_assert(false !== strpos($ical_import_src, "function pinned_request") && false !== strpos($ical_import_src, "'CURLOPT_RESOLVE'"), 'iCal fetches require cURL IP pinning');
+tap_t_assert(false !== strpos($ical_import_src, 'unsafe_transport'), 'iCal fetch fails closed without cURL');
+$push_src = (string) file_get_contents(dirname(__DIR__) . '/app/public/wp-content/plugins/travel-agency-platform/includes/class-push.php');
+tap_t_assert(false !== strpos($push_src, "TAP_ICal_Import::pinned_request('POST'"), 'push POST pins the validated endpoint IP');
+
+/* F-12: missing webhook amounts never activate payments; unknown events are ignored. */
+$p2_pp_booking = tap_t_seed_booking([
+    'booking_code' => 'SH-NOAMT-' . $sfx, 'total_amount' => 50,
+    'payment_status' => 'pending', 'status' => 'pending', 'commission_status' => 'waiting',
+]);
+$cleanup_bookings[] = $p2_pp_booking;
+$p2_pp_order = 'ORD-SH-NOAMT-' . $sfx;
+TAP_Payment::record_order($p2_pp_order, 'booking', $p2_pp_booking, 50, 'created');
+$p2_capture_handler = new ReflectionMethod('TAP_Payment', 'handle_capture_completed');
+$p2_capture_handler->setAccessible(true);
+$p2_capture_handler->invoke(null, (object) ['resource' => (object) [
+    'id' => 'CAP-SH-NOAMT-' . $sfx,
+    'supplementary_data' => (object) ['related_ids' => (object) ['order_id' => $p2_pp_order]],
+]]);
+$p2_pp_row = TAP_Booking::get_booking($p2_pp_booking);
+$p2_pp_mismatch = json_decode((string) TAP_Booking_Meta::get($p2_pp_booking, '_tap_payment_mismatch', true), true);
+$p2_pp_ledger = TAP_Payment::resolve_order($p2_pp_order);
+tap_t_assert($p2_pp_row && 'pending' === $p2_pp_row->payment_status, 'PayPal capture without amount never marks a booking paid');
+tap_t_assert(is_array($p2_pp_mismatch) && 'missing_capture_amount' === ($p2_pp_mismatch['reason'] ?? ''), 'PayPal missing amount is flagged for review');
+tap_t_assert($p2_pp_ledger && 'mismatch' === $p2_pp_ledger->status, 'PayPal missing amount order is not marked completed');
+
+$p2_onvo_booking = tap_t_seed_booking([
+    'booking_code' => 'SH-ONVONOAMT-' . $sfx, 'total_amount' => 50,
+    'payment_status' => 'pending', 'status' => 'pending', 'commission_status' => 'waiting',
+]);
+$cleanup_bookings[] = $p2_onvo_booking;
+TAP_Booking_Meta::update($p2_onvo_booking, '_tap_onvo_expected_amount', 50);
+$p2_onvo_handler = new ReflectionMethod('TAP_Payment', 'handle_onvo_payment_succeeded');
+$p2_onvo_handler->setAccessible(true);
+$p2_onvo_ok = $p2_onvo_handler->invoke(null, (object) [
+    'id' => 'pi-sh-noamt-' . $sfx, 'currency' => 'USD',
+    'metadata' => (object) ['booking_id' => $p2_onvo_booking],
+]);
+$p2_onvo_row = TAP_Booking::get_booking($p2_onvo_booking);
+$p2_onvo_mismatch = json_decode((string) TAP_Booking_Meta::get($p2_onvo_booking, '_tap_payment_mismatch', true), true);
+tap_t_assert(true === $p2_onvo_ok && $p2_onvo_row && 'pending' === $p2_onvo_row->payment_status, 'Onvo intent without amount does not mark a booking paid');
+tap_t_assert(is_array($p2_onvo_mismatch) && 'missing_amount' === ($p2_onvo_mismatch['reason'] ?? ''), 'Onvo missing amount is flagged for review');
+
+$p2_known_pp = new ReflectionMethod('TAP_Payment', 'is_known_paypal_event');
+$p2_known_pp->setAccessible(true);
+$p2_known_onvo = new ReflectionMethod('TAP_Payment', 'is_known_onvo_event');
+$p2_known_onvo->setAccessible(true);
+tap_t_assert(true === $p2_known_pp->invoke(null, 'PAYMENT.CAPTURE.COMPLETED')
+    && false === $p2_known_pp->invoke(null, 'BILLING.SUBSCRIPTION.CREATED'), 'PayPal webhook classifies unsupported events');
+tap_t_assert(true === $p2_known_onvo->invoke(null, 'payment_intent.succeeded')
+    && false === $p2_known_onvo->invoke(null, 'invoice.created'), 'Onvo webhook classifies unsupported events');
+$payment_src = (string) file_get_contents(dirname(__DIR__) . '/app/public/wp-content/plugins/travel-agency-platform/includes/class-payment.php');
+tap_t_assert(false !== strpos($payment_src, 'ignored unsupported event'), 'unsupported provider events are acknowledged instead of retried forever');
+
+foreach ($p2_forum_rows as $p2_row_id) {
+    $wpdb->delete(TAP_Forum::table(), ['id' => (int) $p2_row_id]);
+}
+if (!empty($p2_pp_order)) {
+    $wpdb->delete(TAP_Payment::orders_table(), ['paypal_order_id' => $p2_pp_order]);
+}
+$_POST = [];
+$_REQUEST = [];
 
 /* --- cleanup ----------------------------------------------------------------- */
 foreach (['REMOTE_ADDR', 'HTTP_HOST', 'HTTP_X_FORWARDED_FOR'] as $sk) {

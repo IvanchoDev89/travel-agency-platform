@@ -153,6 +153,39 @@ class TAP_Ajax_Public {
     }
 
 
+    /**
+     * A published service that belongs to an approved agency (or no agency).
+     * Public read endpoints must never reveal drafts, private listings or
+     * listings from pending/rejected agencies.
+     */
+    private static function is_public_service($service_id, $service_type = '') {
+        $post = get_post((int) $service_id);
+        if (!$post || 'publish' !== $post->post_status) {
+            return false;
+        }
+        $types = class_exists('TAP_Post_Types') ? TAP_Post_Types::get_service_types() : [];
+        if (!isset($types[$post->post_type]) || ('tap_room' === $post->post_type)) {
+            return false;
+        }
+        if ('' !== $service_type && $post->post_type !== $service_type) {
+            return false;
+        }
+        return !class_exists('TAP_Approval') || TAP_Approval::is_service_visible((int) $post->ID, $post->post_type);
+    }
+
+    /** A published, active room whose parent accommodation is publicly visible. */
+    private static function is_public_room($room_id) {
+        $room = get_post((int) $room_id);
+        if (!$room || 'tap_room' !== $room->post_type || 'publish' !== $room->post_status) {
+            return false;
+        }
+        if ('0' === (string) get_post_meta($room->ID, '_tap_room_is_active', true)) {
+            return false;
+        }
+        $parent_id = (int) get_post_meta($room->ID, '_tap_room_accommodation_id', true);
+        return $parent_id > 0 && self::is_public_service($parent_id, 'tap_accommodation');
+    }
+
     /** Reject a visitor who hammered a public read-only endpoint (5 min window). */
     private static function throttle($bucket, $limit) {
         if (TAP_Rate_Limit::too_many($bucket, $limit, 5 * MINUTE_IN_SECONDS)) {
@@ -241,7 +274,8 @@ class TAP_Ajax_Public {
         $service_type = sanitize_text_field(wp_unslash($_POST['service_type'] ?? ''));
         $service_id   = intval($_POST['service_id'] ?? 0);
         $date         = sanitize_text_field(wp_unslash($_POST['date'] ?? ''));
-        if (!in_array($service_type, ['tap_tour', 'tap_experience'], true) || !$service_id || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
+        if (!in_array($service_type, ['tap_tour', 'tap_experience'], true) || !$service_id || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)
+            || !self::is_public_service($service_id, $service_type)) {
             wp_send_json_error(['message' => __('Solicitud inválida.', 'travel-agency-platform')]);
         }
         if (!class_exists('TAP_Tour_Availability')) {
@@ -274,8 +308,14 @@ class TAP_Ajax_Public {
         $children     = intval($_POST['children'] ?? 0);
         $slot_id      = intval($_POST['slot_id'] ?? 0);
 
-        if (!$service_id || !$service_type) {
+        if (!$service_id || !$service_type || !self::is_public_service($service_id, $service_type)) {
             wp_send_json_error(['message' => __('Invalid request', 'travel-agency-platform')]);
+        }
+        if ('tap_accommodation' === $service_type && $room_id) {
+            if (!self::is_public_room($room_id)
+                || (int) get_post_meta($room_id, '_tap_room_accommodation_id', true) !== $service_id) {
+                wp_send_json_error(['message' => __('Invalid request', 'travel-agency-platform')]);
+            }
         }
 
         $total  = 0;
@@ -428,6 +468,11 @@ class TAP_Ajax_Public {
         if (!$year || !$month || empty($room_ids)) {
             wp_send_json_error(['message' => __('Parámetros inválidos', 'travel-agency-platform')]);
         }
+        $visible_rooms = array_values(array_filter($room_ids, [__CLASS__, 'is_public_room']));
+        if (count($visible_rooms) !== count($room_ids)) {
+            wp_send_json_error(['message' => __('Parámetros inválidos', 'travel-agency-platform')], 400);
+        }
+        $room_ids = $visible_rooms;
 
         $days_in_month = cal_days_in_month(CAL_GREGORIAN, $month, $year);
         $start = sprintf('%04d-%02d-01', $year, $month);
@@ -567,7 +612,7 @@ class TAP_Ajax_Public {
         $check_out = sanitize_text_field(wp_unslash($_POST['check_out'] ?? ''));
         $adults    = intval($_POST['adults'] ?? 1);
 
-        if (!$accommodation_id) {
+        if (!$accommodation_id || !self::is_public_service($accommodation_id, 'tap_accommodation')) {
             wp_send_json_error(['message' => __('Invalid accommodation', 'travel-agency-platform')]);
         }
 

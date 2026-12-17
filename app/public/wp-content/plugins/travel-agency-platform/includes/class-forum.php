@@ -71,11 +71,11 @@ class TAP_Forum {
         return (bool) $wpdb->update(self::table(), ['status' => 'rejected'], ['id' => (int) $id], ['%s'], ['%d']);
     }
 
-    /** Like a post. */
+    /** Like an approved post. */
     public static function like($id) {
         global $wpdb;
         $t = self::table();
-        return (bool) $wpdb->query($wpdb->prepare("UPDATE {$t} SET likes = likes + 1 WHERE id = %d", (int) $id));
+        return (bool) $wpdb->query($wpdb->prepare("UPDATE {$t} SET likes = likes + 1 WHERE id = %d AND status = 'approved'", (int) $id));
     }
 
     /** Render forum for a destination (shortcode). */
@@ -130,13 +130,15 @@ endif;
                 </form>
                 <script>
                 (function(){
+                    var submitNonce = '<?php echo esc_js(wp_create_nonce('tap_forum_submit')); ?>';
+                    var likeNonce = '<?php echo esc_js(wp_create_nonce('tap_forum_like')); ?>';
                     var form = document.querySelector('.tap-forum-form');
                     if (!form) return;
                     form.addEventListener('submit', function(e){
                         e.preventDefault();
                         var fd = new FormData(form);
                         fd.append('action', 'tap_forum_submit');
-                        fd.append('nonce', (window.tapDash && window.tapDash.nonce) || (window.tapAgencyWizard && window.tapAgencyWizard.listingNonce) || '');
+                        fd.append('nonce', submitNonce);
                         fetch((window.tapDash && window.tapDash.ajax_url) || '/wp-admin/admin-ajax.php', {method:'POST', body:fd, credentials:'same-origin'})
                         .then(function(r){return r.json();})
                         .then(function(j){
@@ -150,7 +152,7 @@ endif;
                             var fd = new FormData();
                             fd.append('action', 'tap_forum_like');
                             fd.append('id', btn.dataset.id || btn.getAttribute('data-id'));
-                            fd.append('nonce', (window.tapDash && window.tapDash.nonce) || (window.tapAgencyWizard && window.tapAgencyWizard.listingNonce) || '');
+                            fd.append('nonce', likeNonce);
                             fetch((window.tapDash && window.tapDash.ajax_url) || '/wp-admin/admin-ajax.php', {method:'POST', body:fd, credentials:'same-origin'})
                             .then(function(){ var n = parseInt(btn.textContent.replace(/[^0-9]/g,''),10)||0; btn.textContent = '👍 ' + (n+1); });
                         });
@@ -175,36 +177,47 @@ endif;
     }
 
     public static function ajax_submit() {
-        check_ajax_referer('tap_front_dash_nonce', 'nonce');
+        check_ajax_referer('tap_forum_submit', 'nonce');
         if (!is_user_logged_in()) {
             wp_send_json_error(['message' => __('Inicia sesión para publicar.', 'travel-agency-platform')], 401);
+        }
+        $user = wp_get_current_user();
+        if (class_exists('TAP_Rate_Limit')
+            && TAP_Rate_Limit::too_many('forum_submit', 10, HOUR_IN_SECONDS, 'u' . (int) $user->ID)) {
+            wp_send_json_error(['message' => __('Demasiadas solicitudes. Intenta más tarde.', 'travel-agency-platform')], 429);
         }
         global $wpdb;
         $dest_id  = absint($_POST['destination_id'] ?? 0);
         $type     = sanitize_key(wp_unslash($_POST['post_type'] ?? 'tip'));
         $title    = sanitize_text_field(wp_unslash($_POST['title'] ?? ''));
         $content  = sanitize_textarea_field(wp_unslash($_POST['content'] ?? ''));
-        $user     = wp_get_current_user();
-        $res = self::submit($dest_id, $user->ID, $type, $title, $content, 0, $user->display_name);
+        $res = self::submit($dest_id, (int) $user->ID, $type, $title, $content, 0, $user->display_name);
         if (is_wp_error($res)) {
             wp_send_json_error(['message' => $res->get_error_message()], 400);
         }
-        // Auto-approve if moderation passed.
+        // Auto-approve only content that passed moderation without findings;
+        // flagged posts stay pending for human review.
         $mod = $wpdb->get_var($wpdb->prepare("SELECT mod_status FROM {$wpdb->prefix}tap_forum_posts WHERE id = %d", $res));
-        if ($mod === 'ok' || $mod === 'review') {
+        if ($mod === 'ok') {
             self::approve($res);
         }
-        wp_send_json_success(['message' => __('Publicación enviada.', 'travel-agency-platform'), 'id' => $res]);
+        wp_send_json_success(['message' => __('Publicación enviada.', 'travel-agency-platform'), 'id' => (int) $res]);
     }
 
     public static function ajax_like() {
-        check_ajax_referer('tap_front_dash_nonce', 'nonce');
+        check_ajax_referer('tap_forum_like', 'nonce');
         $id = absint($_POST['id'] ?? 0);
         if (!$id) {
             wp_send_json_error(['message' => __('ID inválido.', 'travel-agency-platform')], 400);
         }
-        // Public endpoint: throttle per IP and count each IP once per post
-        // (30-day dedupe marker), so the counter cannot be inflated freely.
+        global $wpdb;
+        $t = self::table();
+        $status = $wpdb->get_var($wpdb->prepare("SELECT status FROM {$t} WHERE id = %d", $id));
+        if ('approved' !== $status) {
+            wp_send_json_error(['message' => __('Datos inválidos.', 'travel-agency-platform')], 404);
+        }
+        // Public endpoint: throttle per IP/action and count each IP once per
+        // post (30-day dedupe marker), so the counter cannot be inflated.
         if (class_exists('TAP_Rate_Limit') && TAP_Rate_Limit::too_many('forum_like', 30, MINUTE_IN_SECONDS, 'p' . $id)) {
             wp_send_json_error(['message' => __('Demasiadas solicitudes.', 'travel-agency-platform')], 429);
         }

@@ -209,16 +209,23 @@ tap_t_assert(in_array('booking_unique', array_map('strtolower', $ref_indexes), t
 // ===== M. Login brute-force guard ==========================================
 $_SERVER['REMOTE_ADDR'] = '203.0.113.10';
 $lg_user = 'suite_login_' . wp_generate_password(6, false);
-delete_transient(TAP_Rate_Limit::key('login_user', strtolower($lg_user)));
-delete_transient(TAP_Rate_Limit::key('login_ip'));
+$lg_user_key = TAP_Rate_Limit::key('login_user', strtolower($lg_user), false);
+$lg_ip_key = TAP_Rate_Limit::key('login_ip');
+delete_transient($lg_user_key);
+delete_transient($lg_ip_key);
 tap_t_assert(!TAP_Login_Guard::is_blocked($lg_user), 'login guard starts unlocked');
 for ($lg_i = 0; $lg_i < 5; $lg_i++) {
     TAP_Login_Guard::on_failed($lg_user);
 }
 tap_t_assert(TAP_Login_Guard::is_blocked($lg_user), 'login guard blocks after 5 failed attempts');
+$_SERVER['REMOTE_ADDR'] = '203.0.113.11';
+tap_t_assert(TAP_Login_Guard::is_blocked($lg_user), 'username lockout survives a source IP change');
+tap_t_assert($lg_user_key === TAP_Rate_Limit::key('login_user', strtolower($lg_user), false), 'username bucket is not IP-scoped');
+$_SERVER['REMOTE_ADDR'] = '203.0.113.10';
 TAP_Login_Guard::on_success($lg_user);
 tap_t_assert(!TAP_Login_Guard::is_blocked($lg_user), 'successful login clears the counters');
-delete_transient(TAP_Rate_Limit::key('login_user', strtolower($lg_user)));
+delete_transient($lg_user_key);
+delete_transient($lg_ip_key);
 delete_transient(TAP_Rate_Limit::key('login_ip'));
 unset($_SERVER['REMOTE_ADDR']);
 

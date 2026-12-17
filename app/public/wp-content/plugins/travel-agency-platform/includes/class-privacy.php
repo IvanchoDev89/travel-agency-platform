@@ -148,6 +148,9 @@ class TAP_Privacy {
             <form class="tap-privacy-form" method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
                 <input type="hidden" name="action" value="tap_privacy_request">
                 <?php wp_nonce_field('tap_privacy_request', '_tap_privacy_nonce'); ?>
+                <div style="position:absolute;left:-9999px;" aria-hidden="true">
+                    <input type="text" name="tap_hp" value="" tabindex="-1" autocomplete="off">
+                </div>
 
                 <div class="tap-form-row">
                     <div class="tap-form-group">
@@ -346,13 +349,38 @@ class TAP_Privacy {
         return $result ? (int) $wpdb->insert_id : new WP_Error('tap_db_error', __('No se pudo guardar la solicitud.', 'travel-agency-platform'));
     }
 
+    /** Per-IP and per-email throttle for the public ARCO form. */
+    public static function request_rate_limited($email = '') {
+        if (!class_exists('TAP_Rate_Limit')) {
+            return false;
+        }
+        if (TAP_Rate_Limit::too_many('privacy_request', 5, HOUR_IN_SECONDS)) {
+            return true;
+        }
+        $email = strtolower(trim((string) $email));
+        if ('' !== $email
+            && TAP_Rate_Limit::too_many('privacy_request_email', 3, HOUR_IN_SECONDS, md5($email))) {
+            return true;
+        }
+        return false;
+    }
+
     public static function handle_request() {
         if (!isset($_POST['_tap_privacy_nonce']) || !wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['_tap_privacy_nonce'])), 'tap_privacy_request')) {
             wp_safe_redirect(add_query_arg('privacy', 'error', self::policy_url()));
             exit;
         }
+        // Honeypot: pretend success for bots without storing a request.
+        if (!empty($_POST['tap_hp'])) {
+            wp_safe_redirect(add_query_arg('privacy', 'ok', self::policy_url()));
+            exit;
+        }
 
-        $email   = sanitize_email(wp_unslash($_POST['email'] ?? ''));
+        $email = sanitize_email(wp_unslash($_POST['email'] ?? ''));
+        if (self::request_rate_limited($email)) {
+            wp_safe_redirect(add_query_arg('privacy', 'error', self::policy_url()));
+            exit;
+        }
         $rights  = isset($_POST['rights']) && is_array($_POST['rights']) ? array_map('sanitize_text_field', (array) wp_unslash($_POST['rights'])) : [];
         $details = sanitize_textarea_field(wp_unslash($_POST['details'] ?? ''));
         $name    = sanitize_text_field(wp_unslash($_POST['name'] ?? ''));

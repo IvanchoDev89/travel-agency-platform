@@ -139,23 +139,35 @@ class TAP_Payment {
             exit;
         }
         self::$webhook_resolved = false;
+        $event_type = (string) $event->event_type;
 
-        switch ($event->event_type) {
-            case 'CHECKOUT.ORDER.APPROVED':
-                self::handle_order_approved($event);
-                break;
+        if (!self::is_known_paypal_event($event_type)) {
+            // Unsupported but authentic event: acknowledge and record it so
+            // PayPal does not retry it forever. Known events that could not be
+            // reconciled still stay unresolved (500) for retry.
+            self::$webhook_resolved = true;
+            if (function_exists('error_log')) {
+                // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+                error_log('TAP PayPal webhook: ignored unsupported event (id=' . $event_id . ', type=' . $event_type . ')');
+            }
+        } else {
+            switch ($event_type) {
+                case 'CHECKOUT.ORDER.APPROVED':
+                    self::handle_order_approved($event);
+                    break;
 
-            case 'PAYMENT.CAPTURE.COMPLETED':
-                self::handle_capture_completed($event);
-                break;
+                case 'PAYMENT.CAPTURE.COMPLETED':
+                    self::handle_capture_completed($event);
+                    break;
 
-            case 'PAYMENT.CAPTURE.DENIED':
-                self::handle_capture_denied($event);
-                break;
+                case 'PAYMENT.CAPTURE.DENIED':
+                    self::handle_capture_denied($event);
+                    break;
 
-            case 'PAYMENT.CAPTURE.REFUNDED':
-                self::handle_capture_refunded($event);
-                break;
+                case 'PAYMENT.CAPTURE.REFUNDED':
+                    self::handle_capture_refunded($event);
+                    break;
+            }
         }
 
         if (self::$webhook_resolved && '' !== $event_id) {
@@ -219,22 +231,33 @@ class TAP_Payment {
             exit;
         }
 
-        $type = $event->type;
+        self::$webhook_resolved = false;
+        $type = (string) $event->type;
         $intent = $event->data->object ?? null;
 
-        switch ($type) {
-            case 'payment_intent.succeeded':
-                if ($intent && !empty($intent->id)) {
-                    self::$webhook_resolved = (bool) self::handle_onvo_payment_succeeded($intent);
-                }
-                break;
+        if (!self::is_known_onvo_event($type)) {
+            // Unsupported event type: acknowledge idempotently instead of
+            // forcing endless provider retries.
+            self::$webhook_resolved = true;
+            if (function_exists('error_log')) {
+                // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+                error_log('TAP Onvo webhook: ignored unsupported event (id=' . (string) $event_id . ', type=' . $type . ')');
+            }
+        } else {
+            switch ($type) {
+                case 'payment_intent.succeeded':
+                    if ($intent && !empty($intent->id)) {
+                        self::$webhook_resolved = (bool) self::handle_onvo_payment_succeeded($intent);
+                    }
+                    break;
 
-            case 'payment_intent.payment_failed':
-                if ($intent && !empty($intent->id)) {
-                    self::handle_onvo_payment_failed($intent);
-                    self::$webhook_resolved = true;
-                }
-                break;
+                case 'payment_intent.payment_failed':
+                    if ($intent && !empty($intent->id)) {
+                        self::handle_onvo_payment_failed($intent);
+                        self::$webhook_resolved = true;
+                    }
+                    break;
+            }
         }
 
         // Only acknowledge events that actually resolved a booking; otherwise
@@ -252,6 +275,24 @@ class TAP_Payment {
 
         status_header(200);
         exit;
+    }
+
+    /** PayPal event types this integration actively reconciles. */
+    private static function is_known_paypal_event($type) {
+        return in_array((string) $type, [
+            'CHECKOUT.ORDER.APPROVED',
+            'PAYMENT.CAPTURE.COMPLETED',
+            'PAYMENT.CAPTURE.DENIED',
+            'PAYMENT.CAPTURE.REFUNDED',
+        ], true);
+    }
+
+    /** Onvo event types this integration actively reconciles. */
+    private static function is_known_onvo_event($type) {
+        return in_array((string) $type, [
+            'payment_intent.succeeded',
+            'payment_intent.payment_failed',
+        ], true);
     }
 
     /** Bounded webhook idempotency store (pruned, not per-event transients). */
@@ -294,19 +335,23 @@ class TAP_Payment {
         }
 
         // Reconcile against what was actually charged, not the full booking
-        // total: partial payments and retries are a supported flow.
-        $intent_amount = isset($intent->amount) ? TAP_Onvo::from_minor_units($intent->amount, $intent->currency ?? 'USD') : 0;
+        // total: partial payments and retries are a supported flow. A missing
+        // or non-positive amount is an unproven charge, never a valid match.
+        $raw_amount = $intent->amount ?? null;
+        $has_amount = is_numeric($raw_amount) && (float) $raw_amount > 0;
+        $intent_amount = $has_amount ? (float) TAP_Onvo::from_minor_units($raw_amount, $intent->currency ?? 'USD') : 0.0;
         $expected = (float) TAP_Booking_Meta::get($booking_id, '_tap_onvo_expected_amount', true);
         if ($expected <= 0) { $expected = TAP_Booking::remaining_amount($booking); }
         if ($expected <= 0) { $expected = (float) $booking->total_amount; }
-        if ($intent_amount > 0 && abs($intent_amount - $expected) > 0.01) {
+        if (!$has_amount || abs($intent_amount - $expected) > 0.01) {
             // Record a reviewable exception. Retrying the webhook cannot change
             // the amount, so acknowledge it instead of looping forever.
             TAP_Booking_Meta::update($booking_id, '_tap_payment_mismatch', wp_json_encode([
                 'expected'   => round($expected, 2),
-                'received'   => round($intent_amount, 2),
+                'received'   => $has_amount ? round($intent_amount, 2) : null,
                 'intent_id'  => (string) $intent_id,
                 'gateway'    => 'onvo',
+                'reason'     => $has_amount ? 'amount_mismatch' : 'missing_amount',
                 'recorded_at'=> current_time('mysql'),
             ], JSON_UNESCAPED_UNICODE));
             if (class_exists('TAP_Audit_Log')) {
@@ -512,11 +557,35 @@ class TAP_Payment {
             }
             $booking = TAP_Booking::get_booking($booking_id);
             // Ledger the amount this capture actually collected (a partial
-            // capture is not the full booking total).
+            // capture is not the full booking total). A missing/invalid amount
+            // is an unproven charge: never fall back to the booking total and
+            // never mark the booking paid.
             $webhook_captured = TAP_Booking::capture_amount($capture);
-            $captured_for_order = $webhook_captured && isset($webhook_captured['value'])
-                ? (float) $webhook_captured['value']
-                : ($booking ? (float) $booking->total_amount : 0);
+            $has_amount = $webhook_captured && isset($webhook_captured['value'])
+                && is_numeric($webhook_captured['value'])
+                && (float) $webhook_captured['value'] > 0;
+            if (!$has_amount) {
+                $expected = $booking ? (float) TAP_Booking::remaining_amount($booking) : 0.0;
+                if ($expected <= 0 && $booking) { $expected = (float) $booking->total_amount; }
+                self::record_order($paypal_order_id, 'booking', $booking_id, $expected, 'mismatch', $capture_id);
+                TAP_Booking_Meta::update($booking_id, '_tap_payment_mismatch', wp_json_encode([
+                    'expected'   => round($expected, 2),
+                    'received'   => null,
+                    'capture_id' => (string) $capture_id,
+                    'gateway'    => 'paypal',
+                    'reason'     => 'missing_capture_amount',
+                    'recorded_at'=> current_time('mysql'),
+                ], JSON_UNESCAPED_UNICODE));
+                if (class_exists('TAP_Audit_Log')) {
+                    TAP_Audit_Log::log('payment_amount_mismatch', 'booking', $booking_id, null, $booking ? (int) $booking->agency_id : 0, 0);
+                }
+                do_action('tap_payment_amount_mismatch', $booking_id, 'paypal', (string) $capture_id, $expected, 0);
+                // Authentic event with an unrecoverable payload: acknowledge
+                // and keep it flagged for manual review instead of looping.
+                self::$webhook_resolved = true;
+                return;
+            }
+            $captured_for_order = (float) $webhook_captured['value'];
             self::record_order($paypal_order_id, 'booking', $booking_id, $captured_for_order, 'completed', $capture_id);
 
             // Mirror the AJAX path: a capture that could not be recorded must

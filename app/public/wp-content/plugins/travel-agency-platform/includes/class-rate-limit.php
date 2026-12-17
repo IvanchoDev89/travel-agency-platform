@@ -18,10 +18,16 @@ class TAP_Rate_Limit {
 
     /**
      * Transient key for a bucket/id pair. Exposed so callers and tests can
-     * reset a bucket deterministically.
+     * reset a bucket deterministically. Account-wide buckets (login username)
+     * pass $ip_scoped = false so distributed attempts cannot reset them by
+     * rotating source IPs.
      */
-    public static function key($bucket, $id = '') {
-        return 'tap_rl_' . md5($bucket . '|' . $id . '|' . self::client_ip());
+    public static function key($bucket, $id = '', $ip_scoped = true) {
+        $base = $bucket . '|' . $id;
+        if ($ip_scoped) {
+            $base .= '|' . self::client_ip();
+        }
+        return 'tap_rl_' . md5($base);
     }
 
     /**

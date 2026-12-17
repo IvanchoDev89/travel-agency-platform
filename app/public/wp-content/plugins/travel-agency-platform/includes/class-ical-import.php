@@ -11,32 +11,73 @@ class TAP_ICal_Import {
 
 
     /**
-     * SSRF-safe binary download: resolves the host once and pins that IP for
-     * the connection (no redirects), so a DNS rebind cannot reach an internal
-     * host. Returns ['body'=>string, 'type'=>string] or WP_Error.
+     * SSRF-safe HTTP request: resolve the host once, reject private/reserved
+     * addresses, and pin that exact IP for the connection via cURL. Fails
+     * closed when cURL is unavailable instead of falling back to a transport
+     * where DNS could be rebound between validation and connect.
+     *
+     * @return array|WP_Error WordPress HTTP response or error.
      */
-    public static function fetch_binary($url, $timeout = 15) {
+    public static function pinned_request($method, $url, $args = []) {
         $url = esc_url_raw($url);
         $parts = wp_parse_url($url);
-        if (!$url || !is_array($parts)) return new WP_Error('bad_url', __('URL inválida.', 'travel-agency-platform'));
+        if (!$url || !is_array($parts)) {
+            return new WP_Error('bad_url', __('URL inválida.', 'travel-agency-platform'));
+        }
         $scheme = strtolower($parts['scheme'] ?? '');
         $host   = strtolower($parts['host'] ?? '');
         if (!in_array($scheme, ['http', 'https'], true) || '' === $host) {
             return new WP_Error('bad_scheme', __('Solo se permiten URLs http(s).', 'travel-agency-platform'));
         }
         $ip = self::safe_resolved_ip($host);
-        if ('' === $ip) return new WP_Error('unsafe_host', __('Host no permitido.', 'travel-agency-platform'));
+        if ('' === $ip) {
+            return new WP_Error('unsafe_host', __('Host no permitido.', 'travel-agency-platform'));
+        }
+        if (!function_exists('curl_setopt') || !defined('CURLOPT_RESOLVE')) {
+            return new WP_Error('unsafe_transport', __('Host no permitido.', 'travel-agency-platform'));
+        }
         $port = isset($parts['port']) ? (int) $parts['port'] : ('https' === $scheme ? 443 : 80);
         $addr = false !== strpos($ip, ':') ? '[' . $ip . ']' : $ip;
         $resolve = $host . ':' . $port . ':' . $addr;
-        $pin = static function ($handle) use ($resolve) {
+        $applied = false;
+        $pin = static function ($handle) use ($resolve, &$applied) {
             if (function_exists('curl_setopt') && defined('CURLOPT_RESOLVE')) {
                 curl_setopt($handle, CURLOPT_RESOLVE, [$resolve]);
+                $applied = true;
             }
         };
+        // A pre_http_request short-circuit (tests, cache plugins) never opens a
+        // socket, so it is safe even though the cURL pin hook does not run.
+        $short_circuited = false;
+        $pre_marker = static function ($pre) use (&$short_circuited) {
+            if (false !== $pre) {
+                $short_circuited = true;
+            }
+            return $pre;
+        };
         add_action('http_api_curl', $pin, 10, 1);
-        $resp = wp_remote_get($url, ['timeout' => $timeout, 'redirection' => 0]);
+        add_filter('pre_http_request', $pre_marker, PHP_INT_MAX, 1);
+        $args = (array) $args;
+        $args['redirection'] = 0;
+        $args['method'] = strtoupper((string) $method);
+        $resp = wp_remote_request($url, $args);
+        remove_filter('pre_http_request', $pre_marker, PHP_INT_MAX);
         remove_action('http_api_curl', $pin, 10);
+        if (is_wp_error($resp)) {
+            return $resp;
+        }
+        if (!$applied && !$short_circuited) {
+            return new WP_Error('pin_failed', __('Host no permitido.', 'travel-agency-platform'));
+        }
+        return $resp;
+    }
+
+    /**
+     * SSRF-safe binary download. Returns ['body'=>string, 'type'=>string]
+     * or WP_Error.
+     */
+    public static function fetch_binary($url, $timeout = 15) {
+        $resp = self::pinned_request('GET', $url, ['timeout' => $timeout]);
         if (is_wp_error($resp)) return $resp;
         $code = (int) wp_remote_retrieve_response_code($resp);
         if ($code < 200 || $code >= 300) return new WP_Error('http_error', __('No se pudo descargar la imagen.', 'travel-agency-platform'));
@@ -48,39 +89,10 @@ class TAP_ICal_Import {
 
     /** Fetch and parse an iCal feed, return array of blocked date ranges. */
     public static function fetch($url) {
-        $url = esc_url_raw($url);
-        if (!$url) return [];
-        $parts = wp_parse_url($url);
-        if (!is_array($parts)) return [];
-
-        // Resolve once and pin the validated IP for the actual connection so a
-        // DNS rebind between the check and the fetch cannot reach an internal
-        // host (SSRF TOCTOU).
-        $scheme = strtolower($parts['scheme'] ?? '');
-        $host   = strtolower($parts['host'] ?? '');
-        if (!in_array($scheme, ['http', 'https'], true) || '' === $host) return [];
-        $ip = self::safe_resolved_ip($host);
-        if ('' === $ip) return [];
-
-        $port = isset($parts['port']) ? (int) $parts['port'] : ('https' === $scheme ? 443 : 80);
-        $addr = false !== strpos($ip, ':') ? '[' . $ip . ']' : $ip;
-        $resolve = $host . ':' . $port . ':' . $addr;
-
-        $pin = static function ($handle) use ($resolve) {
-            if (function_exists('curl_setopt') && defined('CURLOPT_RESOLVE')) {
-                curl_setopt($handle, CURLOPT_RESOLVE, [$resolve]);
-            }
-        };
-        add_action('http_api_curl', $pin, 10, 1);
-        // Verify the resolved address is used: cURL applies the pin; other
-        // transports simply re-validate below.
-        $resp = wp_remote_get($url, ['timeout' => 15, 'redirection' => 0]);
-        remove_action('http_api_curl', $pin, 10);
-
+        $resp = self::pinned_request('GET', $url, ['timeout' => 15]);
         if (is_wp_error($resp)) return [];
-        // Reject redirects to avoid SSRF via open redirects.
         $code = (int) wp_remote_retrieve_response_code($resp);
-        if ($code >= 300 && $code < 400) return [];
+        if ($code < 200 || $code >= 300) return [];
         $body = wp_remote_retrieve_body($resp);
         if (!$body) return [];
         return self::parse($body);

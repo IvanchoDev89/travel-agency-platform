@@ -26,9 +26,18 @@ class TAP_Login_Guard {
         add_filter('authenticate', [__CLASS__, 'block'], 99, 3);
     }
 
-    /** Read-only counter for a bucket/id pair (TAP_Rate_Limit keys by IP too). */
+    /**
+     * Username buckets are global across source IPs; only the IP bucket is
+     * keyed per client IP. This prevents distributed attempts from resetting
+     * the per-username lockout by changing addresses.
+     */
+    private static function key($bucket, $id = '') {
+        return TAP_Rate_Limit::key($bucket, $id, 'login_user' !== $bucket);
+    }
+
+    /** Read-only counter for a bucket/id pair. */
     public static function count($bucket, $id = '') {
-        $value = get_transient(TAP_Rate_Limit::key($bucket, $id));
+        $value = get_transient(self::key($bucket, $id));
         return false === $value ? 0 : (int) $value;
     }
 
@@ -51,9 +60,9 @@ class TAP_Login_Guard {
     public static function on_success($user_login, $user = null) {
         $username = self::normalize($user_login);
         if ('' !== $username) {
-            delete_transient(TAP_Rate_Limit::key('login_user', $username));
+            delete_transient(self::key('login_user', $username));
         }
-        delete_transient(TAP_Rate_Limit::key('login_ip'));
+        delete_transient(self::key('login_ip'));
     }
 
     /**
@@ -78,7 +87,7 @@ class TAP_Login_Guard {
     }
 
     private static function bump($bucket, $id = '') {
-        $key = TAP_Rate_Limit::key($bucket, $id);
+        $key = self::key($bucket, $id);
         $value = get_transient($key);
         $value = false === $value ? 0 : (int) $value;
         set_transient($key, $value + 1, self::WINDOW);

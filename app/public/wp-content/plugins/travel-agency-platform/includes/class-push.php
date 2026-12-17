@@ -220,7 +220,11 @@ class TAP_Push {
             'Authorization: vapid t=' . $jwt . ', k=' . self::vapid_public(),
         ];
 
-        $resp = wp_remote_post($sub->endpoint, [
+        // Pin the validated public IP for the actual POST as well: checking
+        // safe_endpoint() again is not enough if DNS changes between check and
+        // connect (SSRF via rebinding).
+        if (!class_exists('TAP_ICal_Import')) return false;
+        $resp = TAP_ICal_Import::pinned_request('POST', $sub->endpoint, [
             'headers' => $headers,
             'body'    => $payload,
             'timeout' => 10,
