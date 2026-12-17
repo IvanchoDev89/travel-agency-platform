@@ -9,6 +9,23 @@ class TAP_API {
         add_action('deleted_post', [__CLASS__, 'flush_catalog_cache']);
         add_action('updated_post_meta', [__CLASS__, 'maybe_flush_on_meta'], 10, 4);
         add_action('added_post_meta', [__CLASS__, 'maybe_flush_on_meta'], 10, 4);
+        add_action('set_object_terms', [__CLASS__, 'maybe_flush_on_terms'], 10, 4);
+    }
+
+    /** Taxonomy assignments (location/facets) change public search output. */
+    public static function maybe_flush_on_terms($object_id, $terms, $tt_ids, $taxonomy) {
+        if (in_array((string) $taxonomy, ['tap_location', 'tap_tour_difficulty', 'tap_tour_type'], true)) {
+            self::flush_catalog_cache();
+        }
+    }
+
+    /** Cached query result (IDs) scoped to the current catalog version. */
+    public static function cached_query_get($key) {
+        return self::catalog_cache_get('q_' . $key);
+    }
+
+    public static function cached_query_set($key, $value) {
+        self::catalog_cache_set('q_' . $key, $value);
     }
 
     private static function catalog_version() {
@@ -26,9 +43,19 @@ class TAP_API {
     }
 
     public static function maybe_flush_on_meta($meta_id, $post_id, $meta_key, $meta_value) {
-        if (false !== strpos((string) $meta_key, 'agency')
-            || false !== strpos((string) $meta_key, '_is_active')
-            || false !== strpos((string) $meta_key, '_status')) {
+        $key = (string) $meta_key;
+        // Any _tap_* meta on a catalog post can affect public output: prices,
+        // featured flags, city, active flag, agency approval, etc.
+        if (0 === strpos($key, '_tap_')) {
+            $catalog_types = ['tap_agency', 'tap_accommodation', 'tap_room', 'tap_tour', 'tap_experience', 'tap_transport', 'tap_car_rental', 'tap_boat', 'tap_package', 'tap_equipment'];
+            if (in_array(get_post_type($post_id), $catalog_types, true)) {
+                self::flush_catalog_cache();
+            }
+            return;
+        }
+        if (false !== strpos($key, 'agency')
+            || false !== strpos($key, '_is_active')
+            || false !== strpos($key, '_status')) {
             self::flush_catalog_cache();
         }
     }

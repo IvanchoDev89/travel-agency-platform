@@ -104,101 +104,136 @@ class TAP_Shortcode_Search {
 
         $args = TAP_Approval::exclude_from_query($args, $types);
 
-        if ($min_price !== null || $max_price !== null) {
-            // Price bounds use a per-type price key, so resolve them with one
-            // indexed query per type (identical to the legacy behaviour).
-            $args['s'] = $keyword;
-            $rows = [];
-            foreach ($types as $pt) {
-                $keys = TAP_Promotions::keys_for_type($pt);
-                $pt_args = array_merge($args, [
-                    'post_type'  => $pt,
-                    'meta_query' => [
-                        ['key' => $keys['active_key'], 'compare' => '=', 'value' => '1'],
-                    ],
-                ]);
-                $price_key = TAP_API::get_price_key($pt);
-                if ($price_key) {
-                    if ($min_price !== null) {
-                        $pt_args['meta_query'][] = ['key' => $price_key, 'value' => $min_price, 'type' => 'NUMERIC', 'compare' => '>='];
-                    }
-                    if ($max_price !== null) {
-                        $pt_args['meta_query'][] = ['key' => $price_key, 'value' => $max_price, 'type' => 'NUMERIC', 'compare' => '<='];
-                    }
-                }
-                $q = new WP_Query($pt_args);
-                $is_slot_service = in_array($pt, ['tap_tour', 'tap_experience'], true) && class_exists('TAP_Tour_Availability');
-                foreach ($q->posts as $p) {
-                    if ($is_slot_service && ($min_price !== null || $max_price !== null)) {
-                        // Slot-based services advertise the cheapest bookable
-                        // slot, so filter on that real price instead of the
-                        // stale base-price meta used by meta_query above.
-                        $real = TAP_Tour_Availability::lowest_available_price($pt, (int) $p->ID);
-                        $meta = (float) get_post_meta($p->ID, (string) $price_key, true);
-                        $effective = $real > 0 ? $real : $meta;
-                        if ($min_price !== null && $effective < $min_price) continue;
-                        if ($max_price !== null && $effective > $max_price) continue;
-                    }
-                    $rows[] = $p;
-                }
-                wp_reset_postdata();
-            }
-        } else {
-            // Common case: a single main query over every requested type. The
-            // active flag is resolved to a post list with one indexed scan on
-            // wp_postmeta (avoiding the multi-way meta JOIN that makes the OR
-            // meta_query impractical on large tables).
-            $args['s'] = $keyword;
-            $args['post__in'] = TAP_Shortcodes::active_listing_ids($types) ?: [0];
-            $q = new WP_Query($args);
-            $rows = $q->posts ?: [];
-            wp_reset_postdata();
-        }
-
-        // Rating sort used to call get_rating_stats() inside the comparator
-        // (up to 2 SQL per comparison). Prime every row once instead.
-        if ('rating' === $sort && $rows) {
-            $rating_pairs = [];
-            foreach ($rows as $p) {
-                $rating_pairs[] = [$p->post_type, (int) $p->ID];
-            }
-            TAP_API::prime_rating_stats($rating_pairs);
-        }
-
-        // Sort: featured bucket first, then chosen order. Decorate once per
-        // row (featured/price/rating) instead of recomputing inside the
-        // comparator on every comparison.
-        $decorated = [];
-        foreach ($rows as $p) {
-            $price_key = TAP_API::get_price_key($p->post_type);
-            $decorated[] = [
-                'post'     => $p,
-                'featured' => (int) TAP_Promotions::is_featured($p->ID),
-                'price'    => $price_key ? floatval(get_post_meta($p->ID, $price_key, true)) : 0.0,
-                'rating'   => 'rating' === $sort ? (float) (TAP_API::get_rating_stats($p->post_type, $p->ID)['avg'] ?? 0) : 0.0,
-            ];
-        }
-        usort($decorated, function ($a, $b) use ($sort) {
-            if ($a['featured'] !== $b['featured']) {
-                return $b['featured'] <=> $a['featured'];
-            }
-            switch ($sort) {
-                case 'price_asc':
-                    return $a['price'] <=> $b['price'];
-                case 'price_desc':
-                    return $b['price'] <=> $a['price'];
-                case 'rating':
-                    return $b['rating'] <=> $a['rating'];
-                default:
-                    return strcmp($b['post']->post_date, $a['post']->post_date);
-            }
-        });
-        $rows = array_column($decorated, 'post');
-
-        $total = count($rows);
         $per_page = max(1, intval($atts['per_page']));
         $paged    = max(1, absint($_GET['tap_page'] ?? 1));
-        $paged_rows = array_slice($rows, ($paged - 1) * $per_page, $per_page);
+        $cache_key = 'search_' . md5((string) wp_json_encode([
+            'kw'    => $keyword,
+            'types' => $types,
+            'loc'   => $location,
+            'diff'  => $difficulty,
+            'tour'  => $tour_type,
+            'min'   => $min_price,
+            'max'   => $max_price,
+            'sort'  => $sort,
+        ]));
+        $cached_ids = class_exists('TAP_API') ? TAP_API::cached_query_get($cache_key) : null;
+
+        if (is_array($cached_ids)) {
+            // Cache stores the sorted matching IDs for the current catalog
+            // version; only the requested page is loaded as post objects.
+            $total = count($cached_ids);
+            $slice = array_slice(array_map('intval', $cached_ids), ($paged - 1) * $per_page, $per_page);
+            if ($slice) {
+                $paged_rows = get_posts([
+                    'post_type'        => $types,
+                    'post_status'      => 'publish',
+                    'post__in'         => $slice,
+                    'orderby'          => 'post__in',
+                    'posts_per_page'   => count($slice),
+                    'suppress_filters' => true,
+                    'no_found_rows'    => true,
+                ]);
+            } else {
+                $paged_rows = [];
+            }
+        } else {
+            if ($min_price !== null || $max_price !== null) {
+                // Price bounds use a per-type price key, so resolve them with one
+                // indexed query per type (identical to the legacy behaviour).
+                $args['s'] = $keyword;
+                $rows = [];
+                foreach ($types as $pt) {
+                    $keys = TAP_Promotions::keys_for_type($pt);
+                    $pt_args = array_merge($args, [
+                        'post_type'  => $pt,
+                        'meta_query' => [
+                            ['key' => $keys['active_key'], 'compare' => '=', 'value' => '1'],
+                        ],
+                    ]);
+                    $price_key = TAP_API::get_price_key($pt);
+                    if ($price_key) {
+                        if ($min_price !== null) {
+                            $pt_args['meta_query'][] = ['key' => $price_key, 'value' => $min_price, 'type' => 'NUMERIC', 'compare' => '>='];
+                        }
+                        if ($max_price !== null) {
+                            $pt_args['meta_query'][] = ['key' => $price_key, 'value' => $max_price, 'type' => 'NUMERIC', 'compare' => '<='];
+                        }
+                    }
+                    $q = new WP_Query($pt_args);
+                    $is_slot_service = in_array($pt, ['tap_tour', 'tap_experience'], true) && class_exists('TAP_Tour_Availability');
+                    foreach ($q->posts as $p) {
+                        if ($is_slot_service && ($min_price !== null || $max_price !== null)) {
+                            // Slot-based services advertise the cheapest bookable
+                            // slot, so filter on that real price instead of the
+                            // stale base-price meta used by meta_query above.
+                            $real = TAP_Tour_Availability::lowest_available_price($pt, (int) $p->ID);
+                            $meta = (float) get_post_meta($p->ID, (string) $price_key, true);
+                            $effective = $real > 0 ? $real : $meta;
+                            if ($min_price !== null && $effective < $min_price) continue;
+                            if ($max_price !== null && $effective > $max_price) continue;
+                        }
+                        $rows[] = $p;
+                    }
+                    wp_reset_postdata();
+                }
+            } else {
+                // Common case: a single main query over every requested type. The
+                // active flag is resolved to a post list with one indexed scan on
+                // wp_postmeta (avoiding the multi-way meta JOIN that makes the OR
+                // meta_query impractical on large tables).
+                $args['s'] = $keyword;
+                $args['post__in'] = TAP_Shortcodes::active_listing_ids($types) ?: [0];
+                $q = new WP_Query($args);
+                $rows = $q->posts ?: [];
+                wp_reset_postdata();
+            }
+
+            // Rating sort used to call get_rating_stats() inside the comparator
+            // (up to 2 SQL per comparison). Prime every row once instead.
+            if ('rating' === $sort && $rows) {
+                $rating_pairs = [];
+                foreach ($rows as $p) {
+                    $rating_pairs[] = [$p->post_type, (int) $p->ID];
+                }
+                TAP_API::prime_rating_stats($rating_pairs);
+            }
+
+            // Sort: featured bucket first, then chosen order. Decorate once per
+            // row (featured/price/rating) instead of recomputing inside the
+            // comparator on every comparison.
+            $decorated = [];
+            foreach ($rows as $p) {
+                $price_key = TAP_API::get_price_key($p->post_type);
+                $decorated[] = [
+                    'post'     => $p,
+                    'featured' => (int) TAP_Promotions::is_featured($p->ID),
+                    'price'    => $price_key ? floatval(get_post_meta($p->ID, $price_key, true)) : 0.0,
+                    'rating'   => 'rating' === $sort ? (float) (TAP_API::get_rating_stats($p->post_type, $p->ID)['avg'] ?? 0) : 0.0,
+                ];
+            }
+            usort($decorated, function ($a, $b) use ($sort) {
+                if ($a['featured'] !== $b['featured']) {
+                    return $b['featured'] <=> $a['featured'];
+                }
+                switch ($sort) {
+                    case 'price_asc':
+                        return $a['price'] <=> $b['price'];
+                    case 'price_desc':
+                        return $b['price'] <=> $a['price'];
+                    case 'rating':
+                        return $b['rating'] <=> $a['rating'];
+                    default:
+                        return strcmp($b['post']->post_date, $a['post']->post_date);
+                }
+            });
+            $rows = array_column($decorated, 'post');
+
+            $total = count($rows);
+            if (class_exists('TAP_API')) {
+                TAP_API::cached_query_set($cache_key, array_map('intval', wp_list_pluck($rows, 'ID')));
+            }
+            $paged_rows = array_slice($rows, ($paged - 1) * $per_page, $per_page);
+        }
         $pages = (int) ceil($total / $per_page);
 
         if ('' === $keyword && !$type && !$location && !$difficulty && !$tour_type && $min_price === null && $max_price === null && $sort === 'relevance') {

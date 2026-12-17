@@ -94,15 +94,20 @@ class TAP_Invoices {
         return $inv_id;
     }
 
-    /** Submit to Hacienda (placeholder - requires cert + credentials). */
+    /**
+     * Submit to Hacienda through an extension point.
+     *
+     * No electronic-invoicing provider is bundled. A site that implements
+     * Hacienda hooks `tap_invoice_submit_hacienda` and returns the accepted
+     * key; without a hook the invoice is left without hacienda_status and
+     * Launch Check flags the enabled-but-unimplemented setting instead of
+     * pretending the invoice was submitted.
+     *
+     * @return string|null Accepted Hacienda key, or null when not submitted.
+     */
     private static function submit_to_hacienda($inv_id, $booking) {
-        // Hacienda integration requires:
-        // - Digital certificate (p12)
-        // - API credentials (client_id, client_secret)
-        // - XML generation per Hacienda schema
-        // This is a hook point; implement with a library like 'php-hacienda' or
-        // a custom XML builder + cURL to Hacienda's API.
-        return null;
+        $key = apply_filters('tap_invoice_submit_hacienda', null, (int) $inv_id, $booking);
+        return is_string($key) && '' !== trim($key) ? trim($key) : null;
     }
 
     /** Generate the styled, self-contained invoice PDF and return its public URL. */

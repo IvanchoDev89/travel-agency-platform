@@ -86,6 +86,15 @@ class TAP_Launch_Check {
             ];
         }
 
+        // Hacienda electronic invoicing has no bundled provider: an enabled
+        // switch without an integration hook would silently do nothing.
+        if (get_option('tap_hacienda_enabled', '0') === '1' && !has_filter('tap_invoice_submit_hacienda')) {
+            $issues[] = [
+                'label'  => __('Facturación electrónica Hacienda sin integración', 'travel-agency-platform'),
+                'detail' => __('tap_hacienda_enabled=1 pero no hay ningún proveedor conectado al hook tap_invoice_submit_hacienda. Las facturas se emiten sin envío electrónico.', 'travel-agency-platform'),
+            ];
+        }
+
         // Secret fields must never contain URLs (seen in local fixtures).
         foreach (['tap_onvo_webhook_secret', 'tap_paypal_webhook_id'] as $secret) {
             $value = (string) get_option($secret, '');

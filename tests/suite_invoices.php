@@ -92,8 +92,38 @@ TAP_Invoices::invoices_page();
 $list_html = ob_get_clean();
 tap_t_assert(false !== strpos($list_html, 'download_pdf='), 'list PDF button regenerates instead of serving stale bytes');
 
+/* --- Hacienda placeholder is explicit and hookable -------------------------- */
+$hacienda_orig = get_option('tap_hacienda_enabled', '0');
+update_option('tap_hacienda_enabled', '1');
+$hacienda_labels = array_column(TAP_Launch_Check::issues(), 'label');
+tap_t_assert(in_array('Facturación electrónica Hacienda sin integración', $hacienda_labels, true), 'Launch Check flags Hacienda enabled without a provider hook');
+$hacienda_bids = [];
+foreach (['A', 'B'] as $hb_suffix) {
+    $hacienda_bids[] = tap_t_seed_booking([
+        'booking_code' => 'TAP-HAC' . $hb_suffix . '-' . strtoupper($sfx), 'agency_id' => $agency_id,
+        'service_type' => 'tap_tour', 'service_id' => 0,
+        'guest_name' => 'Huésped Hacienda ' . $hb_suffix . ' ' . $sfx, 'guest_email' => 'hacienda-' . strtolower($sfx) . '@example.test',
+        'total_amount' => 50, 'currency' => 'CRC',
+    ]);
+}
+$extra_invoices = [];
+$hacienda_hook = function ($key, $inv_id, $booking) { return 'CLAVE-HACIENDA-' . (int) $inv_id; };
+add_filter('tap_invoice_submit_hacienda', $hacienda_hook, 10, 3);
+$inv_h = TAP_Invoices::issue($hacienda_bids[0]);
+$extra_invoices[] = (int) $inv_h;
+$row_h = TAP_Invoices::get($inv_h);
+tap_t_assert($row_h && 'accepted' === $row_h->hacienda_status && 0 === strpos((string) $row_h->hacienda_key, 'CLAVE-HACIENDA-'), 'Hacienda provider hook can accept an invoice');
+remove_filter('tap_invoice_submit_hacienda', $hacienda_hook, 10);
+$inv_no = TAP_Invoices::issue($hacienda_bids[1]);
+$extra_invoices[] = (int) $inv_no;
+$row_no = TAP_Invoices::get($inv_no);
+tap_t_assert($row_no && empty($row_no->hacienda_status), 'enabled Hacienda without a provider does not pretend to submit');
+update_option('tap_hacienda_enabled', $hacienda_orig);
+
 /* --- cleanup ----------------------------------------------------------------- */
 $wpdb->delete($wpdb->prefix . 'tap_invoices', ['id' => $inv_id]);
+foreach ($extra_invoices as $eid) { $wpdb->delete($wpdb->prefix . 'tap_invoices', ['id' => $eid]); }
+foreach ($hacienda_bids as $hbid) { $wpdb->delete($wpdb->prefix . 'tap_bookings', ['id' => (int) $hbid]); }
 tap_t_cleanup_test_consents();
 wp_set_current_user($orig_uid);
 tap_t_finish();

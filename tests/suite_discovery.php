@@ -57,6 +57,21 @@ unset($_GET['s']);
 tap_t_assert(false !== strpos($archive_html, $match_title), 'archive search includes the matching service');
 tap_t_assert(false === strpos($archive_html, $other_title), 'archive search excludes non-matching services');
 
+/* --- 5b) search result cache is versioned and invalidated on new posts ------ */
+$_GET = ['keyword' => 'ARCHIVO MATCH'];
+$search_first = TAP_Shortcode_Search::search_results([]);
+$search_second = TAP_Shortcode_Search::search_results([]);
+tap_t_assert(false !== strpos($search_first, $match_title), 'search renders matching service on first call');
+tap_t_assert(false !== strpos($search_second, $match_title), 'cached search renders matching service on repeat call');
+tap_t_assert(false === strpos($search_second, $other_title), 'cached search keeps excluding non-matching services');
+$late_title = 'TAP ARCHIVO LATE ' . $sfx;
+$late_post = wp_insert_post(['post_type' => 'tap_tour', 'post_status' => 'publish', 'post_title' => $late_title . ' ARCHIVO MATCH']);
+update_post_meta($late_post, '_tap_tour_is_active', '1');
+$cleanup_posts[] = (int) $late_post;
+$search_third = TAP_Shortcode_Search::search_results([]);
+unset($_GET['keyword']);
+tap_t_assert(false !== strpos($search_third, $late_title), 'catalog change invalidates cached search IDs');
+
 /* --- 6) search pagination, hold timer and a11y wiring ----------------------- */
 $search_src = (string) file_get_contents($plugin . 'includes/class-shortcode-search.php');
 $booking_src = (string) file_get_contents($plugin . 'includes/class-shortcode-booking.php');
