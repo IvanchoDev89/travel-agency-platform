@@ -82,8 +82,15 @@ $cleanup_bookings[] = $pdf_booking;
 $invoice_id = TAP_Invoices::issue($pdf_booking);
 tap_t_assert(!is_wp_error($invoice_id) && (int) $invoice_id > 0, 'invoice issued for a paid booking');
 $invoice = TAP_Invoices::get($invoice_id);
-tap_t_assert($invoice && '' !== (string) $invoice->pdf_url, 'invoice stores a pdf_url');
+tap_t_assert($invoice && (bool) wp_next_scheduled('tap_invoice_pdf_hook', [(int) $invoice_id]), 'invoice PDF generation is deferred to cron');
+TAP_Invoices::handle_generate_pdf((int) $invoice_id);
+$invoice = TAP_Invoices::get($invoice_id);
+tap_t_assert($invoice && '' !== (string) $invoice->pdf_url, 'cron job stores the generated pdf_url');
 tap_t_assert($invoice && false !== strpos($invoice->pdf_url, 'factura-'), 'pdf_url points to the generated file');
+if ($invoice && !empty($invoice->pdf_url)) {
+    $pdf_path = ABSPATH . ltrim(str_replace(home_url('/'), '', $invoice->pdf_url), '/');
+    if (is_file($pdf_path)) { wp_delete_file($pdf_path); }
+}
 $wpdb->delete(TAP_Invoices::table(), ['id' => (int) $invoice_id]);
 
 /* --- cleanup ----------------------------------------------------------------- */

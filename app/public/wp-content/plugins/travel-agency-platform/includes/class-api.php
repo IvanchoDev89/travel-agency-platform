@@ -28,6 +28,39 @@ class TAP_API {
         self::catalog_cache_set('q_' . $key, $value);
     }
 
+    /**
+     * Lightweight id => title map of published agencies for admin selectors,
+     * cached with the catalog version instead of loading full posts on every
+     * admin screen render.
+     *
+     * @return array<int,string>
+     */
+    public static function agency_options() {
+        $cached = self::catalog_cache_get('agency_options');
+        if (is_array($cached)) {
+            return $cached;
+        }
+        $ids = get_posts([
+            'post_type'      => 'tap_agency',
+            'post_status'    => 'publish',
+            'posts_per_page' => -1,
+            'fields'         => 'ids',
+            'orderby'        => 'title',
+            'order'          => 'ASC',
+            'no_found_rows'  => true,
+        ]);
+        $options = [];
+        if ($ids) {
+            $ids = array_map('intval', (array) $ids);
+            _prime_post_caches($ids, false, false);
+            foreach ($ids as $id) {
+                $options[$id] = get_the_title($id);
+            }
+        }
+        self::catalog_cache_set('agency_options', $options);
+        return $options;
+    }
+
     private static function catalog_version() {
         return (int) get_option('tap_api_cache_ver', 1);
     }

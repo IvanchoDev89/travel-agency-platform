@@ -23,7 +23,7 @@ require_once __DIR__ . '/includes/support-email.php';
 require_once __DIR__ . '/includes/class-llms.php';
 require_once __DIR__ . '/includes/class-simple-pdf.php';
 
-define('TAP_VERSION', '1.39.20');
+define('TAP_VERSION', '1.39.21');
 define('TAP_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('TAP_PLUGIN_URL', plugin_dir_url(__FILE__));
 
@@ -464,6 +464,12 @@ final class TravelAgencyPlatform {
             || false !== strpos($page_content, 'tap_referral_dashboard');
         if ($needs_affiliate) {
             wp_enqueue_style('tap-affiliate', TAP_PLUGIN_URL . 'assets/css/affiliate.css', ['tap-tokens'], TAP_VERSION);
+        }
+        $needs_agency_profile = (function_exists('is_page_template') && is_page_template('templates/agency-profile.php'))
+            || false !== strpos($page_content, 'tap_agency_profile');
+        if ($needs_agency_profile) {
+            wp_enqueue_style('tap-agency-profile', TAP_PLUGIN_URL . 'assets/css/agency-profile.css', ['tap-public'], TAP_VERSION);
+            wp_enqueue_script('tap-agency-profile', TAP_PLUGIN_URL . 'assets/js/agency-profile.js', [], TAP_VERSION, true);
         }
         wp_enqueue_script('tap-public', TAP_PLUGIN_URL . 'assets/js/public.js', ['jquery'], TAP_VERSION, true);
         if (is_singular('tap_accommodation')) {

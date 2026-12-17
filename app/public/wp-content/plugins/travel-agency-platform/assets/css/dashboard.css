@@ -1852,3 +1852,12 @@ html.dark .tap-profile-page .tap-legal-accept--dashboard .tap-legal-consent-row 
 html.dark .tap-profile-page .tap-legal-accept--dashboard .tap-legal-doc summary { color: var(--tap-neutral-100, #f1f5f9); }
 html.dark .tap-profile-page .tap-legal-accept--dashboard .tap-legal-body { color: var(--tap-neutral-200, #e2e8f0); }
 html.dark .tap-profile-page .tap-legal-accept--dashboard .tap-legal-name label { color: var(--tap-neutral-300, #cbd5e1); }
+
+/* Onboarding tour tooltip (was inline in the agency overview). */
+.tap-onboarding-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 9998; }
+.tap-onboarding-tooltip { position: absolute; z-index: 9999; background: #fff; border-radius: 12px; padding: 14px 16px; max-width: 320px; box-shadow: 0 12px 40px rgba(0,0,0,0.25); }
+.tap-onboarding-tooltip p { margin: 0 0 10px; font-size: 14px; color: #1e293b; }
+.tap-onboarding-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+@media (max-width: 640px) {
+    .tap-onboarding-tooltip { position: fixed; left: 12px !important; right: 12px; top: auto !important; bottom: 12px; max-width: none; width: auto; }
+}

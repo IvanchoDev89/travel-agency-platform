@@ -166,7 +166,7 @@ tap_t_assert(false !== strpos($meta_src, "'_agency_id') && !current_user_can('ta
 tap_t_assert(false !== strpos($wizard_js, 'input[name="destination"]'), 'tour validation checks the hidden destination picker');
 $avail_src = (string) file_get_contents(dirname(__DIR__) . '/app/public/wp-content/plugins/travel-agency-platform/includes/class-tour-availability.php');
 tap_t_assert(false !== strpos($avail_src, "'total'   => count(self::slots_for"), 'schedule generator reports the full slot count');
-tap_t_assert(false !== strpos($wizard_js, 'schedShowing'), 'schedule UI shows how many of the total slots are displayed');
+tap_t_assert(false !== strpos($wizard_js, 'tap-sched-count') && false !== strpos($wizard_js, "' de ' + allSlots.length"), 'schedule UI shows how many of the total slots are displayed');
 
 /* --- 12) admin bulk publish/unpublish ---------------------------------------- */
 $admin_ids = get_users(['role' => 'administrator', 'number' => 1, 'fields' => 'ids']);

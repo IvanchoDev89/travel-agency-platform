@@ -238,16 +238,15 @@ class TAP_Dashboard_Content {
         }
 
         $agencies = get_posts([
-            'post_type'  => 'tap_agency',
-            'post_status' => ['publish', 'trash'],
+            'post_type'      => 'tap_agency',
+            'post_status'    => 'publish',
             'posts_per_page' => -1,
-            'orderby' => 'ID',
-            'order' => 'ASC',
+            'orderby'        => 'ID',
+            'order'          => 'ASC',
+            'no_found_rows'  => true,
         ]);
 
-        $visible = array_values(array_filter($agencies, function ($a) {
-			return 'trash' !== $a->post_status;
-		}));
+        $visible = $agencies;
 
         // Search + filters so an operator can actually find an agency among
         // hundreds instead of paging through an unsorted list.
@@ -741,7 +740,7 @@ endif;
             }
             TAP_Approval::save_kyc($id, $kyc);
         }
-        self::sync_agency_registry();
+        self::sync_agency_registry([$id]);
         self::log_agency('agency_saved', $id, __('Datos y KYC actualizados', 'travel-agency-platform'));
         self::agency_back($id, 'saved');
     }
@@ -775,7 +774,7 @@ endif;
         // updating a non-existent agency_id column silently did nothing.
         $user->add_role('tap_agency_admin');
         delete_user_meta($user->ID, '_tap_agency_id');
-        self::sync_agency_registry();
+        self::sync_agency_registry([$id]);
         self::log_agency('agency_owner_assigned', $id, $email);
         self::agency_back($id, 'owner_saved');
     }
@@ -842,7 +841,7 @@ endif;
         self::agency_guard('commission_' . $id);
         $value = max(0, min(100, (float) ($_POST['commission'] ?? 0)));
         update_post_meta($id, '_tap_agency_commission', $value);
-        self::sync_agency_registry();
+        self::sync_agency_registry([$id]);
         self::log_agency('agency_commission_changed', $id, (string) $value);
         wp_safe_redirect(add_query_arg(['page' => 'tap-agencies', 'updated' => '1'], admin_url('admin.php')));
         exit;
@@ -898,14 +897,27 @@ endif;
                 break;
             case 'delete':
                 $listing_types = TAP_Post_Types::agency_meta_keys();
-                $listing_ids = get_posts(['post_type' => array_keys($listing_types), 'post_status' => 'any', 'posts_per_page' => -1, 'fields' => 'ids', 'meta_query' => [['relation' => 'OR', ...array_map(fn($mk) => ['key' => $mk, 'value' => $agency_id], array_values($listing_types))]]]);
-                foreach ($listing_ids as $lid) {
-                    foreach ($listing_types as $mk) {
-                        if ((string) get_post_meta($lid, $mk, true) === (string) $agency_id) {
-                            delete_post_meta($lid, $mk);
+                $listing_args = [
+                    'post_type'      => array_keys($listing_types),
+                    'post_status'    => 'any',
+                    'posts_per_page' => 500,
+                    'fields'         => 'ids',
+                    'no_found_rows'  => true,
+                    'meta_query'     => [['relation' => 'OR', ...array_map(fn($mk) => ['key' => $mk, 'value' => $agency_id], array_values($listing_types))]],
+                ];
+                // Delete ownership in batches: each batch unlinks its posts so
+                // the next query only returns the remaining rows.
+                do {
+                    $listing_ids = get_posts($listing_args);
+                    $batch_count = count($listing_ids);
+                    foreach ($listing_ids as $lid) {
+                        foreach ($listing_types as $mk) {
+                            if ((string) get_post_meta($lid, $mk, true) === (string) $agency_id) {
+                                delete_post_meta($lid, $mk);
+                            }
                         }
                     }
-                }
+                } while (500 === $batch_count);
                 $uid = get_post_meta($agency_id, '_tap_agency_user_id', true);
                 // Tanda C (C7): a deleted agency must not keep an approved
                 // record (a restore would skip review) nor its verification flag.
@@ -936,17 +948,35 @@ endif;
                 self::log_agency('agency_deleted', $agency_id);
                 break;
         }
-        self::sync_agency_registry();
+        self::sync_agency_registry([$agency_id]);
     }
 
 
-    /** Full reconciliation of tap_agencies from agency posts. Cron + mutations only. */
-    public static function sync_agency_registry() {
+    /**
+     * Reconciliation of tap_agencies from agency posts. With `$only_ids` it
+     * syncs just those agencies (mutations); without it, a full daily cron
+     * pass covers every published agency.
+     *
+     * @param int[] $only_ids Optional agency post ids to reconcile.
+     */
+    public static function sync_agency_registry($only_ids = []) {
         global $wpdb;
         $table = $wpdb->prefix . 'tap_agencies';
         if (!$wpdb->get_var("SHOW TABLES LIKE '$table'")) return;
 
-        $agencies = get_posts(['post_type' => 'tap_agency', 'post_status' => 'publish', 'posts_per_page' => -1, 'orderby' => 'ID', 'order' => 'ASC']);
+        $args = ['post_type' => 'tap_agency', 'post_status' => 'publish', 'orderby' => 'ID', 'order' => 'ASC'];
+        if (!empty($only_ids)) {
+            $only_ids = array_values(array_filter(array_map('intval', (array) $only_ids)));
+            if (!$only_ids) {
+                return;
+            }
+            $args['post__in'] = $only_ids;
+            $args['posts_per_page'] = count($only_ids);
+            $args['no_found_rows'] = true;
+        } else {
+            $args['posts_per_page'] = -1;
+        }
+        $agencies = get_posts($args);
         foreach ($agencies as $a) {
             $uid     = (int) get_post_meta($a->ID, '_tap_agency_user_id', true);
             $email   = get_post_meta($a->ID, '_tap_agency_email', true);

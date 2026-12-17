@@ -836,3 +836,66 @@
     setTimeout(function () { clearInterval(tapPromoPayPalCheck); }, 15000);
 
 })(jQuery);
+
+/* Onboarding tour for new agencies (marker rendered by the overview). */
+(function () {
+    if (!document.querySelector('[data-tap-onboarding-tour]')) {
+        return;
+    }
+    var steps = [
+        { sel: 'a[href*="manage-listing"]', text: 'Usa "Nuevo" para crear tu primer servicio (tour, alojamiento, etc.).' },
+        { sel: '[data-onboarding="checklist"]', text: 'Este checklist te guía paso a paso para publicar tu primer servicio.' },
+        { sel: '[data-onboarding="plan"]', text: 'Aquí ves tu plan, límites y comisión.' }
+    ];
+    var idx = 0;
+    var overlay = document.createElement('div');
+    overlay.className = 'tap-onboarding-overlay';
+    document.body.appendChild(overlay);
+    var tooltip = document.createElement('div');
+    tooltip.className = 'tap-onboarding-tooltip';
+    document.body.appendChild(tooltip);
+
+    function show(i) {
+        if (i >= steps.length) { finish(); return; }
+        idx = i;
+        var step = steps[i];
+        var el = document.querySelector(step.sel);
+        if (!el) { show(i + 1); return; }
+        var rect = el.getBoundingClientRect();
+        tooltip.innerHTML = '<p>' + step.text + '</p><div class="tap-onboarding-actions"><button type="button" class="tap-btn tap-btn-sm" data-prev>Anterior</button><button type="button" class="tap-btn tap-btn-primary tap-btn-sm" data-next>Siguiente</button><button type="button" class="tap-btn tap-btn-sm" data-skip>Saltar</button></div>';
+        // Clamp horizontally so the tooltip never leaves a narrow screen.
+        var tipLeft = rect.left + window.scrollX;
+        var tipWidth = Math.min(320, window.innerWidth - 24);
+        tipLeft = Math.max(12, Math.min(tipLeft, window.scrollX + window.innerWidth - tipWidth - 12));
+        tooltip.style.top = (rect.bottom + 12 + window.scrollY) + 'px';
+        tooltip.style.left = tipLeft + 'px';
+        // highlight
+        el.style.outline = '3px solid #0f766e';
+        el.style.outlineOffset = '4px';
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+    function clearHighlight() {
+        steps.forEach(function (s) {
+            var e = document.querySelector(s.sel);
+            if (e) { e.style.outline = ''; e.style.outlineOffset = ''; }
+        });
+    }
+    function finish() {
+        clearHighlight();
+        overlay.remove();
+        tooltip.remove();
+        if (typeof tap_ajax !== 'undefined') {
+            jQuery.post((window.tapDash && window.tapDash.ajax_url) || tap_ajax.ajax_url, {
+                action: 'tap_onboarding_tour_done',
+                nonce: (window.tapDash && window.tapDash.nonce) || tap_ajax.nonce
+            });
+        }
+    }
+    tooltip.addEventListener('click', function (e) {
+        if (e.target.getAttribute('data-next') !== null) { clearHighlight(); show(idx + 1); }
+        else if (e.target.getAttribute('data-prev') !== null) { clearHighlight(); if (idx > 0) show(idx - 1); }
+        else if (e.target.getAttribute('data-skip') !== null) { finish(); }
+    });
+    overlay.addEventListener('click', finish);
+    show(0);
+})();

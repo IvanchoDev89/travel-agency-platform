@@ -114,7 +114,7 @@ class TAP_Front_Dash_Agency {
         // below issues no per-booking queries.
         $room_ids = array_filter(array_map(static fn($b) => (int) $b->room_id, $bookings));
         if ($room_ids) {
-            get_posts(['post__in' => $room_ids, 'post_type' => 'any', 'post_status' => 'any', 'posts_per_page' => -1]);
+            get_posts(['post__in' => array_map('intval', $room_ids), 'post_type' => 'any', 'post_status' => 'any', 'posts_per_page' => count($room_ids), 'no_found_rows' => true]);
         }
         $unread_by_booking = TAP_Chat::unread_counts_for_bookings(array_map(static fn($b) => (int) $b->id, $bookings), 'agency');
 
@@ -2063,73 +2063,9 @@ endif;
             <?php endif; ?>
         </div>
         <?php
-        if (!empty($show_onboarding_tour)) :
-        ?>
-        <script>
-        (function(){
-            var steps = [
-                { sel: 'a[href*="manage-listing"]', text: 'Usa "Nuevo" para crear tu primer servicio (tour, alojamiento, etc.).' },
-                { sel: '[data-onboarding="checklist"]', text: 'Este checklist te guía paso a paso para publicar tu primer servicio.' },
-                { sel: '[data-onboarding="plan"]', text: 'Aquí ves tu plan, límites y comisión.' },
-            ];
-            var idx = 0;
-            var overlay = document.createElement('div');
-            overlay.className = 'tap-onboarding-overlay';
-            document.body.appendChild(overlay);
-            var tooltip = document.createElement('div');
-            tooltip.className = 'tap-onboarding-tooltip';
-            document.body.appendChild(tooltip);
-
-            function show(i) {
-                if (i >= steps.length) { finish(); return; }
-                idx = i;
-                var step = steps[i];
-                var el = document.querySelector(step.sel);
-                if (!el) { show(i+1); return; }
-                var rect = el.getBoundingClientRect();
-                tooltip.innerHTML = '<p>' + step.text + '</p><div class="tap-onboarding-actions"><button type="button" class="tap-btn tap-btn-sm" data-prev>Anterior</button><button type="button" class="tap-btn tap-btn-primary tap-btn-sm" data-next>Siguiente</button><button type="button" class="tap-btn tap-btn-sm" data-skip>Saltar</button></div>';
-                // Clamp horizontally so the tooltip never leaves a narrow screen.
-                var tipLeft = rect.left + window.scrollX;
-                var tipWidth = Math.min(320, window.innerWidth - 24);
-                tipLeft = Math.max(12, Math.min(tipLeft, window.scrollX + window.innerWidth - tipWidth - 12));
-                tooltip.style.top = (rect.bottom + 12 + window.scrollY) + 'px';
-                tooltip.style.left = tipLeft + 'px';
-                // highlight
-                el.style.outline = '3px solid #0f766e';
-                el.style.outlineOffset = '4px';
-                el.scrollIntoView({behavior:'smooth', block:'center'});
-            }
-            function clearHighlight() {
-                steps.forEach(function(s){ var e=document.querySelector(s.sel); if(e){ e.style.outline=''; e.style.outlineOffset=''; } });
-            }
-            function finish() {
-                clearHighlight();
-                overlay.remove();
-                tooltip.remove();
-                if (typeof tap_ajax !== 'undefined') {
-                    jQuery.post((window.tapDash && window.tapDash.ajax_url) || tap_ajax.ajax_url, { action: 'tap_onboarding_tour_done', nonce: (window.tapDash && window.tapDash.nonce) || tap_ajax.nonce });
-                }
-            }
-            tooltip.addEventListener('click', function(e){
-                if (e.target.getAttribute('data-next') !== null) { clearHighlight(); show(idx+1); }
-                else if (e.target.getAttribute('data-prev') !== null) { clearHighlight(); if (idx>0) show(idx-1); }
-                else if (e.target.getAttribute('data-skip') !== null) { finish(); }
-            });
-            overlay.addEventListener('click', finish);
-            show(0);
-        })();
-        </script>
-        <style>
-        .tap-onboarding-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 9998; }
-        .tap-onboarding-tooltip { position: absolute; z-index: 9999; background: #fff; border-radius: 12px; padding: 14px 16px; max-width: 320px; box-shadow: 0 12px 40px rgba(0,0,0,0.25); }
-        .tap-onboarding-tooltip p { margin: 0 0 10px; font-size: 14px; color: #1e293b; }
-        .tap-onboarding-actions { display: flex; gap: 6px; flex-wrap: wrap; }
-        @media (max-width: 640px) {
-            .tap-onboarding-tooltip { position: fixed; left: 12px !important; right: 12px; top: auto !important; bottom: 12px; max-width: none; width: auto; }
+        if (!empty($show_onboarding_tour)) {
+            echo '<div class="tap-onboarding-tour" data-tap-onboarding-tour="1" hidden></div>';
         }
-        </style>
-        <?php endif; ?>
-        <?php
         return ob_get_clean();
     }
 }

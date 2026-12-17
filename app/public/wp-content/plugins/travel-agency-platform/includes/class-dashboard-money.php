@@ -709,11 +709,11 @@ class TAP_Dashboard_Money {
                 <input type="hidden" name="dfilter" value="<?php echo esc_attr($filter); ?>">
                 <input type="search" name="ds" value="<?php echo esc_attr($ds); ?>" placeholder="<?php echo esc_attr__('Código, huésped, motivo o detalle', 'travel-agency-platform'); ?>" class="regular-text">
                 <?php
-                $agencies = get_posts(['post_type' => 'tap_agency', 'post_status' => 'publish', 'posts_per_page' => -1, 'orderby' => 'post_title', 'order' => 'ASC']);
+                $agencies = class_exists('TAP_API') ? TAP_API::agency_options() : [];
                 ?>
                 <select name="dagency"><option value="0"><?php esc_html_e('Todas las agencias', 'travel-agency-platform'); ?></option>
-                    <?php foreach ($agencies as $ag): ?>
-                        <option value="<?php echo (int) $ag->ID; ?>" <?php selected($dagency, $ag->ID); ?>><?php echo esc_html($ag->post_title); ?></option>
+                    <?php foreach ($agencies as $ag_id => $ag_title): ?>
+                        <option value="<?php echo (int) $ag_id; ?>" <?php selected($dagency, (int) $ag_id); ?>><?php echo esc_html($ag_title); ?></option>
                     <?php endforeach; ?>
                 </select>
                 <button class="button"><?php esc_html_e('Filtrar', 'travel-agency-platform'); ?></button>

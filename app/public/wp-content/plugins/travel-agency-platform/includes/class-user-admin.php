@@ -94,10 +94,7 @@ $user->remove_role('tap_agency_employee'); }
         $users = $query->get_results();
         $total = (int) $query->get_total();
 
-        $agencies = get_posts([
-            'post_type' => 'tap_agency', 'post_status' => 'publish',
-            'posts_per_page' => -1, 'orderby' => 'post_title', 'order' => 'ASC',
-        ]);
+        $agencies = class_exists('TAP_API') ? TAP_API::agency_options() : [];
 
         echo '<div class="wrap"><h1>' . esc_html__('Usuarios y roles', 'travel-agency-platform') . '</h1>';
         if (isset($_GET['user_updated'])) {
@@ -135,8 +132,8 @@ $user->remove_role('tap_agency_employee'); }
                 . '<input type="hidden" name="action" value="tap_user_agency"><input type="hidden" name="user_id" value="' . (int) $user->ID . '">';
             wp_nonce_field('tap_user_agency_' . (int) $user->ID, '_wpnonce', true, false);
             echo '<select name="agency_id" class="small-text"><option value="0">' . esc_html__('Sin agencia', 'travel-agency-platform') . '</option>';
-            foreach ($agencies as $ag) {
-                echo '<option value="' . (int) $ag->ID . '" ' . selected($linked, (int) $ag->ID, false) . '>' . esc_html($ag->post_title) . '</option>';
+            foreach ($agencies as $ag_id => $ag_title) {
+                echo '<option value="' . (int) $ag_id . '" ' . selected($linked, (int) $ag_id, false) . '>' . esc_html($ag_title) . '</option>';
             }
             echo '</select><button class="button button-small">' . esc_html__('Asignar', 'travel-agency-platform') . '</button></form></td></tr>';
         }

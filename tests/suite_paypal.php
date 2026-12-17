@@ -48,9 +48,11 @@ tap_t_assert(is_array($order) && $order['order_id'] === 'ORD-PP-1', 'create_orde
 tap_t_assert($order['approval_url'] === 'https://pp.test/approve', 'create_order extracts payer-action URL');
 tap_t_assert(TAP_Booking_Meta::get($bid, '_tap_paypal_order_id', true) === 'ORD-PP-1', 'paypal order id persisted on booking');
 
-// currency sent to PayPal follows the service's currency meta
+// currency sent to PayPal follows the booking's frozen currency, not the
+// service's current meta (which may have changed after the booking).
 $prefix = class_exists('TAP_Post_Types') ? TAP_Post_Types::meta_prefix($service_type) : '';
-if ($prefix) { update_post_meta($service_id, '_tap_' . $prefix . '_currency', 'EUR'); }
+if ($prefix) { update_post_meta($service_id, '_tap_' . $prefix . '_currency', 'JPY'); }
+$wpdb->update($wpdb->prefix . 'tap_bookings', ['currency' => 'EUR'], ['id' => $bid]);
 $order_eur = TAP_PayPal::create_order($bid, home_url('/checkout'), home_url('/'));
 tap_t_assert(is_array($order_eur), 'create_order works with EUR currency too');
 $last_create = null;
@@ -60,9 +62,10 @@ foreach ($GLOBALS['tap_pp_log'] as $entry) {
     }
 }
 $sent_currency = $last_create['purchase_units'][0]['amount']['currency_code'] ?? '';
-tap_t_assert($sent_currency === 'EUR', 'paypal order body uses configured currency (EUR)');
+tap_t_assert($sent_currency === 'EUR', 'paypal order body uses frozen booking currency (EUR)');
 tap_t_assert($sent_currency !== 'USD', 'currency is not hardcoded');
 if ($prefix) { update_post_meta($service_id, '_tap_' . $prefix . '_currency', 'USD'); }
+$wpdb->update($wpdb->prefix . 'tap_bookings', ['currency' => 'USD'], ['id' => $bid]);
 
 // 2) create_order_generic records a payment order ------------------------------
 $generic = TAP_PayPal::create_order_generic(15, 'Sub e2e', 'REF-SUB-1', 'subscription', 987);

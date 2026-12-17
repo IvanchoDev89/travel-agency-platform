@@ -182,10 +182,11 @@ tap_t_assert(false === strpos($reports_html, '>Booking fees<'), 'no raw English 
 $pricing_css = (string) file_get_contents($plugin_dir . 'assets/css/admin-pricing.css');
 tap_t_assert(false !== strpos($pricing_css, '@media (max-width: 640px)'), 'pricing dialog has a mobile breakpoint');
 tap_t_assert(false !== strpos($pricing_css, 'min-width: 0'), 'pricing dialog drops the fixed 420px minimum on mobile');
-$front_src  = (string) file_get_contents($plugin_dir . 'includes/class-front-dash.php');
-$front_src .= (string) file_get_contents($plugin_dir . 'includes/class-front-dash-agency.php');
-tap_t_assert(false !== strpos($front_src, 'bottom: 12px'), 'onboarding tooltip docks to the bottom on mobile');
-tap_t_assert(false !== strpos($front_src, 'window.innerWidth - tipWidth'), 'onboarding tooltip is clamped to the viewport');
+$dash_css = (string) file_get_contents($plugin_dir . 'assets/css/dashboard.css');
+$dash_js  = (string) file_get_contents($plugin_dir . 'assets/js/dashboard.js');
+tap_t_assert(false !== strpos($dash_css, 'bottom: 12px'), 'onboarding tooltip docks to the bottom on mobile');
+tap_t_assert(false !== strpos($dash_js, 'window.innerWidth - tipWidth'), 'onboarding tooltip is clamped to the viewport');
+tap_t_assert(file_exists($plugin_dir . 'assets/css/agency-profile.css') && file_exists($plugin_dir . 'assets/js/agency-profile.js'), 'agency profile assets are external files');
 
 /* --- 8) [tap_help_article] renders (was registered with no callback) -------- */
 $help_post = wp_insert_post([
@@ -217,9 +218,30 @@ if ((int) $perf_ag > 0) {
     update_post_meta($perf_ag, '_tap_agency_verified', '1');
     update_post_meta($perf_ag, TAP_Approval::STATUS_META, TAP_Approval::APPROVED);
 }
+for ($i = 2; $i <= 3; $i++) {
+    $extra_ag = wp_insert_post([
+        'post_type'   => 'tap_agency',
+        'post_status' => 'publish',
+        'post_title'  => 'PERF Agency ' . $i . ' ' . $sfx,
+    ]);
+    if ((int) $extra_ag > 0) {
+        $cleanup_posts[] = (int) $extra_ag;
+        update_post_meta($extra_ag, '_tap_agency_verified', '1');
+        update_post_meta($extra_ag, TAP_Approval::STATUS_META, TAP_Approval::APPROVED);
+    }
+}
 $ag_resp = tap_t_rest('GET', '/tap/v1/agencies', ['per_page' => 1, 'page' => 1]);
 $ag_data = tap_t_rest_data($ag_resp);
 tap_t_assert(is_array($ag_data) && count($ag_data) <= 1, 'agencies REST honors per_page and stays bounded');
+
+$ag_options = TAP_API::agency_options();
+tap_t_assert(is_array($ag_options) && isset($ag_options[(int) $perf_ag]) && 'PERF Agency ' . $sfx === $ag_options[(int) $perf_ag], 'agency_options caches lightweight id=>title map');
+$agency_cap_cb = static function () { return 2; };
+add_filter('tap_agencies_max_limit', $agency_cap_cb);
+$dir_html = do_shortcode('[tap_agencies limit="50"]');
+remove_filter('tap_agencies_max_limit', $agency_cap_cb);
+tap_t_assert(2 === substr_count($dir_html, 'class="tap-agency-card"'), 'agencies directory clamps limit and renders a bounded page');
+tap_t_assert(false !== strpos($dir_html, 'tap-agencies-pagination'), 'agencies directory paginates when more agencies exist');
 
 // display_price: lowest positive room price with a single aggregate query.
 $perf_acc = wp_insert_post([

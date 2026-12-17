@@ -59,9 +59,11 @@ if (!is_wp_error($onb_uid) && (int) $onb_uid > 0) {
     wp_set_current_user((int) $onb_uid);
     $overview = TAP_Front_Dash::render([]);
     wp_set_current_user($orig_uid);
-    tap_t_assert(false !== strpos($overview, 'a[href*="manage-listing"]'), 'onboarding targets the real "Nuevo" link');
-    tap_t_assert(false === strpos($overview, 'data-onboarding="new-listing"'), 'onboarding no longer targets a missing element');
-    tap_t_assert(false !== strpos($overview, 'window.tapDash && window.tapDash.nonce'), 'onboarding posts the front-dash nonce');
+    $dash_js = (string) file_get_contents(dirname(__DIR__) . '/app/public/wp-content/plugins/travel-agency-platform/assets/js/dashboard.js');
+    tap_t_assert(false !== strpos($overview, 'data-tap-onboarding-tour'), 'onboarding marker is rendered for a new agency');
+    tap_t_assert(false !== strpos($dash_js, 'a[href*="manage-listing"]'), 'onboarding targets the real "Nuevo" link');
+    tap_t_assert(false === strpos($overview . $dash_js, 'data-onboarding="new-listing"'), 'onboarding no longer targets a missing element');
+    tap_t_assert(false !== strpos($dash_js, 'window.tapDash && window.tapDash.nonce'), 'onboarding posts the front-dash nonce');
 }
 
 /* --- 3) Signup copy reads the configured commission -------------------------- */

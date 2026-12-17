@@ -1,0 +1,129 @@
+.tap-agency-landing{max-width:1100px;margin:0 auto;}
+.tap-agency-hero{position:relative;border-radius:var(--tap-radius-xl,12px);overflow:hidden;margin-bottom:var(--tap-space-6,24px);border:1px solid var(--tap-border,#e5e7eb);}
+.tap-agency-hero-cover{position:relative;height:220px;background:linear-gradient(135deg,var(--tap-primary-bg,#eff6ff),#fff);overflow:hidden;}
+.tap-agency-hero-cover-img{width:100%;height:100%;object-fit:cover;display:block;}
+.tap-agency-hero-overlay{position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,.35),transparent 60%);}
+.tap-agency-hero-body{padding:var(--tap-space-6,24px);display:flex;gap:var(--tap-space-5,20px);flex-wrap:wrap;align-items:flex-start;}
+.tap-agency-hero-avatar{flex:0 0 96px;width:96px;height:96px;border-radius:50%;overflow:hidden;background:var(--tap-primary-bg,#eff6ff);display:flex;align-items:center;justify-content:center;border:4px solid #fff;box-shadow:0 4px 12px rgba(0,0,0,.12);margin-top:-64px;position:relative;z-index:2;}
+.tap-agency-hero-avatar span{font-size:2rem;color:var(--tap-primary-dark,#1e40af);font-weight:800;}
+.tap-agency-hero-info{flex:1;min-width:240px;}
+.tap-agency-hero-title{margin:0 0 var(--tap-space-2,8px);font-size:clamp(1.5rem,3vw,2rem);color:var(--tap-neutral-900,#111827);}
+.tap-agency-hero-badges{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:var(--tap-space-3,12px);}
+.tap-agency-badge{padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600;}
+.tap-agency-badge--verified{background:var(--tap-primary,#2563eb);color:#fff;}
+.tap-agency-badge--rating{background:#fef3c7;color:#92400e;}
+.tap-agency-badge--location{background:var(--tap-neutral-100,#f3f4f6);color:var(--tap-neutral-600,#4b5563);}
+.tap-agency-badge--leads{background:var(--tap-neutral-100,#f3f4f6);color:var(--tap-neutral-600,#4b5563);}
+.tap-agency-hero-desc{margin:0;color:var(--tap-neutral-700,#374151);line-height:1.6;max-width:60ch;}
+.tap-agency-hero-ctas{display:flex;flex-wrap:wrap;gap:8px;margin-top:var(--tap-space-4,16px);}
+.tap-agency-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px;margin-bottom:var(--tap-space-6,24px);}
+.tap-agency-stat{text-align:center;padding:12px;background:var(--tap-surface-muted,#f9fafb);border-radius:var(--tap-radius-lg,8px);border:1px solid var(--tap-border,#e5e7eb);}
+.tap-agency-stat-num{display:block;font-size:1.5rem;font-weight:800;color:var(--tap-primary-dark,#1e40af);}
+.tap-agency-stat-label{display:block;font-size:12px;color:var(--tap-neutral-500,#6b7280);margin-top:2px;}
+.tap-agency-layout{display:grid;grid-template-columns:1fr 320px;gap:var(--tap-space-6,24px);align-items:start;}
+@media (max-width:900px){.tap-agency-layout{grid-template-columns:1fr;}}
+.tap-agency-sidebar{position:sticky;top:20px;display:flex;flex-direction:column;gap:16px;}
+.tap-agency-card{background:#fff;border:1px solid var(--tap-border,#e5e7eb);border-radius:var(--tap-radius-lg,8px);padding:var(--tap-space-4,16px);}
+.tap-agency-card h3{margin:0 0 8px;font-size:1rem;color:var(--tap-neutral-800,#1f2937);}
+.tap-agency-card-desc{margin:0 0 10px;font-size:13px;color:var(--tap-neutral-500,#6b7280);}
+.tap-agency-card-cta{margin-top:10px;display:inline-block;}
+.tap-agency-contact-list{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:6px;font-size:14px;}
+.tap-agency-contact-list li{line-height:1.4;}
+.tap-agency-contact-list a{color:var(--tap-primary,#2563eb);}
+.tap-agency-newsletter-form{display:flex;gap:8px;flex-wrap:wrap;}
+.tap-agency-newsletter-form input{flex:1;min-width:140px;padding:8px 10px;border:1px solid var(--tap-border,#e5e7eb);border-radius:var(--tap-radius-md,6px);}
+.tap-agency-section{margin-bottom:var(--tap-space-6,24px);}
+.tap-agency-section-title{margin:0 0 var(--tap-space-4,16px);font-size:1.25rem;color:var(--tap-neutral-800,#1f2937);}
+.tap-agency-section-count{font-size:.85rem;color:var(--tap-neutral-400,#9ca3af);font-weight:400;}
+.tap-agency-service-group{margin-bottom:var(--tap-space-5,20px);}
+.tap-agency-service-group-title{margin:0 0 var(--tap-space-3,12px);font-size:1.05rem;color:var(--tap-neutral-800,#1f2937);}
+.tap-agency-service-group-count{font-size:.85rem;color:var(--tap-neutral-400,#9ca3af);font-weight:400;}
+.tap-agency-services-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px;}
+.tap-agency-service-card{border:1px solid var(--tap-border,#e5e7eb);border-radius:var(--tap-radius-lg,8px);overflow:hidden;background:#fff;}
+.tap-agency-service-card-img img{width:100%;height:160px;object-fit:cover;display:block;}
+.tap-agency-service-card-body{padding:12px;}
+.tap-agency-service-card-body h3{margin:0 0 6px;font-size:1rem;}
+.tap-agency-service-card-body h3 a{color:var(--tap-neutral-900,#111827);text-decoration:none;}
+.tap-agency-service-excerpt{margin:0 0 10px;font-size:13px;color:var(--tap-neutral-500,#6b7280);line-height:1.4;}
+.tap-agency-reviews{display:flex;flex-direction:column;gap:12px;}
+.tap-agency-review{border:1px solid var(--tap-border,#e5e7eb);border-radius:var(--tap-radius-lg,8px);padding:var(--tap-space-4,16px);background:#fff;}
+.tap-agency-review-header{display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap;}
+.tap-agency-review-stars{color:#d97706;font-weight:700;margin-left:auto;}
+.tap-agency-verified{font-size:11px;color:var(--tap-primary-dark,#1e40af);font-weight:700;}
+.tap-agency-review-title{margin:0 0 4px;font-size:1rem;}
+.tap-agency-review-content{margin:0 0 8px;color:var(--tap-neutral-700,#374151);}
+.tap-agency-review-images{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;}
+.tap-agency-review-images img{width:64px;height:64px;object-fit:cover;border-radius:var(--tap-radius-md,6px);}
+.tap-agency-review-date{color:var(--tap-neutral-400,#9ca3af);}
+.tap-agency-map-link{display:inline-block;margin-top:4px;color:var(--tap-primary,#2563eb);font-size:13px;text-decoration:none;}
+.tap-agency-map-link:hover{text-decoration:underline;}
+.tap-agency-final-cta{text-align:center;padding:var(--tap-space-8,32px);background:linear-gradient(135deg,var(--tap-primary-bg,#eff6ff),#fff);border:1px solid var(--tap-primary-border,#dbeafe);border-radius:var(--tap-radius-xl,12px);margin:var(--tap-space-6,24px) 0;}
+.tap-agency-final-cta h2{margin:0 0 8px;font-size:1.5rem;color:var(--tap-neutral-900,#111827);}
+.tap-agency-final-cta p{margin:0 0 16px;color:var(--tap-neutral-600,#4b5563);}
+.tap-agency-tabs{display:flex;gap:4px;margin-bottom:var(--tap-space-6,24px);border-bottom:2px solid var(--tap-border,#e5e7eb);padding-bottom:0;}
+.tap-agency-tab{padding:10px 16px;font-size:14px;font-weight:600;color:var(--tap-neutral-500,#6b7280);text-decoration:none;border-bottom:2px solid transparent;margin-bottom:-2px;transition:color .2s,border-color .2s;}
+.tap-agency-tab:hover{color:var(--tap-primary,#2563eb);}
+.tap-agency-tab.is-active{color:var(--tap-primary,#2563eb);border-bottom-color:var(--tap-primary,#2563eb);}
+.tap-agency-service-price{font-size:1.1rem;font-weight:700;color:var(--tap-primary-dark,#1e40af);margin:0 0 10px;}
+.tap-agency-hero-avatar{background:linear-gradient(135deg,var(--tap-primary,#2563eb),var(--tap-primary-dark,#1e40af));color:#fff;}
+.tap-agency-hero-avatar span{color:#fff;}
+.tap-agency-stat{transition:transform .2s,box-shadow .2s;}
+.tap-agency-stat:hover{transform:translateY(-2px);box-shadow:0 4px 12px rgba(0,0,0,.08);}
+.tap-agency-service-card{transition:transform .2s,box-shadow .2s;}
+.tap-agency-service-card:hover{transform:translateY(-3px);box-shadow:0 8px 20px rgba(0,0,0,.1);}
+.tap-agency-review{transition:box-shadow .2s;}
+.tap-agency-review:hover{box-shadow:0 4px 12px rgba(0,0,0,.06);}
+@media (max-width:768px){
+    .tap-agency-hero-cover{height:160px;}
+    .tap-agency-hero-body{padding:16px;gap:12px;flex-direction:column;}
+    .tap-agency-hero-avatar{width:72px;height:72px;margin-top:-48px;flex:0 0 72px;}
+    .tap-agency-hero-avatar span{font-size:1.5rem;}
+    .tap-agency-hero-title{font-size:1.3rem;}
+    .tap-agency-hero-badges{gap:6px;}
+    .tap-agency-badge{font-size:11px;padding:2px 8px;}
+    .tap-agency-hero-desc{font-size:14px;}
+    .tap-agency-hero-ctas{gap:6px;}
+    .tap-agency-hero-ctas .tap-btn{flex:1;min-height:44px;font-size:13px;}
+    .tap-agency-stats{grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:16px;}
+    .tap-agency-stat{padding:10px;}
+    .tap-agency-stat-num{font-size:1.2rem;}
+    .tap-agency-stat-label{font-size:11px;}
+    .tap-agency-layout{grid-template-columns:1fr;gap:16px;}
+    .tap-agency-sidebar{position:static;gap:12px;}
+    .tap-agency-card{padding:12px;}
+    .tap-agency-tabs{overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;gap:2px;}
+    .tap-agency-tabs::-webkit-scrollbar{display:none;}
+    .tap-agency-tab{padding:8px 12px;font-size:13px;white-space:nowrap;}
+    .tap-agency-section{margin-bottom:20px;}
+    .tap-agency-section-title{font-size:1.1rem;}
+    .tap-agency-services-grid{grid-template-columns:1fr;gap:12px;}
+    .tap-agency-service-card-img img{height:140px;}
+    .tap-agency-service-card-body{padding:10px;}
+    .tap-agency-service-card-body h3{font-size:.95rem;}
+    .tap-agency-service-excerpt{font-size:12px;}
+    .tap-agency-review{padding:12px;}
+    .tap-agency-review-images img{width:48px;height:48px;}
+    .tap-agency-final-cta{padding:20px 16px;margin:16px 0;}
+    .tap-agency-final-cta h2{font-size:1.2rem;}
+    .tap-agency-newsletter-form{flex-direction:column;}
+    .tap-agency-newsletter-form input{min-width:0;width:100%;}
+    .tap-agency-newsletter-form button{width:100%;}
+}
+@media (max-width:480px){
+    .tap-agency-stats{grid-template-columns:repeat(4,1fr);gap:6px;}
+    .tap-agency-stat{padding:8px 4px;}
+    .tap-agency-stat-num{font-size:1rem;}
+    .tap-agency-stat-label{font-size:10px;}
+    .tap-agency-hero-ctas .tap-btn{font-size:12px;padding:8px 12px;}
+}
+/* Dark mode support for agency profile */
+html.dark .tap-agency-card{background:var(--tap-surface,#1e293b);border-color:var(--tap-border,#334155);}
+html.dark .tap-agency-service-card{background:var(--tap-surface,#1e293b);border-color:var(--tap-border,#334155);}
+html.dark .tap-agency-service-card-body h3 a{color:var(--tap-neutral-900,#f1f5f9);}
+html.dark .tap-agency-review{background:var(--tap-surface,#1e293b);border-color:var(--tap-border,#334155);}
+html.dark .tap-agency-stat{background:var(--tap-surface-2,#334155);border-color:var(--tap-border,#475569);}
+html.dark .tap-agency-hero{border-color:var(--tap-border,#334155);}
+html.dark .tap-agency-hero-cover{background:linear-gradient(135deg,var(--tap-primary-bg,#1e3a5f),var(--tap-surface,#1e293b));}
+html.dark .tap-agency-final-cta{background:linear-gradient(135deg,var(--tap-primary-bg,#1e3a5f),var(--tap-surface,#1e293b));border-color:var(--tap-primary-border,#334155);}
+html.dark .tap-agency-final-cta h2{color:var(--tap-neutral-900,#f1f5f9);}
+html.dark .tap-agency-final-cta p{color:var(--tap-neutral-600,#94a3b8);}

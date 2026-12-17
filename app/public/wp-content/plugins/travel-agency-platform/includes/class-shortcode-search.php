@@ -909,7 +909,8 @@ endif;
         $city     = isset($_GET['agency_city']) ? sanitize_text_field(wp_unslash($_GET['agency_city'])) : '';
         $sort     = isset($_GET['agency_sort']) && in_array($_GET['agency_sort'], ['name', 'services'], true) ? $_GET['agency_sort'] : 'name';
         $paged    = max(1, isset($_GET['agency_page']) ? (int) $_GET['agency_page'] : 1);
-        $per_page = max(1, (int) $atts['limit']);
+        $max_limit = max(1, (int) apply_filters('tap_agencies_max_limit', 100));
+        $per_page = max(1, min($max_limit, (int) $atts['limit']));
 
         $meta_query = [
             ['key' => '_tap_agency_verified', 'value' => '1'],
@@ -939,12 +940,29 @@ endif;
             $args['s'] = $q;
         }
 
-        $ordered = get_posts($args);
-        $stats   = self::agency_stats($ordered);
-        if ('services' === $sort) {
-            usort($ordered, static function ($a, $b) use ($stats) {
-                return ((int) ($stats[(int) $b]['total'] ?? 0)) <=> ((int) ($stats[(int) $a]['total'] ?? 0));
-            });
+        $cache_key = 'agencies_list_' . md5((string) wp_json_encode([
+            'q'    => $q,
+            'city' => $city,
+            'sort' => $sort,
+        ]));
+        $cached = class_exists('TAP_API') ? TAP_API::cached_query_get($cache_key) : null;
+        if (is_array($cached) && isset($cached['ids'], $cached['stats'])) {
+            $ordered = array_map('intval', (array) $cached['ids']);
+            $stats   = (array) $cached['stats'];
+        } else {
+            $ordered = get_posts($args);
+            $stats   = self::agency_stats($ordered);
+            if ('services' === $sort) {
+                usort($ordered, static function ($a, $b) use ($stats) {
+                    return ((int) ($stats[(int) $b]['total'] ?? 0)) <=> ((int) ($stats[(int) $a]['total'] ?? 0));
+                });
+            }
+            if (class_exists('TAP_API')) {
+                TAP_API::cached_query_set($cache_key, [
+                    'ids'   => array_map('intval', (array) $ordered),
+                    'stats' => $stats,
+                ]);
+            }
         }
 
         $total     = count($ordered);
@@ -959,7 +977,15 @@ endif;
             'posts_per_page' => count($page_ids),
         ]) : [];
 
-        $cities  = self::agency_cities();
+        $cities_cached = class_exists('TAP_API') ? TAP_API::cached_query_get('agency_cities') : null;
+        if (is_array($cities_cached)) {
+            $cities = $cities_cached;
+        } else {
+            $cities = self::agency_cities();
+            if (class_exists('TAP_API')) {
+                TAP_API::cached_query_set('agency_cities', $cities);
+            }
+        }
         $ratings = self::agency_ratings($page_ids);
         $covers  = self::agency_cover_ids($page_ids);
         $base    = get_post_type_archive_link('tap_agency') ?: home_url('/destinos/');
