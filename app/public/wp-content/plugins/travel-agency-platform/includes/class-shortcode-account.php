@@ -53,6 +53,13 @@ class TAP_Shortcode_Account {
         if (!$agency || $agency->post_type !== 'tap_agency') {
             return '<p class="tap-empty">' . esc_html__('Agencia no encontrada.', 'travel-agency-platform') . '</p>';
         }
+        $can_preview = is_user_logged_in() && (
+            current_user_can('manage_options')
+            || (int) get_post_meta($agency_id, '_tap_agency_user_id', true) === get_current_user_id()
+        );
+        if (!$can_preview && ('publish' !== $agency->post_status || !TAP_Approval::is_approved($agency_id))) {
+            return '<p class="tap-empty">' . esc_html__('Agencia no encontrada.', 'travel-agency-platform') . '</p>';
+        }
         wp_enqueue_style('tap-agency-profile', TAP_PLUGIN_URL . 'assets/css/agency-profile.css', ['tap-public'], TAP_VERSION);
         wp_enqueue_script('tap-agency-profile', TAP_PLUGIN_URL . 'assets/js/agency-profile.js', [], TAP_VERSION, true);
 

@@ -301,6 +301,31 @@ class TAP_Legal {
         return ob_get_clean();
     }
 
+    /**
+     * Whether the caller may accept traveler terms for a booking. Owners,
+     * platform admins and verified guest checkout tokens pass. Everyone else
+     * must prove the booking guest email; a blank guest email never grants
+     * access.
+     */
+    public static function can_accept_booking($booking, $uid = 0, $provided_email = '') {
+        if (!$booking) {
+            return false;
+        }
+        $uid = (int) $uid;
+        if ($uid > 0) {
+            if ((int) $booking->client_id === $uid || user_can($uid, 'manage_options')) {
+                return true;
+            }
+        } elseif ((int) $booking->client_id === 0
+            && class_exists('TAP_Guest_Checkout')
+            && TAP_Guest_Checkout::get_guest_pay_token((string) $booking->booking_code)) {
+            return true;
+        }
+        $booking_email = sanitize_email((string) ($booking->guest_email ?? ''));
+        $provided = sanitize_email((string) $provided_email);
+        return '' !== $booking_email && '' !== $provided && strcasecmp($provided, $booking_email) === 0;
+    }
+
     /** Store an acceptance with full evidence and email a receipt. */
     public static function handle_accept() {
         $context = sanitize_key(wp_unslash($_POST['context'] ?? ''));
@@ -337,12 +362,12 @@ class TAP_Legal {
         $booking = $booking_id ? TAP_Booking::get_booking($booking_id) : null;
         $uid = get_current_user_id();
         $email = '';
+        if (self::CONTEXT_TRAVELER === $context && !$booking) {
+            wp_die(esc_html__('Reserva no válida.', 'travel-agency-platform'), '', ['response' => 400]);
+        }
         if ($booking) {
             $email = (string) $booking->guest_email;
-            $ok = $uid
-                ? ((int) $booking->client_id === $uid || current_user_can('manage_options'))
-                : ((int) $booking->client_id === 0 && TAP_Guest_Checkout::get_guest_pay_token($booking->booking_code));
-            if (!$ok && $email && strcasecmp(sanitize_email(wp_unslash($_GET['email'] ?? '')), $email) !== 0) {
+            if (!self::can_accept_booking($booking, $uid, wp_unslash($_GET['email'] ?? ''))) {
                 wp_die(esc_html__('No tienes permiso para firmar estos términos.', 'travel-agency-platform'), '', ['response' => 403]);
             }
             if (self::booking_current((int) $booking->id)) {

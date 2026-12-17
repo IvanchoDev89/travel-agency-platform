@@ -54,13 +54,17 @@ class TAP_LLMS {
             $lines[] = '- [' . $label . '](' . home_url($slug) . ')';
         }
 
-        $services = get_posts([
+        $services_args = [
             'post_type'      => ['tap_accommodation', 'tap_tour', 'tap_transport', 'tap_boat', 'tap_package'],
             'post_status'    => 'publish',
             'posts_per_page' => 20,
             'orderby'        => 'title',
             'order'          => 'ASC',
-        ]);
+        ];
+        if (class_exists('TAP_Approval')) {
+            $services_args = TAP_Approval::exclude_from_query($services_args, (array) $services_args['post_type']);
+        }
+        $services = get_posts($services_args);
         if ($services) {
             $lines[] = '';
             $lines[] = '## Servicios destacados';

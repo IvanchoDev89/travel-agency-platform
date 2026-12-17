@@ -49,9 +49,11 @@ tap_t_assert(false === TAP_Approval::set_status($legacy, 'nope'), 'set_status re
 /* --- Pending agency fixture. --- */
 $title_pending = 'Pending E2E ' . wp_generate_password(6, false);
 $pending = $mk_agency($title_pending);
+$pending_email = 'pending-' . strtolower(wp_generate_password(6, false)) . '@example.test';
 update_post_meta($pending, '_tap_agency_verified', '1');
 update_post_meta($pending, '_tap_agency_status', TAP_Approval::PENDING);
 update_post_meta($pending, '_tap_agency_is_active', '0');
+update_post_meta($pending, '_tap_agency_email', $pending_email);
 tap_t_assert(TAP_Approval::is_pending($pending), 'pending agency is pending');
 tap_t_assert(!TAP_Approval::is_approved($pending), 'pending agency is NOT approved');
 tap_t_assert(TAP_Approval::APPROVED === TAP_Approval::APPROVED && TAP_Approval::status($pending) === TAP_Approval::PENDING, 'status() = pending');
@@ -105,6 +107,16 @@ $detail_ready = TAP_Shortcode_Search::agency_detail(['id' => $ready]);
 tap_t_assert(false !== strpos($detail_ready, esc_html($title_ok)), 'agency_detail renders approved agency');
 tap_t_assert('' === TAP_Shortcode_Account::agency_services(['agency' => $pending]), 'agency_services hidden for pending agency');
 
+$profile_pending = do_shortcode('[tap_agency_profile id="' . (int) $pending . '"]');
+tap_t_assert(false === strpos($profile_pending, $title_pending) && false === strpos($profile_pending, $pending_email), 'agency_profile hides pending agency and its contact data');
+$profile_ready = do_shortcode('[tap_agency_profile id="' . (int) $ready . '"]');
+tap_t_assert(false !== strpos($profile_ready, esc_html($title_ok)), 'agency_profile still renders approved agency');
+
+$llms_title = '000 Pending LLMS E2E ' . wp_generate_password(6, false);
+$llms_tour = $mk_service($llms_title, $pending);
+TAP_Approval::reset_cache();
+tap_t_assert(false === strpos(TAP_LLMS::content(), $llms_title), 'llms.txt excludes pending-agency listings');
+
 /* --- Featured listing excludes pending agency service. --- */
 $featured_html = TAP_Shortcode_Search::featured_services(['type' => 'tap_tour', 'limit' => 50]);
 tap_t_assert(strpos($featured_html, esc_html($tour_title)) === false, 'featured_services excludes pending-agency listing');
@@ -139,6 +151,9 @@ $data3 = tap_t_rest_data($resp3);
 $ids3 = array_column((array) ($data3['results'] ?? []), 'id');
 tap_t_assert(in_array((int) $tour, array_map('intval', $ids3), true), 'REST /search includes service after approval');
 tap_t_assert(strpos(TAP_Shortcode_Search::featured_services(['type' => 'tap_tour', 'limit' => 50]), esc_html($tour_title)) !== false, 'featured_services includes service after approval');
+TAP_Approval::reset_cache();
+tap_t_assert(false !== strpos(TAP_LLMS::content(), $llms_title), 'llms.txt includes service after approval');
+tap_t_assert(false !== strpos(do_shortcode('[tap_agency_profile id="' . (int) $pending . '"]'), esc_html($title_pending)), 'agency_profile renders the agency once approved');
 
 /* --- Bookings succeed once approved. --- */
 $b2 = TAP_Booking::create([

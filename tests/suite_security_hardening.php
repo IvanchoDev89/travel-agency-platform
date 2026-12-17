@@ -272,6 +272,72 @@ $main_src = (string) file_get_contents(dirname(__DIR__) . '/app/public/wp-conten
 tap_t_assert(false !== strpos($main_src, "assets/leaflet/leaflet.js', [], '1.9.4', true"), 'leaflet.js is enqueued for the footer');
 tap_t_assert(false === strpos($main_src, "assets/leaflet/leaflet.js', [], '1.9.4', false"), 'leaflet.js is never enqueued in the head');
 
+/* --- 13) audit priority-1 fixes (F-02/F-04/F-05/F-06) ---------------------- */
+$search_req = new WP_REST_Request('GET', '/wp/v2/search');
+$search_req->set_param('subtype', 'tap_tour');
+wp_set_current_user(0);
+$search_guard = apply_filters('rest_pre_dispatch', null, new stdClass(), $search_req, new WP_REST_Server());
+tap_t_assert(is_wp_error($search_guard), 'anonymous core REST search cannot query platform post types');
+$search_req_any = new WP_REST_Request('GET', '/wp/v2/search');
+$search_guard_any = apply_filters('rest_pre_dispatch', null, new stdClass(), $search_req_any, new WP_REST_Server());
+tap_t_assert(is_wp_error($search_guard_any), 'anonymous core REST search without subtype is blocked');
+$search_req_post = new WP_REST_Request('GET', '/wp/v2/search');
+$search_req_post->set_param('subtype', 'post');
+$search_guard_post = apply_filters('rest_pre_dispatch', null, new stdClass(), $search_req_post, new WP_REST_Server());
+tap_t_assert(null === $search_guard_post, 'core REST search stays available for unrelated post types');
+
+$draft_tour = wp_insert_post([
+    'post_type'   => 'tap_tour',
+    'post_status' => 'draft',
+    'post_title'  => 'SH Draft iCal ' . $sfx,
+]);
+if ($draft_tour) {
+    $cleanup_posts[] = (int) $draft_tour;
+    $captured_die = false;
+    $die_handler = static function () {
+        return static function () {
+            throw new RuntimeException('sh_die_captured');
+        };
+    };
+    add_filter('wp_die_handler', $die_handler);
+    ob_start();
+    try {
+        TAP_ICal::export('tap_tour', (int) $draft_tour);
+    } catch (RuntimeException $e) {
+        $captured_die = 'sh_die_captured' === $e->getMessage();
+    }
+    ob_end_clean();
+    remove_filter('wp_die_handler', $die_handler);
+    tap_t_assert($captured_die, 'iCal export rejects draft/non-public posts');
+}
+
+$anon_att = wp_insert_post([
+    'post_type'   => 'attachment',
+    'post_status' => 'inherit',
+    'post_title'  => 'SH Zero-author attachment ' . $sfx,
+    'post_author' => 0,
+]);
+if ($anon_att) {
+    $cleanup_posts[] = (int) $anon_att;
+    wp_set_current_user(0);
+    tap_t_assert(false === TAP_Agency_Media::owns_attachment((int) $anon_att), 'anonymous cannot manage a zero-author attachment');
+    if (!empty($admin)) {
+        wp_set_current_user((int) $admin);
+        tap_t_assert(true === TAP_Agency_Media::owns_attachment((int) $anon_att), 'platform admin can manage a zero-author attachment');
+        wp_set_current_user(0);
+    }
+}
+
+$legal_blank = (object) ['client_id' => 0, 'guest_email' => '', 'booking_code' => 'SH-LEGAL-' . $sfx];
+tap_t_assert(false === TAP_Legal::can_accept_booking($legal_blank, 0, ''), 'legal acceptance rejects blank guest email without token');
+$legal_guest = (object) ['client_id' => 0, 'guest_email' => 'guest-' . strtolower($sfx) . '@example.test', 'booking_code' => 'SH-LEGAL-G-' . $sfx];
+tap_t_assert(false === TAP_Legal::can_accept_booking($legal_guest, 0, 'wrong-' . strtolower($sfx) . '@example.test'), 'legal acceptance rejects a non-matching guest email');
+tap_t_assert(true === TAP_Legal::can_accept_booking($legal_guest, 0, $legal_guest->guest_email), 'legal acceptance accepts a matching guest email');
+if (!empty($admin)) {
+    $legal_owner = (object) ['client_id' => (int) $admin, 'guest_email' => '', 'booking_code' => 'SH-LEGAL-O-' . $sfx];
+    tap_t_assert(true === TAP_Legal::can_accept_booking($legal_owner, (int) $admin, ''), 'booking owner may accept their own terms');
+}
+
 /* --- cleanup ----------------------------------------------------------------- */
 foreach (['REMOTE_ADDR', 'HTTP_HOST', 'HTTP_X_FORWARDED_FOR'] as $sk) {
     if (null === $server_backup[$sk]) {

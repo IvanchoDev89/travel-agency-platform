@@ -25,8 +25,15 @@ class TAP_ICal {
 
     public static function export($service_type, $service_id) {
         global $wpdb;
+        $allowed_types = [
+            'tap_accommodation', 'tap_tour', 'tap_experience', 'tap_transport',
+            'tap_car_rental', 'tap_boat', 'tap_package', 'tap_equipment',
+        ];
         $post = get_post($service_id);
-        if (!$post || $post->post_type !== $service_type) {
+        if (!$post || $post->post_type !== $service_type
+            || !in_array($service_type, $allowed_types, true)
+            || 'publish' !== $post->post_status
+            || (class_exists('TAP_Approval') && !TAP_Approval::is_service_visible((int) $post->ID, $service_type))) {
             wp_die(__('Servicio no encontrado.', 'travel-agency-platform'));
         }
 

@@ -153,6 +153,9 @@ class TAP_Agency_Media {
             return false;
         }
         $uid = get_current_user_id();
+        if ($uid <= 0) {
+            return false;
+        }
         if (user_can($uid, 'manage_options')) {
             return true;
         }
@@ -218,9 +221,18 @@ class TAP_Agency_Media {
         wp_send_json_success(['items' => self::list_agency_media()]);
     }
 
+    /** Logged-in user with upload capability. */
+    private static function can_manage_media() {
+        $uid = get_current_user_id();
+        return $uid > 0 && (user_can($uid, 'upload_files') || user_can($uid, 'manage_options'));
+    }
+
     /** Update alt text / title of an attachment owned by the agency. */
     public static function agency_media_update() {
         check_ajax_referer('tap_front_dash_nonce', 'nonce');
+        if (!self::can_manage_media()) {
+            wp_send_json_error(['message' => __('No tienes permiso para gestionar imágenes.', 'travel-agency-platform')], 403);
+        }
         $id = absint($_POST['attachment_id'] ?? 0);
         if (!$id || !self::owns_attachment($id)) {
             wp_send_json_error(['message' => __('No puedes editar esta imagen.', 'travel-agency-platform')], 403);
@@ -232,6 +244,9 @@ class TAP_Agency_Media {
     /** Delete an attachment owned by the agency. */
     public static function agency_media_delete() {
         check_ajax_referer('tap_front_dash_nonce', 'nonce');
+        if (!self::can_manage_media()) {
+            wp_send_json_error(['message' => __('No tienes permiso para gestionar imágenes.', 'travel-agency-platform')], 403);
+        }
         $id = absint($_POST['attachment_id'] ?? 0);
         if (!$id || !self::owns_attachment($id)) {
             wp_send_json_error(['message' => __('No puedes borrar esta imagen.', 'travel-agency-platform')], 403);

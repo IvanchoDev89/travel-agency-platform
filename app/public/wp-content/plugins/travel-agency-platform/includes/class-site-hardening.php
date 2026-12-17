@@ -21,6 +21,10 @@ class TAP_Site_Hardening {
         // by the platform's own /tap/v1 API with visibility rules applied.
         add_filter('rest_pre_dispatch', [__CLASS__, 'guard_core_cpt_rest'], 10, 3);
 
+        // Core /wp/v2/search searches every show_in_rest post type, including
+        // platform listings hidden by the approval workflow.
+        add_filter('rest_pre_dispatch', [__CLASS__, 'guard_core_search'], 10, 3);
+
         // Redirect ?author=N author archives (no author.php in the theme).
         add_action('template_redirect', [__CLASS__, 'redirect_author_archives']);
     }
@@ -120,6 +124,40 @@ class TAP_Site_Hardening {
         }
         // Help articles, destination spots and other public editorial types.
         return true;
+    }
+
+    /**
+     * Keep platform post types out of the stock core search endpoint for
+     * non-admins. Without this, pending/rejected agency listings published
+     * with post_status=publish leak through /wp/v2/search.
+     */
+    public static function guard_core_search($result, $server, $request) {
+        $route = trim((string) $request->get_route(), '/');
+        if ('wp/v2/search' !== $route || current_user_can('manage_options')) {
+            return $result;
+        }
+        $subtype = $request->get_param('subtype');
+        if (is_array($subtype)) {
+            $subtypes = array_values(array_filter(array_map('sanitize_key', $subtype)));
+        } elseif (is_string($subtype) && '' !== $subtype) {
+            $subtypes = [sanitize_key($subtype)];
+        } else {
+            $subtypes = [];
+        }
+        $tap_types = [
+            'tap_agency', 'tap_accommodation', 'tap_room', 'tap_tour', 'tap_experience',
+            'tap_transport', 'tap_car_rental', 'tap_boat', 'tap_package', 'tap_equipment',
+            'tap_spot', 'tap_help',
+        ];
+        // A search explicitly limited to unrelated post types stays available.
+        if ($subtypes && !in_array('any', $subtypes, true) && !array_intersect($subtypes, $tap_types)) {
+            return $result;
+        }
+        return new WP_Error(
+            'rest_forbidden',
+            __('No autorizado.', 'travel-agency-platform'),
+            ['status' => rest_authorization_required_code()]
+        );
     }
 
     /** Send ?author=N requests to the home page instead of an author archive. */

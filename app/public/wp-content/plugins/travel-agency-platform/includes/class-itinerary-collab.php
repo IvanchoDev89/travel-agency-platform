@@ -119,14 +119,25 @@ class TAP_Itinerary_Collab {
             register_rest_route('tap/v1', '/itinerary/vote', [
                 'methods'             => 'POST',
                 'callback'            => [__CLASS__, 'rest_vote'],
-                'permission_callback' => '__return_true',
+                'permission_callback' => [__CLASS__, 'can_write'],
             ]);
             register_rest_route('tap/v1', '/itinerary/comment', [
                 'methods'             => 'POST',
                 'callback'            => [__CLASS__, 'rest_comment'],
-                'permission_callback' => '__return_true',
+                'permission_callback' => [__CLASS__, 'can_write'],
             ]);
         });
+    }
+
+    /** Only authenticated users may vote or comment on a shared itinerary. */
+    public static function can_write() {
+        return is_user_logged_in();
+    }
+
+    /** Service ids stored in an itinerary row, normalized to ints. */
+    private static function itinerary_service_ids($itin) {
+        $ids = json_decode((string) ($itin->service_ids ?? ''), true);
+        return is_array($ids) ? array_values(array_map('intval', $ids)) : [];
     }
 
     public static function rest_get($request) {
@@ -135,14 +146,23 @@ class TAP_Itinerary_Collab {
         if (!$itin) {
             return new WP_Error('not_found', __('Itinerario no encontrado.', 'travel-agency-platform'), ['status' => 404]);
         }
-        $ids = json_decode($itin->service_ids, true) ?: [];
+        $ids = self::itinerary_service_ids($itin);
         $services = [];
         foreach ($ids as $sid) {
             $p = get_post((int) $sid);
-            if ($p) $services[] = ['id' => (int) $sid, 'title' => $p->post_title, 'url' => get_permalink($p)];
+            if ($p && 'publish' === $p->post_status) {
+                $services[] = ['id' => (int) $sid, 'title' => $p->post_title, 'url' => get_permalink($p)];
+            }
         }
         $votes = self::votes((int) $itin->id);
-        $comments = self::comments((int) $itin->id);
+        $comments = array_map(static function ($c) {
+            return [
+                'id'          => (int) ($c->id ?? 0),
+                'author_name' => (string) ($c->author_name ?? ''),
+                'comment'     => (string) ($c->comment ?? ''),
+                'created_at'  => (string) ($c->created_at ?? ''),
+            ];
+        }, self::comments((int) $itin->id));
         return rest_ensure_response([
             'id'       => (int) $itin->id,
             'title'    => $itin->title,
@@ -154,8 +174,12 @@ class TAP_Itinerary_Collab {
 
 
 
-    /** Simple per-IP rate limiter using transients. Returns true if allowed. */
+    /** Per-user/IP rate limiter. Returns true if allowed. */
     private static function rate_limit($key, $max, $window) {
+        if (class_exists('TAP_Rate_Limit')) {
+            $uid = get_current_user_id();
+            return !TAP_Rate_Limit::too_many($key, $max, $window, $uid ? 'u' . $uid : '');
+        }
         $ip = isset($_SERVER['REMOTE_ADDR']) ? sanitize_text_field(wp_unslash($_SERVER['REMOTE_ADDR'])) : 'unknown';
         $transient = 'tap_rl_' . md5($key . '|' . $ip);
         $count = (int) get_transient($transient);
@@ -167,6 +191,9 @@ class TAP_Itinerary_Collab {
     }
 
     public static function rest_vote($request) {
+        if (!self::can_write()) {
+            return new WP_Error('rest_forbidden', __('No autorizado.', 'travel-agency-platform'), ['status' => rest_authorization_required_code()]);
+        }
         if (!self::rate_limit('itin_vote', 20, 60)) {
             return new WP_Error('rate_limited', __('Demasiadas solicitudes. Intenta más tarde.', 'travel-agency-platform'), ['status' => 429]);
         }
@@ -175,17 +202,25 @@ class TAP_Itinerary_Collab {
         $itin   = self::by_token($token);
         if (!$itin) return new WP_Error('not_found', __('Itinerario no encontrado.', 'travel-agency-platform'), ['status' => 404]);
         $service_id = absint($params['service_id'] ?? 0);
-        $email      = sanitize_email($params['email'] ?? '');
-        $name       = sanitize_text_field($params['name'] ?? '');
         $vote       = (int) ($params['vote'] ?? 1);
-        if (!$service_id || !$email) {
+        if (!$service_id || !in_array($vote, [-1, 1], true)
+            || !in_array($service_id, self::itinerary_service_ids($itin), true)) {
             return new WP_Error('invalid', __('Datos inválidos.', 'travel-agency-platform'), ['status' => 400]);
         }
+        $user  = wp_get_current_user();
+        $email = sanitize_email((string) $user->user_email);
+        if (!$email) {
+            return new WP_Error('invalid', __('Datos inválidos.', 'travel-agency-platform'), ['status' => 400]);
+        }
+        $name = sanitize_text_field((string) ($user->display_name ?: ($params['name'] ?? '')));
         $id = self::vote((int) $itin->id, $service_id, $email, $name, $vote);
         return rest_ensure_response(['id' => $id]);
     }
 
     public static function rest_comment($request) {
+        if (!self::can_write()) {
+            return new WP_Error('rest_forbidden', __('No autorizado.', 'travel-agency-platform'), ['status' => rest_authorization_required_code()]);
+        }
         if (!self::rate_limit('itin_comment', 20, 60)) {
             return new WP_Error('rate_limited', __('Demasiadas solicitudes. Intenta más tarde.', 'travel-agency-platform'), ['status' => 429]);
         }
@@ -197,11 +232,21 @@ class TAP_Itinerary_Collab {
         $token  = sanitize_text_field($params['token'] ?? '');
         $itin   = self::by_token($token);
         if (!$itin) return new WP_Error('not_found', __('Itinerario no encontrado.', 'travel-agency-platform'), ['status' => 404]);
-        $user_id = get_current_user_id();
-        $name    = sanitize_text_field($params['name'] ?? '');
+        $user    = wp_get_current_user();
+        $user_id = (int) $user->ID;
+        $name    = sanitize_text_field((string) ($user->display_name ?: ($params['name'] ?? '')));
         $comment = sanitize_textarea_field($params['comment'] ?? '');
         if ('' === $comment) {
             return new WP_Error('invalid', __('Comentario vacío.', 'travel-agency-platform'), ['status' => 400]);
+        }
+        if (function_exists('mb_strlen') ? mb_strlen($comment) > 2000 : strlen($comment) > 2000) {
+            return new WP_Error('invalid', __('Datos inválidos.', 'travel-agency-platform'), ['status' => 400]);
+        }
+        if (class_exists('TAP_Moderation')) {
+            $hit = TAP_Moderation::assess($comment, 'review');
+            if (TAP_Moderation::OK !== $hit['status']) {
+                return new WP_Error('blocked', __('Tu publicación no pasó los controles de seguridad.', 'travel-agency-platform'), ['status' => 400]);
+            }
         }
         $id = self::add_comment((int) $itin->id, $user_id, $name, $comment);
         return rest_ensure_response(['id' => $id]);
@@ -222,9 +267,11 @@ class TAP_Itinerary_Collab {
             return '<p>' . __('Itinerario no encontrado.', 'travel-agency-platform') . '</p>';
         }
         $ids = json_decode($itin->service_ids, true) ?: [];
+        $can_write = is_user_logged_in();
+        $rest_nonce = $can_write ? wp_create_nonce('wp_rest') : '';
         ob_start();
         ?>
-        <div class="tap-itinerary-share" data-token="<?php echo esc_attr($token); ?>">
+        <div class="tap-itinerary-share" data-token="<?php echo esc_attr($token); ?>" data-nonce="<?php echo esc_attr($rest_nonce); ?>">
             <h2><?php echo esc_html($itin->title); ?></h2>
             <p class="tap-agency-meta"><?php /* translators: %d: number of services */ echo esc_html(sprintf(__(' %d servicios', 'travel-agency-platform'), count($ids))); ?></p>
             <ul class="tap-itinerary-share-list" style="list-style:none;padding:0;display:grid;gap:12px;">
@@ -240,10 +287,12 @@ class TAP_Itinerary_Collab {
                             <strong><?php echo esc_html($p->post_title); ?></strong>
                             <div class="tap-itinerary-share-votes" data-service-id="<?php echo (int) $sid; ?>" style="font-size:var(--tap-text-sm);color:var(--tap-neutral-500);margin-top:4px;">Cargando votos…</div>
                         </div>
+                        <?php if ($can_write): ?>
                         <div class="tap-itinerary-share-actions" style="display:flex;gap:6px;">
                             <button type="button" class="tap-btn tap-btn-sm tap-vote-btn" data-vote="1" data-service-id="<?php echo (int) $sid; ?>">👍</button>
                             <button type="button" class="tap-btn tap-btn-sm tap-vote-btn" data-vote="-1" data-service-id="<?php echo (int) $sid; ?>">👎</button>
                         </div>
+                        <?php endif; ?>
                     </li>
                 <?php endforeach; ?>
             </ul>
@@ -251,12 +300,16 @@ class TAP_Itinerary_Collab {
             <div class="tap-itinerary-share-comments" style="margin-top:24px;">
                 <h3><?php esc_html_e('Comentarios', 'travel-agency-platform'); ?></h3>
                 <div id="tap-itin-comments" style="display:grid;gap:8px;"></div>
+                <?php if ($can_write): ?>
                 <form id="tap-itin-comment-form" style="margin-top:12px;display:grid;gap:8px;">
                     <input type="hidden" name="tap_hp" value="" aria-hidden="true" autocomplete="off" tabindex="-1">
                     <input type="text" name="name" placeholder="<?php esc_attr_e('Tu nombre', 'travel-agency-platform'); ?>" style="padding:8px 12px;border:1px solid var(--tap-border);border-radius:var(--tap-radius-md);">
                     <textarea name="comment" rows="3" placeholder="<?php esc_attr_e('Comentario…', 'travel-agency-platform'); ?>" style="padding:8px 12px;border:1px solid var(--tap-border);border-radius:var(--tap-radius-md);"></textarea>
                     <button type="submit" class="tap-btn tap-btn-sm tap-btn-primary"><?php esc_html_e('Comentar', 'travel-agency-platform'); ?></button>
                 </form>
+                <?php else: ?>
+                <p class="tap-agency-meta"><?php esc_html_e('Inicia sesión para participar.', 'travel-agency-platform'); ?></p>
+                <?php endif; ?>
             </div>
         </div>
         <script>
@@ -283,7 +336,10 @@ class TAP_Itinerary_Collab {
                         (d.comments || []).forEach(function(c){
                             var div = document.createElement('div');
                             div.style.cssText = 'padding:8px 12px;background:var(--tap-surface-muted);border-radius:var(--tap-radius-md);font-size:var(--tap-text-sm);';
-                            div.innerHTML = '<strong>' + (c.author_name || 'Anónimo') + '</strong>: ' + c.comment;
+                            var strong = document.createElement('strong');
+                            strong.textContent = c.author_name || 'Anónimo';
+                            div.appendChild(strong);
+                            div.appendChild(document.createTextNode(': ' + (c.comment || '')));
                             cbox.appendChild(div);
                         });
                     }
@@ -292,14 +348,15 @@ class TAP_Itinerary_Collab {
             load();
             root.querySelectorAll('.tap-vote-btn').forEach(function(btn){
                 btn.addEventListener('click', function(){
-                    var email = prompt('Tu email para votar:');
-                    if (!email) return;
                     var fd = new FormData();
                     fd.append('token', token);
                     fd.append('service_id', btn.dataset.serviceId);
-                    fd.append('email', email);
                     fd.append('vote', btn.dataset.vote);
-                    fetch(base + 'itinerary/vote', {method:'POST', body:fd})
+                    fetch(base + 'itinerary/vote', {
+                        method: 'POST',
+                        body: fd,
+                        headers: {'X-WP-Nonce': root.dataset.nonce || ''}
+                    })
                     .then(function(){ load(); });
                 });
             });
@@ -309,7 +366,11 @@ class TAP_Itinerary_Collab {
                     e.preventDefault();
                     var fd = new FormData(cform);
                     fd.append('token', token);
-                    fetch(base + 'itinerary/comment', {method:'POST', body:fd})
+                    fetch(base + 'itinerary/comment', {
+                        method: 'POST',
+                        body: fd,
+                        headers: {'X-WP-Nonce': root.dataset.nonce || ''}
+                    })
                     .then(function(){ cform.reset(); load(); });
                 });
             }

@@ -139,6 +139,53 @@ TAP_Localization::set_lang('es');
 $es = __('Total estimado', 'travel-agency-platform');
 tap_t_assert('Total estimado' === $es, 'ES identity for Total estimado');
 
+// ---- shared itinerary: writes require auth, votes/comments validated --------
+$collab_user = tap_t_make_subscriber();
+$collab = TAP_Itinerary_Collab::create($collab_user, 'Collab E2E ' . $pref, [(int) $s1]);
+tap_t_assert(!empty($collab['token']) && !empty($collab['id']), 'collaborative itinerary created');
+$collab_token = (string) ($collab['token'] ?? '');
+$collab_id = (int) ($collab['id'] ?? 0);
+
+wp_set_current_user(0);
+$anon_vote = tap_t_rest('POST', '/tap/v1/itinerary/vote', [
+    'token' => $collab_token, 'service_id' => (int) $s1, 'email' => 'anon@example.test', 'vote' => 1,
+]);
+tap_t_assert('' !== tap_t_rest_error_code($anon_vote), 'anonymous itinerary vote is rejected');
+$anon_comment = tap_t_rest('POST', '/tap/v1/itinerary/comment', [
+    'token' => $collab_token, 'name' => 'Anon', 'comment' => 'spam',
+]);
+tap_t_assert('' !== tap_t_rest_error_code($anon_comment), 'anonymous itinerary comment is rejected');
+
+wp_set_current_user($collab_user);
+$bad_vote = tap_t_rest('POST', '/tap/v1/itinerary/vote', [
+    'token' => $collab_token, 'service_id' => (int) $s1, 'vote' => 5,
+]);
+tap_t_assert('invalid' === tap_t_rest_error_code($bad_vote), 'out-of-range itinerary vote is rejected');
+$foreign_vote = tap_t_rest('POST', '/tap/v1/itinerary/vote', [
+    'token' => $collab_token, 'service_id' => 999999, 'vote' => 1,
+]);
+tap_t_assert('invalid' === tap_t_rest_error_code($foreign_vote), 'vote for a service outside the itinerary is rejected');
+$good_vote = tap_t_rest('POST', '/tap/v1/itinerary/vote', [
+    'token' => $collab_token, 'service_id' => (int) $s1, 'vote' => 1,
+]);
+tap_t_assert('' === tap_t_rest_error_code($good_vote), 'authenticated itinerary vote is accepted');
+$good_comment = tap_t_rest('POST', '/tap/v1/itinerary/comment', [
+    'token' => $collab_token, 'comment' => 'Buen plan',
+]);
+tap_t_assert('' === tap_t_rest_error_code($good_comment), 'authenticated itinerary comment is accepted');
+$collab_read = tap_t_rest('GET', '/tap/v1/itinerary/' . $collab_token);
+$collab_data = tap_t_rest_data($collab_read);
+$first_comment = $collab_data['comments'][0] ?? [];
+tap_t_assert(is_array($first_comment) && !empty($first_comment) && !array_key_exists('user_id', $first_comment), 'public itinerary comments do not expose user_id');
+wp_set_current_user(0);
+
+if ($collab_id) {
+    $wpdb->delete(TAP_Itinerary_Collab::table_comments(), ['itinerary_id' => $collab_id]);
+    $wpdb->delete(TAP_Itinerary_Collab::table_votes(), ['itinerary_id' => $collab_id]);
+    $wpdb->delete(TAP_Itinerary_Collab::table_itineraries(), ['id' => $collab_id]);
+}
+if ($collab_user) { wp_delete_user((int) $collab_user); }
+
 // ---- cleanup ----
 foreach ([$s1, $s2, $s3, $s4, $s5, $s6, $s7, $agOk, $agNo] as $id) {
     wp_delete_post($id, true);
