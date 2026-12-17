@@ -6,6 +6,24 @@ The format follows [Keep a Changelog](https://keepachangelog.com/) and the proje
 
 ---
 
+## [1.39.24] — 2026-12-17
+
+### Security / hardening (audit priority 3)
+- CSP default policy adds `frame-ancestors 'self'` and `form-action 'self'`;
+  shipped defaults migrate automatically (`POLICY_VERSION` 3). Custom
+  policies are left untouched.
+- Launch Check now flags report-only/permissive CSP, disabled HSTS on HTTPS
+  and missing real cron (`DISABLE_WP_CRON`).
+- Inline asset extraction: theme fonts CSS externalized (was 23 KB inline in
+  `header.php`), service-worker cleanup and scroll-to-top moved to `main.js`;
+  language/currency selectors, lead form, support search and push subscribe
+  moved to `public.js` (no inline scripts/`onchange` there).
+- Docs: accurate header/Cloudflare/HostGator HSTS + cron runbook in
+  `docs/SEGURIDAD-HEADERS.md` and `docs/PRODUCTION_CHECKLIST.md`.
+- Audit priority-1/2 fixes shipped in commits `dfc48e4` and `90dff56`
+  (visibility, itinerary, media/legal auth, public pricing, forum, ARCO,
+  login lockout, SSRF pinning, webhook amount validation).
+
 ## [1.39.0] — 2026-11-30
 
 ### Performance

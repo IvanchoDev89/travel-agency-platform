@@ -13,32 +13,11 @@
         } catch (e) {}
     })();
     </script>
-    <style id="tap-fonts-inline">
-<?php
-$fonts_css = file_get_contents(get_template_directory() . '/assets/fonts/fonts.css');
-// Every src in fonts.css is a bare filename, so resolve them all at once.
-$fonts_css = str_replace('url(', 'url(' . get_template_directory_uri() . '/assets/fonts/', $fonts_css);
-echo $fonts_css;
-?>
-    body { font-family: var(--tap-font-sans, 'Plus Jakarta Sans'), sans-serif !important; }
-    h1, h2, h3, h4, h5, h6, .tap-landing-hero-title, .tap-landing-head h2, .tap-landing-itinerary-copy h2, .tap-landing-cta-card h2, .tap-post-header h1, .tap-post-content h2,
-    .tap-acc-title, .tap-listing-title, .tap-destmap-item-title, .tap-destmap-detail-title, .tap-similar-title, .tap-acc-card h3, .tap-service-card h3 { font-family: var(--tap-font-serif, 'Inter'), sans-serif !important; letter-spacing: -0.02em; }
-    </style>
     <?php wp_head(); ?>
 <link rel="manifest" href="<?php echo esc_url(get_template_directory_uri() . '/assets/manifest.json'); ?>">
 <meta name="theme-color" content="#0f766e">
 <link rel="preconnect" href="https://images.pexels.com" crossorigin>
 <link rel="dns-prefetch" href="https://images.pexels.com">
-<script>
-// Unregister any previously-registered service workers (PWA removed).
-if ('serviceWorker' in navigator) {
-    window.addEventListener('load', function() {
-        navigator.serviceWorker.getRegistrations().then(function(regs) {
-            return Promise.all(regs.map(function(r) { return r.unregister(); }));
-        }).catch(function(){});
-    });
-}
-</script>
 </head>
 <body <?php body_class(); ?>>
 <?php wp_body_open(); ?>

@@ -64,7 +64,8 @@ the patched releases above.
 - **Input sanitization:** All user input is sanitized (`sanitize_text_field`, `sanitize_email`, `intval`, etc.).
 - **Output escaping:** All output is escaped (`esc_html`, `esc_attr`, `esc_url`, `esc_js`).
 - **SQL:** All queries use `$wpdb->prepare()` with placeholders.
-- **CSP:** Content Security Policy is in report-only mode by default (enforcing would break third-party font/worker sources). Review reports before switching to `enforce`.
+- **CSP:** Content Security Policy is in report-only mode by default. The default policy still contains `'unsafe-inline'`/`'unsafe-eval'` while inline scripts/styles and `onclick` handlers are being extracted; Launch Check warns until the policy is made restrictive and switched to `enforce`. Review reports in staging before enforcing.
+- **HSTS:** sent only over HTTPS (`is_ssl()`), with `max-age=31536000; includeSubDomains`; verify the final header at the edge (Cloudflare/HostGator) with `curl -sI`.
 - **Site hardening:** XML-RPC disabled, anonymous `/wp/v2/users` enumeration blocked and author archives redirected (`TAP_Site_Hardening`).
 - **Anti-spam:** honeypot + rate limits on client chat, Q&A and itinerary comments; moderation for Q&A and reviews.
 - **Payments:** PCI scope is minimized via hosted checkout / client-side tokenization. Raw card data never touches the server.

@@ -4409,3 +4409,8 @@ html.dark .tap-destmap-popup--service .tap-destmap-popup-type {
 @media (max-width: 600px) {
     .tap-landing-testimonials, .tap-landing-gallery { padding: 28px 14px; }
 }
+
+
+/* Selector + push status styles (replaces inline style attributes for CSP). */
+.tap-lang-select, .tap-currency-select { padding: 6px 10px; border: 1px solid var(--tap-border); border-radius: var(--tap-radius-md); background: #fff; font-size: var(--tap-text-sm); }
+.tap-push-status { margin-left: 8px; }

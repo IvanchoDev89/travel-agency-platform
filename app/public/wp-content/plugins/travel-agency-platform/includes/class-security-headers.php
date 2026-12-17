@@ -7,7 +7,7 @@ defined('ABSPATH') || exit;
 class TAP_Security_Headers {
 
     /** Bump when the shipped default policy gains directives. */
-    const POLICY_VERSION = 2;
+    const POLICY_VERSION = 3;
 
     public static function init() {
         add_action('admin_menu', [__CLASS__, 'add_page']);
@@ -22,17 +22,40 @@ class TAP_Security_Headers {
      * that never had the old worker-src directive are left untouched.
      */
     public static function maybe_upgrade_policy() {
-        if ((int) get_option('tap_csp_policy_version', 0) >= self::POLICY_VERSION) {
+        $version = (int) get_option('tap_csp_policy_version', 0);
+        if ($version >= self::POLICY_VERSION) {
             return;
         }
         $stored = (string) get_option('tap_csp_policy', '');
-        if ('' !== $stored && false === strpos($stored, 'manifest-src')) {
+        if ($version < 2 && '' !== $stored && false === strpos($stored, 'manifest-src')) {
             $upgraded = str_replace(
                 "worker-src 'self' blob:;",
                 "worker-src 'self' blob:; manifest-src 'self';",
                 $stored
             );
             if ($upgraded !== $stored) {
+                update_option('tap_csp_policy', $upgraded);
+                $stored = $upgraded;
+            }
+        }
+        // v3 adds clickjacking/form-submission restrictions only to policies
+        // that still look like the shipped baseline; custom policies stay put.
+        if ($version < 3 && '' !== $stored
+            && false !== strpos($stored, "default-src 'self';")
+            && false !== strpos($stored, "object-src 'none'; base-uri 'self';")
+            && false !== strpos($stored, 'report-uri ')) {
+            $add = '';
+            if (false === strpos($stored, 'frame-ancestors')) {
+                $add .= "frame-ancestors 'self'; ";
+            }
+            if (false === strpos($stored, 'form-action')) {
+                $add .= "form-action 'self'; ";
+            }
+            if ('' !== $add) {
+                $pos = strpos($stored, 'report-uri ');
+                $upgraded = false !== $pos
+                    ? substr($stored, 0, $pos) . $add . substr($stored, $pos)
+                    : rtrim($stored, ' ') . ' ' . $add;
                 update_option('tap_csp_policy', $upgraded);
             }
         }
@@ -82,7 +105,34 @@ class TAP_Security_Headers {
 
     public static function default_policy() {
         $report_url = rest_url('tap/v1/csp-report');
-        return "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.paypal.com https://www.sandbox.paypal.com https://www.paypalobjects.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self' https://api.paypal.com https://api.sandbox.paypal.com; frame-src 'self' https://www.paypal.com https://www.sandbox.paypal.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; report-uri {$report_url};";
+        return "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.paypal.com https://www.sandbox.paypal.com https://www.paypalobjects.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self' https://api.paypal.com https://api.sandbox.paypal.com; frame-src 'self' https://www.paypal.com https://www.sandbox.paypal.com; frame-ancestors 'self'; form-action 'self'; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; report-uri {$report_url};";
+    }
+
+    /** Launch Check advisories for CSP/HSTS configuration. */
+    public static function launch_issues() {
+        $issues = [];
+        $mode = self::mode();
+        if ('report-only' === $mode) {
+            $issues[] = [
+                'label'  => __('CSP en modo solo reporte', 'travel-agency-platform'),
+                'detail' => __("Revisa los reportes CSP y cambia el modo a \"Aplicar\" cuando la política deje de necesitar 'unsafe-inline'/'unsafe-eval'.", 'travel-agency-platform'),
+            ];
+        } elseif ('enforce' === $mode) {
+            $policy = self::policy();
+            if (false !== strpos($policy, "'unsafe-inline'") || false !== strpos($policy, "'unsafe-eval'")) {
+                $issues[] = [
+                    'label'  => __('CSP aplicada con directivas permisivas', 'travel-agency-platform'),
+                    'detail' => __("La CSP aplicada aún permite 'unsafe-inline' o 'unsafe-eval'; extrae los scripts/estilos inline y los eventos onclick antes de retirarlos para obtener protección XSS real.", 'travel-agency-platform'),
+                ];
+            }
+        }
+        if (is_ssl() && !(bool) get_option('tap_hsts_enabled', true)) {
+            $issues[] = [
+                'label'  => __('HSTS desactivado', 'travel-agency-platform'),
+                'detail' => __('El sitio usa HTTPS pero HSTS está desactivado; actívalo en Seguridad HTTP para forzar HTTPS en los navegadores.', 'travel-agency-platform'),
+            ];
+        }
+        return $issues;
     }
 
     public static function mode() {

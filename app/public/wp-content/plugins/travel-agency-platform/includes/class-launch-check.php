@@ -67,6 +67,19 @@ class TAP_Launch_Check {
             ];
         }
 
+        if (!defined('DISABLE_WP_CRON') || !DISABLE_WP_CRON) {
+            $issues[] = [
+                'label'  => __('WP-Cron sin cron real', 'travel-agency-platform'),
+                'detail' => __('Define DISABLE_WP_CRON en wp-config.php y programa una tarea del hosting cada 5 minutos que ejecute wp-cron.php (necesario para hold sweep y recordatorios).', 'travel-agency-platform'),
+            ];
+        }
+
+        if (class_exists('TAP_Security_Headers') && method_exists('TAP_Security_Headers', 'launch_issues')) {
+            foreach (TAP_Security_Headers::launch_issues() as $issue) {
+                $issues[] = $issue;
+            }
+        }
+
         if (defined('WP_ENVIRONMENT_TYPE') && 'local' === WP_ENVIRONMENT_TYPE) {
             $issues[] = [
                 'label' => __('Entorno local', 'travel-agency-platform'),

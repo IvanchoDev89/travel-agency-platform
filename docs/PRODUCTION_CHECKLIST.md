@@ -84,7 +84,7 @@ Nginx / PHP:
 
 - [ ] `server_tokens off;` en la config de Nginx.
 - [ ] Redirección HTTP → HTTPS y HSTS (tras confirmar que todo funciona).
-- [ ] Cabeceras de seguridad (CSP del plugin está en *report-only*; revisar reportes antes de ponerla `enforce` — ver `SECURITY.md`).
+- [ ] Cabeceras de seguridad: el plugin emite HSTS/CSP (CSP en `report-only` por defecto; revisar reportes antes de `enforce`; ver `docs/SEGURIDAD-HEADERS.md`). No duplicar cabeceras en el proxy sin revisar.
 - [ ] PHP 8.2/8.3 soportado, `display_errors = Off`, `expose_php = Off`, OPcache activo.
 - [ ] Sin paquetes innecesarios (superficie de ataque mínima).
 
@@ -100,6 +100,9 @@ Nginx / PHP:
 ## 3. Endurecimiento de WordPress
 
 - [ ] WordPress core, tema y plugins **al día**; activar actualizaciones automáticas de seguridad.
+- [ ] **Cron real configurado** (HostGator): `define( 'DISABLE_WP_CRON', true );` en `wp-config.php` y una tarea cPanel cada 5 min ejecutando `wp-cron.php` (ver `docs/SEGURIDAD-HEADERS.md`). Sin esto `tap_hold_sweep_hook` y los recordatorios dependen del tráfico web.
+- [ ] **HSTS/HTTPS verificado desde fuera**: `https://` redirige desde `http://`, HSTS presente en `curl -sI`, Cloudflare en SSL **Full (strict)** + Always Use HTTPS.
+- [ ] **CSP**: revisar reportes en staging con `report-only`; pasar a `enforce` solo cuando el Launch Check no marque directivas permisivas (`unsafe-inline`/`unsafe-eval`).
 - [ ] **2FA obligatoria** en todas las cuentas con `administrator` y `tap_agency_admin`.
 - [ ] Revisar usuarios: eliminar cuentas de prueba, sin usuarios `admin`, contraseñas fuertes.
 - [ ] XML-RPC desactivado (ya lo hace `TAP_Site_Hardening`), enumeración de `/wp/v2/users` bloqueada, archives de autor redirigidos.
@@ -120,6 +123,7 @@ Definir en `wp-config.php` (constantes) o variables de entorno. **Nunca** en el 
 | `admin_email` real y monitorizado | WP → Ajustes Generales | ⏳ pendiente (Launch Check lo marca) |
 | `tap_privacy_contact` real | WP → Ajustes → Privacidad | ⏳ pendiente (Launch Check lo marca) |
 | `TAP_SMTP_HOST` / `TAP_SMTP_USER` / `TAP_SMTP_PASS` | `wp-config.php` | ⏳ pendiente (Launch Check lo marca) |
+| `DISABLE_WP_CRON` + cron cPanel cada 5 min | `wp-config.php` + hosting | ⏳ pendiente (Launch Check lo marca) |
 | `ONVO_PUBLISHABLE_KEY` / `ONVO_SECRET_KEY` / webhook secret | `wp-config.php` | ⚠️ hay claves de **prueba**; faltan live |
 | PayPal live + webhook ID | `wp-config.php` / ajustes | ⚠️ no configurado |
 | `TAP_PEXELS_API_KEY` | `wp-config.php` | revisar si se usa |
@@ -176,7 +180,7 @@ Tras cualquier exposición accidental: **rotar la credencial**, no borrar el com
 
 - [ ] **Launch Check** en 0 issues (URLs reales, correo legal, `admin_email`, HTTPS, SMTP, entorno).
 - [ ] Todos los chequeos verdes: `lint.sh`, PHPCS, i18n, ajax-nonce, includes, `composer audit`.
-- [ ] E2E (**solo en staging desechable**, nunca en producción): 61/61 suites.
+- [ ] E2E (**solo en staging desechable**, nunca en producción): 100/100 suites.
 - [ ] Probar flujo completo de reserva, correos transaccionales (llegan y no caen en spam) y webhooks.
 - [ ] Probar pagos en modo **test** y luego el paso a **live** con montos mínimos.
 - [ ] Probar panel de agencia: finanzas, promos con admin vs empleado, REST público.
@@ -199,7 +203,7 @@ No se considera "listo para producción" hasta que **todo** esto sea verde:
 
 - [ ] Launch Check: 0 issues.
 - [ ] CI y Security workflows en verde en `master`.
-- [ ] 61/61 suites E2E en staging.
+- [ ] 100/100 suites E2E en staging.
 - [ ] Backups restaurados con éxito al menos una vez.
 - [ ] 2FA activo en todos los admins.
 - [ ] Secretos rotados si alguna vez estuvieron expuestos.

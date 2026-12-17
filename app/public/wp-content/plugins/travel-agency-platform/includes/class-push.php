@@ -425,49 +425,8 @@ class TAP_Push {
         }
         ob_start();
         ?>
-        <button type="button" id="tap-push-subscribe" class="tap-btn tap-btn-sm tap-btn-primary"><?php esc_html_e('Activar notificaciones', 'travel-agency-platform'); ?></button>
-        <span id="tap-push-status" class="tap-agency-meta" style="margin-left:8px;"></span>
-        <script>
-        (function(){
-            var btn = document.getElementById('tap-push-subscribe');
-            var status = document.getElementById('tap-push-status');
-            if (!btn) return;
-            if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
-                if (status) status.textContent = 'Tu navegador no soporta notificaciones push.';
-                btn.disabled = true;
-                return;
-            }
-            var swUrl = '<?php echo esc_js(TAP_PLUGIN_URL); ?>assets/sw.js';
-            var vapidPublic = '<?php echo esc_js(self::vapid_public()); ?>';
-            function urlB64ToUint8Array(base64String) {
-                var padding = '='.repeat((4 - base64String.length % 4) % 4);
-                var base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
-                var rawData = window.atob(base64);
-                var outputArray = new Uint8Array(rawData.length);
-                for (var i = 0; i < rawData.length; ++i) outputArray[i] = rawData.charCodeAt(i);
-                return outputArray;
-            }
-            navigator.serviceWorker.register(swUrl).then(function (reg) {
-                btn.addEventListener('click', function () {
-                    Notification.requestPermission().then(function (perm) {
-                        if (perm !== 'granted') { if (status) status.textContent = 'Permiso denegado.'; return; }
-                        reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlB64ToUint8Array(vapidPublic) })
-                        .then(function (sub) {
-                            var json = sub.toJSON();
-                            var fd = new FormData();
-                            fd.append('action', 'tap_push_subscribe_client');
-                            fd.append('endpoint', json.endpoint);
-                            fd.append('p256dh', json.keys.p256dh);
-                            fd.append('auth', json.keys.auth);
-                            fd.append('nonce', (window.tapDash && window.tapDash.nonce) || (window.tapAgencyWizard && window.tapAgencyWizard.listingNonce) || '');
-                            fetch((window.tapDash && window.tapDash.ajax_url) || '/wp-admin/admin-ajax.php', {method:'POST', body:fd, credentials:'same-origin'})
-                            .then(function(){ if (status) status.textContent = 'Notificaciones activadas.'; btn.disabled = true; });
-                        });
-                    });
-                });
-            }).catch(function (e) { if (status) status.textContent = 'Error: ' + e.message; });
-        })();
-        </script>
+        <button type="button" id="tap-push-subscribe" class="tap-btn tap-btn-sm tap-btn-primary" data-sw-url="<?php echo esc_attr(TAP_PLUGIN_URL . 'assets/sw.js'); ?>" data-vapid="<?php echo esc_attr(self::vapid_public()); ?>"><?php esc_html_e('Activar notificaciones', 'travel-agency-platform'); ?></button>
+        <span id="tap-push-status" class="tap-agency-meta tap-push-status"></span>
         <?php
         return ob_get_clean();
     }

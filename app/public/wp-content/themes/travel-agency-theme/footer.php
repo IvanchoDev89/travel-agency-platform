@@ -67,21 +67,6 @@
 <button type="button" id="tap-scroll-top" class="tap-scroll-top" aria-label="<?php esc_attr_e('Volver arriba', 'travel-agency-platform'); ?>" title="<?php esc_attr_e('Volver arriba', 'travel-agency-platform'); ?>">
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="18 15 12 9 6 15"/></svg>
 </button>
-<script>
-(function(){
-    var btn = document.getElementById('tap-scroll-top');
-    if (!btn) return;
-    function toggle() {
-        if (window.scrollY > 300) btn.classList.add('is-visible');
-        else btn.classList.remove('is-visible');
-    }
-    window.addEventListener('scroll', toggle, {passive: true});
-    toggle();
-    btn.addEventListener('click', function() {
-        window.scrollTo({top: 0, behavior: 'smooth'});
-    });
-})();
-</script>
 <?php
 // Optional privacy-friendly analytics (Plausible). Configure the script URL
 // in Customizer -> Footer; leave empty to disable. No cookies, GDPR-friendly.

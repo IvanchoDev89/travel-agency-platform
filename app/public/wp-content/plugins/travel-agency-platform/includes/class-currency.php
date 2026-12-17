@@ -187,21 +187,11 @@ class TAP_Currency {
         $current = self::user_currency();
         ob_start();
         ?>
-        <select id="tap-currency-selector" onchange="tapSetCurrency(this.value)" style="padding:6px 10px;border:1px solid var(--tap-border);border-radius:var(--tap-radius-md);background:#fff;font-size:var(--tap-text-sm);">
+        <select id="tap-currency-selector" class="tap-currency-select">
             <?php foreach ($currencies as $c): ?>
                 <option value="<?php echo esc_attr($c->code); ?>" <?php selected($current, $c->code); ?>><?php echo esc_html($c->code . ' ' . $c->symbol); ?></option>
             <?php endforeach; ?>
         </select>
-        <script>
-        function tapSetCurrency(code) {
-            var fd = new FormData();
-            fd.append('action', 'tap_set_currency');
-            fd.append('currency', code);
-            fd.append('nonce', (window.tapDash && window.tapDash.nonce) || (window.tapAgencyWizard && window.tapAgencyWizard.listingNonce) || '');
-            fetch((window.tapDash && window.tapDash.ajax_url) || (window.ajaxurl || '/wp-admin/admin-ajax.php'), {method:'POST', body:fd, credentials:'same-origin'})
-            .then(function(){ window.location.reload(); });
-        }
-        </script>
         <?php
         return ob_get_clean();
     }

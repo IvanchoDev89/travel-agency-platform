@@ -23,7 +23,7 @@ require_once __DIR__ . '/includes/support-email.php';
 require_once __DIR__ . '/includes/class-llms.php';
 require_once __DIR__ . '/includes/class-simple-pdf.php';
 
-define('TAP_VERSION', '1.39.23');
+define('TAP_VERSION', '1.39.24');
 define('TAP_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('TAP_PLUGIN_URL', plugin_dir_url(__FILE__));
 
@@ -549,6 +549,12 @@ final class TravelAgencyPlatform {
             'chatIntro'      => __('¡Hola! Soy el asistente de viajes. Pregunta por alojamientos, tours, bonos o agencias, o toca una sugerencia.', 'travel-agency-platform'),
             'chatThinking'   => __('Pensando…', 'travel-agency-platform'),
             'chatError'      => __('Hubo un problema. Inténtalo de nuevo.', 'travel-agency-platform'),
+            'leadNameEmail'  => __('Completa tu nombre y correo.', 'travel-agency-platform'),
+            'leadSending'    => __('Enviando…', 'travel-agency-platform'),
+            'leadSent'       => __('Mensaje enviado. La agencia te contactará pronto.', 'travel-agency-platform'),
+            'leadError'      => __('No se pudo enviar el mensaje.', 'travel-agency-platform'),
+            'leadConnError'  => __('Error de conexión. Inténtalo de nuevo.', 'travel-agency-platform'),
+            'supportEmpty'   => __('No se encontraron resultados.', 'travel-agency-platform'),
         ]);
     }
 

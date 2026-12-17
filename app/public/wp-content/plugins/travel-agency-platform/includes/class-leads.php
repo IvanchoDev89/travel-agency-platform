@@ -293,41 +293,6 @@ class TAP_Leads {
                 <p class="tap-lead-msg" aria-live="polite"></p>
             </form>
         </div>
-        <script>
-        (function () {
-            var wrap = document.querySelector('.tap-lead-form-wrap[data-agency="<?php echo (int) $agency_id; ?>"]');
-            if (!wrap) return;
-            var form = wrap.querySelector('.tap-lead-form');
-            var msg = wrap.querySelector('.tap-lead-msg');
-            form.addEventListener('submit', function (e) {
-                e.preventDefault();
-                msg.textContent = '';
-                if (!form.tap_name.value.trim() || !form.tap_email.value.trim()) {
-                    msg.textContent = '<?php echo esc_js(__('Completa tu nombre y correo.', 'travel-agency-platform')); ?>';
-                    msg.style.color = '#b91c1c';
-                    return;
-                }
-                var fd = new FormData(form);
-                msg.textContent = '<?php echo esc_js(__('Enviando…', 'travel-agency-platform')); ?>';
-                fetch('<?php echo esc_url(admin_url('admin-ajax.php')); ?>', { method: 'POST', body: fd, credentials: 'same-origin' })
-                    .then(function (r) { return r.json(); })
-                    .then(function (res) {
-                        if (res && res.success) {
-                            msg.textContent = '<?php echo esc_js(__('Mensaje enviado. La agencia te contactará pronto.', 'travel-agency-platform')); ?>';
-                            msg.style.color = '#047857';
-                            form.reset();
-                        } else {
-                            msg.textContent = (res && res.data && res.data.message) ? res.data.message : '<?php echo esc_js(__('No se pudo enviar el mensaje.', 'travel-agency-platform')); ?>';
-                            msg.style.color = '#b91c1c';
-                        }
-                    })
-                    .catch(function () {
-                        msg.textContent = '<?php echo esc_js(__('Error de conexión. Inténtalo de nuevo.', 'travel-agency-platform')); ?>';
-                        msg.style.color = '#b91c1c';
-                    });
-            });
-        })();
-        </script>
         <?php
         return ob_get_clean();
     }

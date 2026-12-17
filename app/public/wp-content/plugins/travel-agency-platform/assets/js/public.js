@@ -1,3 +1,20 @@
+
+/* Language and currency selectors: delegated handlers + globals kept for
+   backwards compatibility (inline scripts/styles moved here for CSP). */
+window.tapSetLang = window.tapSetLang || function(code) {
+    var u = new URL(window.location.href);
+    u.searchParams.set('lang', code);
+    window.location.href = u.toString();
+};
+window.tapSetCurrency = window.tapSetCurrency || function(code) {
+    var fd = new FormData();
+    fd.append('action', 'tap_set_currency');
+    fd.append('currency', code);
+    fd.append('nonce', (window.tapDash && window.tapDash.nonce) || (window.tapAgencyWizard && window.tapAgencyWizard.listingNonce) || '');
+    fetch((window.tapDash && window.tapDash.ajax_url) || (window.ajaxurl || '/wp-admin/admin-ajax.php'), { method: 'POST', body: fd, credentials: 'same-origin' })
+    .then(function() { window.location.reload(); });
+};
+
 jQuery(document).ready(function($) {
 
     // Escape untrusted strings before any HTML string interpolation. Used for
@@ -418,6 +435,145 @@ jQuery(document).ready(function($) {
         }
     };
 
+    /* ===== Lead form (extracted from inline shortcode script) ===== */
+    var Leads = {
+        init: function() {
+            $(document).on('submit', '.tap-lead-form', function(e) {
+                e.preventDefault();
+                var form = this;
+                var wrap = $(form).closest('.tap-lead-form-wrap')[0] || null;
+                var msg = wrap ? wrap.querySelector('.tap-lead-msg') : null;
+                var i18n = window.tapI18n || {};
+                if (msg) msg.textContent = '';
+                if (!form.tap_name.value.trim() || !form.tap_email.value.trim()) {
+                    if (msg) {
+                        msg.textContent = i18n.leadNameEmail || 'Completa tu nombre y correo.';
+                        msg.style.color = '#b91c1c';
+                    }
+                    return;
+                }
+                var fd = new FormData(form);
+                if (msg) msg.textContent = i18n.leadSending || 'Enviando…';
+                fetch((window.tap_ajax && tap_ajax.ajax_url) || '/wp-admin/admin-ajax.php', { method: 'POST', body: fd, credentials: 'same-origin' })
+                    .then(function(r) { return r.json(); })
+                    .then(function(res) {
+                        if (res && res.success) {
+                            if (msg) {
+                                msg.textContent = i18n.leadSent || 'Mensaje enviado. La agencia te contactará pronto.';
+                                msg.style.color = '#047857';
+                            }
+                            form.reset();
+                        } else if (msg) {
+                            msg.textContent = (res && res.data && res.data.message) ? res.data.message : (i18n.leadError || 'No se pudo enviar el mensaje.');
+                            msg.style.color = '#b91c1c';
+                        }
+                    })
+                    .catch(function() {
+                        if (msg) {
+                            msg.textContent = i18n.leadConnError || 'Error de conexión. Inténtalo de nuevo.';
+                            msg.style.color = '#b91c1c';
+                        }
+                    });
+            });
+        }
+    };
+
+    /* ===== Support center search (extracted from inline shortcode script) ===== */
+    var SupportSearch = {
+        init: function() {
+            var searchInput = document.getElementById('tap-support-search-input');
+            var resultsBox = document.getElementById('tap-support-search-results');
+            if (!searchInput || !resultsBox) return;
+            var i18n = window.tapI18n || {};
+            var timer = null;
+            searchInput.addEventListener('input', function() {
+                clearTimeout(timer);
+                var q = searchInput.value.trim();
+                if (q.length < 3) {
+                    resultsBox.innerHTML = '';
+                    resultsBox.style.display = 'none';
+                    return;
+                }
+                timer = setTimeout(function() {
+                    var fd = new FormData();
+                    fd.append('action', 'tap_search_help');
+                    fd.append('q', q);
+                    fd.append('nonce', (window.tap_ajax || {}).nonce || '');
+                    fetch((window.tap_ajax || {}).ajax_url || '/wp-admin/admin-ajax.php', { method: 'POST', body: fd })
+                        .then(function(r) { return r.json(); })
+                        .then(function(res) {
+                            if (res.success && res.data.html) {
+                                resultsBox.innerHTML = res.data.html;
+                                resultsBox.style.display = 'block';
+                            } else {
+                                resultsBox.innerHTML = '<p class="tap-support-search-empty">' + (i18n.supportEmpty || 'No se encontraron resultados.') + '</p>';
+                                resultsBox.style.display = 'block';
+                            }
+                        })
+                        .catch(function() {
+                            resultsBox.style.display = 'none';
+                        });
+                }, 300);
+            });
+            document.addEventListener('click', function(e) {
+                if (!searchInput.contains(e.target) && !resultsBox.contains(e.target)) {
+                    resultsBox.style.display = 'none';
+                }
+            });
+        }
+    };
+
+    /* ===== Push subscribe button (extracted from inline shortcode script) ===== */
+    var PushSubscribe = {
+        init: function() {
+            var btn = document.getElementById('tap-push-subscribe');
+            var status = document.getElementById('tap-push-status');
+            if (!btn) return;
+            if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+                if (status) status.textContent = 'Tu navegador no soporta notificaciones push.';
+                btn.disabled = true;
+                return;
+            }
+            var swUrl = btn.getAttribute('data-sw-url') || '';
+            var vapidPublic = btn.getAttribute('data-vapid') || '';
+            if (!swUrl || !vapidPublic) return;
+            function urlB64ToUint8Array(base64String) {
+                var padding = '='.repeat((4 - base64String.length % 4) % 4);
+                var base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+                var rawData = window.atob(base64);
+                var outputArray = new Uint8Array(rawData.length);
+                for (var i = 0; i < rawData.length; ++i) outputArray[i] = rawData.charCodeAt(i);
+                return outputArray;
+            }
+            navigator.serviceWorker.register(swUrl).then(function(reg) {
+                btn.addEventListener('click', function() {
+                    Notification.requestPermission().then(function(perm) {
+                        if (perm !== 'granted') { if (status) status.textContent = 'Permiso denegado.'; return; }
+                        reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlB64ToUint8Array(vapidPublic) })
+                        .then(function(sub) {
+                            var json = sub.toJSON();
+                            var fd = new FormData();
+                            fd.append('action', 'tap_push_subscribe_client');
+                            fd.append('endpoint', json.endpoint);
+                            fd.append('p256dh', json.keys.p256dh);
+                            fd.append('auth', json.keys.auth);
+                            fd.append('nonce', (window.tapDash && window.tapDash.nonce) || (window.tapAgencyWizard && window.tapAgencyWizard.listingNonce) || '');
+                            fetch((window.tapDash && window.tapDash.ajax_url) || '/wp-admin/admin-ajax.php', { method: 'POST', body: fd, credentials: 'same-origin' })
+                            .then(function() { if (status) status.textContent = 'Notificaciones activadas.'; btn.disabled = true; });
+                        });
+                    });
+                });
+            }).catch(function(e) { if (status) status.textContent = 'Error: ' + e.message; });
+        }
+    };
+
+    $(document).on('change', '.tap-lang-select', function() {
+        if (window.tapSetLang) window.tapSetLang(this.value);
+    });
+    $(document).on('change', '.tap-currency-select', function() {
+        if (window.tapSetCurrency) window.tapSetCurrency(this.value);
+    });
+
     if (typeof tap_ajax !== 'undefined') {
         tap.init();
         Lightbox.init('.tap-lightbox-trigger');
@@ -425,6 +581,9 @@ jQuery(document).ready(function($) {
         Autocomplete.init();
         Favorites.init();
         Chat.init();
+        Leads.init();
+        SupportSearch.init();
+        PushSubscribe.init();
     }
 });
 

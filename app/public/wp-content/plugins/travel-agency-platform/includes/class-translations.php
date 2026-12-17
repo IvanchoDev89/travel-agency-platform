@@ -108,18 +108,11 @@ class TAP_Translations {
         $current = self::current_lang();
         ob_start();
         ?>
-        <select id="tap-lang-selector" onchange="tapSetLang(this.value)" style="padding:6px 10px;border:1px solid var(--tap-border);border-radius:var(--tap-radius-md);background:#fff;font-size:var(--tap-text-sm);">
+        <select id="tap-lang-selector" class="tap-lang-select">
             <?php foreach (self::languages() as $code => $label): ?>
                 <option value="<?php echo esc_attr($code); ?>" <?php selected($current, $code); ?>><?php echo esc_html($label); ?></option>
             <?php endforeach; ?>
         </select>
-        <script>
-        function tapSetLang(code) {
-            var u = new URL(window.location.href);
-            u.searchParams.set('lang', code);
-            window.location.href = u.toString();
-        }
-        </script>
         <?php
         return ob_get_clean();
     }

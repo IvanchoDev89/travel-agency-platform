@@ -507,3 +507,28 @@
     manageOverflow();
 
 })(jQuery);
+
+
+/* Scroll-to-top button (moved out of an inline footer script). */
+(function() {
+    var btn = document.getElementById('tap-scroll-top');
+    if (!btn) return;
+    function toggle() {
+        if (window.scrollY > 300) btn.classList.add('is-visible');
+        else btn.classList.remove('is-visible');
+    }
+    window.addEventListener('scroll', toggle, { passive: true });
+    toggle();
+    btn.addEventListener('click', function() {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+})();
+
+/* Unregister legacy service workers (PWA removed; moved out of header inline script). */
+if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function() {
+        navigator.serviceWorker.getRegistrations().then(function(regs) {
+            return Promise.all(regs.map(function(r) { return r.unregister(); }));
+        }).catch(function() {});
+    });
+}

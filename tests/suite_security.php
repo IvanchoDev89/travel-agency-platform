@@ -231,9 +231,68 @@ unset($_SERVER['REMOTE_ADDR']);
 
 // ===== N. CSP defaults cover shipped assets ================================
 $policy = TAP_Security_Headers::default_policy();
-foreach (['manifest-src', 'worker-src', "font-src 'self'"] as $needle) {
+foreach (['manifest-src', 'worker-src', "font-src 'self'", "frame-ancestors 'self'", "form-action 'self'"] as $needle) {
     tap_t_assert(false !== strpos($policy, $needle), 'CSP default policy allows ' . $needle);
 }
+
+// Shipped legacy policy migrates to v3 directives without touching custom ones.
+$orig_policy = get_option('tap_csp_policy', null);
+$orig_policy_ver = get_option('tap_csp_policy_version', null);
+$legacy_policy = "default-src 'self'; script-src 'self' 'unsafe-inline' https://www.paypal.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self' https://api.paypal.com; frame-src 'self' https://www.paypal.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; report-uri https://example.test/report;";
+update_option('tap_csp_policy', $legacy_policy);
+update_option('tap_csp_policy_version', 2, false);
+TAP_Security_Headers::maybe_upgrade_policy();
+$upgraded_policy = (string) get_option('tap_csp_policy', '');
+tap_t_assert(false !== strpos($upgraded_policy, "frame-ancestors 'self';")
+    && false !== strpos($upgraded_policy, "form-action 'self';")
+    && strpos($upgraded_policy, 'form-action') < strpos($upgraded_policy, 'report-uri'),
+    'legacy CSP policy migrates frame-ancestors/form-action before report-uri');
+tap_t_assert(3 === (int) get_option('tap_csp_policy_version', 0), 'CSP policy version upgrades to 3');
+if (null === $orig_policy) { delete_option('tap_csp_policy'); } else { update_option('tap_csp_policy', $orig_policy); }
+if (null === $orig_policy_ver) { delete_option('tap_csp_policy_version'); } else { update_option('tap_csp_policy_version', $orig_policy_ver); }
+
+// Priority-3 CSP extraction progress.
+$theme_dir = get_stylesheet_directory();
+$header_src = (string) file_get_contents($theme_dir . '/header.php');
+$footer_src = (string) file_get_contents($theme_dir . '/footer.php');
+$theme_main_js = (string) file_get_contents($theme_dir . '/assets/js/main.js');
+$theme_functions = (string) file_get_contents($theme_dir . '/functions.php');
+tap_t_assert(false === strpos($header_src, 'tap-fonts-inline') && false === strpos($header_src, 'serviceWorker'), 'theme header has no inline fonts style or service-worker script');
+tap_t_assert(false !== strpos($theme_functions, "travel-agency-fonts") && is_readable($theme_dir . '/assets/css/fonts.css'), 'theme fonts are loaded from an external stylesheet');
+tap_t_assert(false === strpos($footer_src, "getElementById('tap-scroll-top')"), 'theme footer has no inline scroll-to-top script');
+tap_t_assert(false !== strpos($theme_main_js, "getElementById('tap-scroll-top')")
+    && false !== strpos($theme_main_js, "'serviceWorker' in navigator"),
+    'service-worker cleanup and scroll-to-top live in main.js');
+$public_js = (string) file_get_contents($plugin . 'assets/js/public.js');
+foreach (['tapSetLang', 'tapSetCurrency', 'tap-lead-form', 'tap-support-search-input', 'tap-push-subscribe'] as $needle) {
+    tap_t_assert(false !== strpos($public_js, $needle), 'public.js owns extracted handler: ' . $needle);
+}
+foreach (['class-translations.php', 'class-currency.php', 'class-leads.php', 'class-push.php', 'class-shortcode-support.php'] as $file) {
+    $inline_src = (string) file_get_contents($plugin . 'includes/' . $file);
+    tap_t_assert(false === strpos($inline_src, '<script') && false === strpos($inline_src, 'onchange='), $file . ' has no inline scripts/onchange');
+}
+$lang_html = TAP_Translations::render_selector();
+tap_t_assert(false !== strpos($lang_html, 'tap-lang-select') && false === strpos($lang_html, '<script'), 'language selector renders without inline script');
+
+// Priority-3 Launch Check advisories: CSP mode and HSTS.
+$orig_csp_mode = get_option('tap_csp_mode', null);
+$orig_hsts = get_option('tap_hsts_enabled', null);
+$orig_https = $_SERVER['HTTPS'] ?? null;
+update_option('tap_csp_mode', 'report-only');
+update_option('tap_hsts_enabled', 0);
+$_SERVER['HTTPS'] = 'on';
+$p3_labels = array_column(TAP_Launch_Check::issues(), 'label');
+tap_t_assert(in_array('CSP en modo solo reporte', $p3_labels, true), 'Launch Check flags CSP still in report-only mode');
+tap_t_assert(in_array('HSTS desactivado', $p3_labels, true), 'Launch Check flags HSTS disabled on HTTPS');
+tap_t_assert(in_array('WP-Cron sin cron real', $p3_labels, true) === !(defined('DISABLE_WP_CRON') && DISABLE_WP_CRON), 'Launch Check flags missing real cron');
+update_option('tap_csp_mode', 'enforce');
+update_option('tap_csp_policy', TAP_Security_Headers::default_policy());
+$p3_labels = array_column(TAP_Launch_Check::issues(), 'label');
+tap_t_assert(in_array('CSP aplicada con directivas permisivas', $p3_labels, true), 'Launch Check flags enforced CSP with unsafe directives');
+if (null === $orig_https) { unset($_SERVER['HTTPS']); } else { $_SERVER['HTTPS'] = $orig_https; }
+if (null === $orig_csp_mode) { delete_option('tap_csp_mode'); } else { update_option('tap_csp_mode', $orig_csp_mode); }
+if (null === $orig_hsts) { delete_option('tap_hsts_enabled'); } else { update_option('tap_hsts_enabled', $orig_hsts); }
+if (null === $orig_policy) { delete_option('tap_csp_policy'); } else { update_option('tap_csp_policy', $orig_policy); }
 $_SERVER['REMOTE_ADDR'] = '203.0.113.78';
 $csp_key = TAP_Rate_Limit::key('csp_report');
 delete_transient($csp_key);

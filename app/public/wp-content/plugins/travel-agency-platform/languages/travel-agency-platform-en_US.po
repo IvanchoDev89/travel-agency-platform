@@ -23265,3 +23265,35 @@ msgstr "Could not issue the policy."
 #: includes/class-travel-insurance.php:192
 msgid "La póliza solo puede emitirse para reservas pagadas."
 msgstr "The policy can only be issued for paid bookings."
+
+#: includes/class-security-headers.php includes/class-launch-check.php
+msgid "CSP en modo solo reporte"
+msgstr "CSP in report-only mode"
+
+#: includes/class-security-headers.php includes/class-launch-check.php
+msgid "Revisa los reportes CSP y cambia el modo a \"Aplicar\" cuando la política deje de necesitar 'unsafe-inline'/'unsafe-eval'."
+msgstr "Review CSP reports and switch the mode to \"Enforce\" once the policy no longer needs 'unsafe-inline'/'unsafe-eval'."
+
+#: includes/class-security-headers.php includes/class-launch-check.php
+msgid "CSP aplicada con directivas permisivas"
+msgstr "CSP enforced with permissive directives"
+
+#: includes/class-security-headers.php includes/class-launch-check.php
+msgid "La CSP aplicada aún permite 'unsafe-inline' o 'unsafe-eval'; extrae los scripts/estilos inline y los eventos onclick antes de retirarlos para obtener protección XSS real."
+msgstr "The enforced CSP still allows 'unsafe-inline' or 'unsafe-eval'; extract inline scripts/styles and onclick handlers before removing them for real XSS protection."
+
+#: includes/class-security-headers.php includes/class-launch-check.php
+msgid "HSTS desactivado"
+msgstr "HSTS disabled"
+
+#: includes/class-security-headers.php includes/class-launch-check.php
+msgid "El sitio usa HTTPS pero HSTS está desactivado; actívalo en Seguridad HTTP para forzar HTTPS en los navegadores."
+msgstr "The site uses HTTPS but HSTS is disabled; enable it under HTTP Security to force HTTPS in browsers."
+
+#: includes/class-security-headers.php includes/class-launch-check.php
+msgid "WP-Cron sin cron real"
+msgstr "WP-Cron without real cron"
+
+#: includes/class-security-headers.php includes/class-launch-check.php
+msgid "Define DISABLE_WP_CRON en wp-config.php y programa una tarea del hosting cada 5 minutos que ejecute wp-cron.php (necesario para hold sweep y recordatorios)."
+msgstr "Define DISABLE_WP_CRON in wp-config.php and schedule a hosting cron job every 5 minutes that runs wp-cron.php (required for hold sweeps and reminders)."

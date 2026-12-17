@@ -3,7 +3,7 @@ Theme Name: Travel Agency Theme
 Theme URI: https://ivanchodev.com
 Author: IvanchoDev
 Description: Modern travel multi-agency B2B & B2C theme. Designed for Travel Agency Platform plugin.
-Version: 2.0.54
+Version: 2.0.57
 License: GPL v2 or later
 Text Domain: travel-agency-theme
 */
@@ -3092,3 +3092,11 @@ html.dark .tap-support-article-list-excerpt { color: var(--tap-neutral-600, #94a
 @media (max-width: 640px) {
   .tap-services-grid { grid-template-columns: 1fr !important; }
 }
+
+
+/* Base typography overrides (moved from header.php inline style so CSP can
+   eventually drop style-src 'unsafe-inline'). Customizer values override the
+   CSS variables at runtime. */
+body { font-family: var(--tap-font-sans, 'Plus Jakarta Sans'), sans-serif !important; }
+h1, h2, h3, h4, h5, h6, .tap-landing-hero-title, .tap-landing-head h2, .tap-landing-itinerary-copy h2, .tap-landing-cta-card h2, .tap-post-header h1, .tap-post-content h2,
+.tap-acc-title, .tap-listing-title, .tap-destmap-item-title, .tap-destmap-detail-title, .tap-similar-title, .tap-acc-card h3, .tap-service-card h3 { font-family: var(--tap-font-serif, 'Inter'), sans-serif !important; letter-spacing: -0.02em; }

@@ -1,7 +1,7 @@
 <?php
 defined('ABSPATH') || exit;
 
-define('TAT_VERSION', '2.0.56');
+define('TAT_VERSION', '2.0.57');
 
 /**
  * Read a landing-builder section setting with a safe fallback.
@@ -95,11 +95,11 @@ function travel_agency_theme_assets() {
     $plugin_url = content_url('plugins/travel-agency-platform/');
     $theme_uri  = get_template_directory_uri();
 
+    // Self-hosted @font-face declarations loaded from a static file (was an
+    // inline <style> block in header.php, which blocked a strict CSP).
+    wp_enqueue_style('travel-agency-fonts', $theme_uri . '/assets/css/fonts.css', [], TAT_VERSION);
     wp_enqueue_style('tap-tokens', $plugin_url . 'assets/css/tokens.css', [], TAT_VERSION);
     wp_enqueue_style('tap-public', $plugin_url . 'assets/css/public.css', ['tap-tokens'], TAT_VERSION);
-
-    // Fonts are now self-hosted via @font-face in style.css (assets/fonts/).
-    // No external Google Fonts dependency.
 
     wp_enqueue_style('travel-agency-theme-style', get_stylesheet_uri(), ['tap-public'], TAT_VERSION);
     if (travel_agency_is_manage_listing()) {
