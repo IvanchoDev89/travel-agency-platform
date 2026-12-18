@@ -104,7 +104,7 @@ class TAP_Test_Data {
         echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '" style="margin-top:16px;">';
         echo '<input type="hidden" name="action" value="tap_test_data_cleanup">';
         wp_nonce_field('tap_test_data_cleanup');
-        echo '<button class="button button-secondary" onclick="return confirm(\'' . esc_js(__('¿Eliminar todos los datos de prueba listados? Esta acción no se puede deshacer.', 'travel-agency-platform')) . '\');">'
+        echo '<button class="button button-secondary" data-tap-confirm="' . esc_attr(__('¿Eliminar todos los datos de prueba listados? Esta acción no se puede deshacer.', 'travel-agency-platform')) . '">'
             . esc_html__('Eliminar datos de prueba', 'travel-agency-platform') . '</button></form>';
         echo '</div>';
     }

@@ -77,7 +77,7 @@ class TAP_Listing_Editor {
                 </div>
                 <div class="tap-manage-new">
                     <span class="tap-manage-new-label"><?php esc_html_e('Nuevo:', 'travel-agency-platform'); ?></span>
-                    <select class="tap-input tap-manage-type-select" onchange="if(this.value) window.location.href='<?php echo esc_url(home_url('/manage-listing/')); ?>?new='+this.value;">
+                    <select class="tap-input tap-manage-type-select" data-tap-nav-base="<?php echo esc_url(home_url('/manage-listing/')); ?>?new=">
                         <option value=""><?php esc_html_e('Seleccionar tipo…', 'travel-agency-platform'); ?></option>
                         <?php foreach ($types as $pt => $label): ?>
                             <option value="<?php echo esc_attr($pt); ?>"><?php echo esc_html($label); ?></option>

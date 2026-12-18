@@ -708,8 +708,8 @@ class TAP_Customer_Referrals {
                 </div>
                 <label><?php esc_html_e('Tu enlace', 'travel-agency-platform'); ?></label>
                 <div class="tap-referral-link-row">
-                    <input type="text" readonly value="<?php echo esc_attr($url); ?>" class="tap-input tap-referral-link-input" onclick="this.select();">
-                    <button type="button" class="tap-btn tap-btn-primary tap-referral-copy" data-copy="<?php echo esc_attr($url); ?>"><?php esc_html_e('Copiar', 'travel-agency-platform'); ?></button>
+                    <input type="text" readonly value="<?php echo esc_attr($url); ?>" class="tap-input tap-referral-link-input" data-tap-select-all>
+                    <button type="button" class="tap-btn tap-btn-primary tap-referral-copy" data-tap-copy="<?php echo esc_attr($url); ?>" data-tap-copied="<?php echo esc_attr__('Copiado', 'travel-agency-platform'); ?>"><?php esc_html_e('Copiar', 'travel-agency-platform'); ?></button>
                 </div>
                 <div class="tap-referral-share">
                     <a class="tap-referral-share-btn tap-referral-share-wa" href="https://wa.me/?text=<?php echo urlencode($url); ?>" target="_blank" rel="noopener">WhatsApp</a>
@@ -749,23 +749,7 @@ class TAP_Customer_Referrals {
                 <?php endif; ?>
             </div>
         </div>
-        <script>
-        (function(){
-            document.querySelectorAll('.tap-referral-copy').forEach(function(btn){
-                btn.addEventListener('click', function(){
-                    var txt = btn.getAttribute('data-copy') || '';
-                    if (navigator.clipboard) {
-                        navigator.clipboard.writeText(txt);
-                        btn.textContent = '<?php echo esc_js(__('Copiado', 'travel-agency-platform')); ?>';
-                        setTimeout(function(){ btn.textContent = '<?php echo esc_js(__('Copiar', 'travel-agency-platform')); ?>'; }, 1500);
-                    } else {
-                        var inp = btn.previousElementSibling;
-                        if (inp) { inp.select(); document.execCommand('copy'); }
-                    }
-                });
-            });
-        })();
-        </script>
+
         <?php
         return ob_get_clean();
     }

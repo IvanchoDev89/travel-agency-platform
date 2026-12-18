@@ -709,7 +709,6 @@ endif;
                     . esc_html__('Imprimir factura', 'travel-agency-platform')
                     . '</button></div>';
                 echo wp_kses_post(self::render_html($view));
-                echo '<script>jQuery(function($){$(".tap-invoice-print").on("click",function(){window.print();});});</script>';
             }
             ?>
         </div>

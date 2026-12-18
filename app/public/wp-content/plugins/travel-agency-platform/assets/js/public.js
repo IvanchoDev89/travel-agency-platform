@@ -598,3 +598,61 @@ window.tapToast = function(msg, type) {
     clearTimeout(window._tapToastTimer);
     window._tapToastTimer = setTimeout(function() { $t.removeClass('show'); }, 2200);
 };
+
+// Generic data-action handlers (CSP hardening: replaces inline onclick/onchange).
+(function () {
+    document.addEventListener('click', function (e) {
+        var copy = e.target.closest('[data-tap-copy]');
+        if (copy) {
+            var text = copy.getAttribute('data-tap-copy') || '';
+            if (copy.getAttribute('data-tap-copy-url') === 'current') { text = window.location.href; }
+            var copiedLabel = copy.getAttribute('data-tap-copied') || 'Copiado';
+            var done = function () {
+                var old = copy.textContent;
+                copy.textContent = copiedLabel;
+                setTimeout(function () { copy.textContent = old; }, 1500);
+            };
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(text).then(done).catch(function () {});
+            } else {
+                var ta = document.createElement('textarea');
+                ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+                document.body.appendChild(ta); ta.select();
+                try { document.execCommand('copy'); done(); } catch (err) {}
+                document.body.removeChild(ta);
+            }
+            return;
+        }
+        var printBtn = e.target.closest('[data-tap-print]');
+        if (printBtn) { window.print(); return; }
+        var scroll = e.target.closest('[data-tap-scroll-to]');
+        if (scroll) {
+            var target = document.querySelector(scroll.getAttribute('data-tap-scroll-to'));
+            if (target) target.scrollIntoView({behavior:'smooth', block:'start'});
+            return;
+        }
+        var sel = e.target.closest('[data-tap-select-all]');
+        if (sel && sel.tagName === 'INPUT') { sel.select(); }
+    });
+    document.addEventListener('focusin', function (e) {
+        var el = e.target;
+        if (el && el.matches && el.matches('[data-tap-select-all]')) {
+            try { el.select(); } catch (err) {}
+        }
+    });
+    document.addEventListener('change', function (e) {
+        var nav = e.target.closest('[data-tap-nav-select]');
+        if (nav) {
+            var url = nav.value;
+            if (url) { window.location.href = url; }
+            return;
+        }
+        var navBase = e.target.closest('[data-tap-nav-base]');
+        if (navBase) {
+            var v = navBase.value;
+            var base = navBase.getAttribute('data-tap-nav-base') || '';
+            if (v && base) { window.location.href = base + encodeURIComponent(v); }
+        }
+    });
+})();
+

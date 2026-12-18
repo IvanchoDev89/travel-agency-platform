@@ -105,7 +105,7 @@
                 <a href="https://twitter.com/intent/tweet?url=<?php echo urlencode(get_permalink()); ?>&text=<?php echo urlencode(get_the_title()); ?>" target="_blank" rel="noopener" class="tap-post-share-btn">X</a>
                 <a href="https://www.facebook.com/sharer/sharer.php?u=<?php echo urlencode(get_permalink()); ?>" target="_blank" rel="noopener" class="tap-post-share-btn">Facebook</a>
                 <a href="https://wa.me/?text=<?php echo urlencode(get_the_title() . ' ' . get_permalink()); ?>" target="_blank" rel="noopener" class="tap-post-share-btn">WhatsApp</a>
-                <button type="button" class="tap-post-share-btn" onclick="navigator.clipboard.writeText('<?php echo esc_js(get_permalink()); ?>');this.textContent='<?php echo esc_js(__('Copiado!', 'travel-agency-platform')); ?>';"><?php esc_html_e('Copiar link', 'travel-agency-platform'); ?></button>
+                <button type="button" class="tap-post-share-btn" data-tap-copy="<?php echo esc_attr(get_permalink()); ?>" data-tap-copied="<?php echo esc_attr__('Copiado!', 'travel-agency-platform'); ?>"><?php esc_html_e('Copiar link', 'travel-agency-platform'); ?></button>
             </div>
 
             <!-- Newsletter CTA -->

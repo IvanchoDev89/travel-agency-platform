@@ -73,7 +73,9 @@ if ($inv) {
     $detail = ob_get_clean();
     unset($_GET['view']);
     tap_t_assert(false !== strpos($detail, 'tap-invoice-print'), 'detail view renders the print button');
-    tap_t_assert(false !== strpos($detail, 'window.print()'), 'print button has working JS');
+    tap_t_assert(false === strpos($detail, '<script>jQuery(function($){$(".tap-invoice-print")'), 'invoice print has no inline script (CSP hardening)');
+    $admin_js = (string) file_get_contents(dirname(__DIR__) . '/app/public/wp-content/plugins/travel-agency-platform/assets/js/admin.js');
+    tap_t_assert(false !== strpos($admin_js, ".tap-invoice-print") && false !== strpos($admin_js, "window.print()"), 'print button has working JS');
     tap_t_assert(false !== strpos($detail, $inv->invoice_number), 'detail view shows the invoice number');
 }
 

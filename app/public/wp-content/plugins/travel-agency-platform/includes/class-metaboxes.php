@@ -261,7 +261,7 @@ class TAP_Metaboxes {
                             <td><?php echo esc_html(($r->modifier_type === 'percent' ? $r->modifier_value . '%' : '$' . $r->modifier_value)); ?></td>
                             <td><?php echo (int) $r->priority; ?></td>
                             <td>
-                                <button type="submit" name="tap_pricing_rule_delete" value="<?php echo (int) $r->id; ?>" class="button button-small" onclick="return confirm('<?php echo esc_js(__('¿Eliminar esta regla?', 'travel-agency-platform')); ?>');"><?php esc_html_e('Eliminar', 'travel-agency-platform'); ?></button>
+                                <button type="submit" name="tap_pricing_rule_delete" value="<?php echo (int) $r->id; ?>" class="button button-small" data-tap-confirm="<?php echo esc_attr(__('¿Eliminar esta regla?', 'travel-agency-platform')); ?>"><?php esc_html_e('Eliminar', 'travel-agency-platform'); ?></button>
                             </td>
                         </tr>
                     <?php endforeach; ?>

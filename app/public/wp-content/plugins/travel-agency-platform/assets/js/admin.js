@@ -25,3 +25,37 @@ jQuery(document).ready(function($) {
         });
     });
 });
+
+// Generic admin behaviors (CSP hardening: replaces inline onclick/onchange).
+jQuery(document).on('click', '[data-tap-confirm]', function (e) {
+    var msg = jQuery(this).attr('data-tap-confirm');
+    if (msg && !window.confirm(msg)) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        return false;
+    }
+});
+jQuery(document).on('click', '[data-tap-select-all]', function () {
+    this.select();
+});
+jQuery(document).on('click', '.tap-invoice-print', function (e) {
+    e.preventDefault();
+    window.print();
+});
+jQuery(document).on('click', '[data-tap-copy]', function (e) {
+    e.preventDefault();
+    var text = jQuery(this).attr('data-tap-copy') || '';
+    var btn = this;
+    var done = function () {
+        var old = btn.textContent;
+        btn.textContent = btn.getAttribute('data-tap-copied') || old;
+        setTimeout(function () { btn.textContent = old; }, 1500);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done).catch(function () {});
+    }
+});
+jQuery(document).on('change', '[data-tap-nav-select]', function () {
+    var url = jQuery(this).val();
+    if (url) { window.location.href = url; }
+});

@@ -189,7 +189,7 @@ class TAP_Transport_Admin {
                                     <?php wp_nonce_field('tap_vehicle_nonce'); ?>
                                     <input type="hidden" name="tap_vehicle_action" value="delete">
                                     <input type="hidden" name="id" value="<?php echo (int) $v->id; ?>">
-                                    <button type="submit" class="button button-small" onclick="return confirm('<?php echo esc_js(__('¿Eliminar?', 'travel-agency-platform')); ?>');"><?php esc_html_e('Eliminar', 'travel-agency-platform'); ?></button>
+                                    <button type="submit" class="button button-small" data-tap-confirm="<?php echo esc_attr__('¿Eliminar?', 'travel-agency-platform'); ?>"><?php esc_html_e('Eliminar', 'travel-agency-platform'); ?></button>
                                 </form>
                             </td>
                         </tr>
@@ -275,7 +275,7 @@ class TAP_Transport_Admin {
                                     <?php wp_nonce_field('tap_driver_nonce'); ?>
                                     <input type="hidden" name="tap_driver_action" value="delete">
                                     <input type="hidden" name="id" value="<?php echo (int) $d->id; ?>">
-                                    <button type="submit" class="button button-small" onclick="return confirm('<?php echo esc_js(__('¿Eliminar?', 'travel-agency-platform')); ?>');"><?php esc_html_e('Eliminar', 'travel-agency-platform'); ?></button>
+                                    <button type="submit" class="button button-small" data-tap-confirm="<?php echo esc_attr__('¿Eliminar?', 'travel-agency-platform'); ?>"><?php esc_html_e('Eliminar', 'travel-agency-platform'); ?></button>
                                 </form>
                             </td>
                         </tr>
@@ -346,7 +346,7 @@ class TAP_Transport_Admin {
                                     <?php wp_nonce_field('tap_route_nonce'); ?>
                                     <input type="hidden" name="tap_route_action" value="delete">
                                     <input type="hidden" name="id" value="<?php echo (int) $r->id; ?>">
-                                    <button type="submit" class="button button-small" onclick="return confirm('<?php echo esc_js(__('¿Eliminar?', 'travel-agency-platform')); ?>');"><?php esc_html_e('Eliminar', 'travel-agency-platform'); ?></button>
+                                    <button type="submit" class="button button-small" data-tap-confirm="<?php echo esc_attr__('¿Eliminar?', 'travel-agency-platform'); ?>"><?php esc_html_e('Eliminar', 'travel-agency-platform'); ?></button>
                                 </form>
                             </td>
                         </tr>

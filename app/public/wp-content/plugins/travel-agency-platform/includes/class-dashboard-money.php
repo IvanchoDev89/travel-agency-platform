@@ -471,14 +471,14 @@ class TAP_Dashboard_Money {
                                 <input type="hidden" name="filter" value="<?php echo esc_attr($filter); ?>">
                                 <input type="hidden" name="payout_filter" value="<?php echo esc_attr($payout_filter); ?>">
                                 <input type="text" name="fail_note" class="small-text" placeholder="<?php esc_attr_e('Motivo del fallo', 'travel-agency-platform'); ?>">
-                                <button type="submit" name="tap_payout_action" value="failed" class="button button-small" style="color:#b91c1c;" onclick="return confirm('<?php echo esc_js(__('Marcar esta liquidación como fallida? Las comisiones volverán a estar por cobrar.', 'travel-agency-platform')); ?>');"><?php esc_html_e('Marcar fallida', 'travel-agency-platform'); ?></button>
+                                <button type="submit" name="tap_payout_action" value="failed" class="button button-small" style="color:#b91c1c;" data-tap-confirm="<?php echo esc_attr__('Marcar esta liquidación como fallida? Las comisiones volverán a estar por cobrar.', 'travel-agency-platform'); ?>"><?php esc_html_e('Marcar fallida', 'travel-agency-platform'); ?></button>
                             </form>
                             <form method="post" style="display:inline-block;margin:0 0 0 4px;">
                                 <?php wp_nonce_field('tap_payout_action_' . (int) $p->id); ?>
                                 <input type="hidden" name="payout_id" value="<?php echo (int) $p->id; ?>">
                                 <input type="hidden" name="filter" value="<?php echo esc_attr($filter); ?>">
                                 <input type="hidden" name="payout_filter" value="<?php echo esc_attr($payout_filter); ?>">
-                                <button type="submit" name="tap_payout_action" value="cancel" class="button button-small button-link-delete" onclick="return confirm('<?php echo esc_js(__('Cancelar esta liquidación y devolver las comisiones a por cobrar?', 'travel-agency-platform')); ?>');"><?php esc_html_e('Cancelar', 'travel-agency-platform'); ?></button>
+                                <button type="submit" name="tap_payout_action" value="cancel" class="button button-small button-link-delete" data-tap-confirm="<?php echo esc_attr__('Cancelar esta liquidación y devolver las comisiones a por cobrar?', 'travel-agency-platform'); ?>"><?php esc_html_e('Cancelar', 'travel-agency-platform'); ?></button>
                             </form>
                             <?php else: ?>
                                 —

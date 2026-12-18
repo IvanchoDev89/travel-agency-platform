@@ -793,7 +793,7 @@ exit; }
                 <p class="tap-agency-meta"><?php esc_html_e('Comparte este enlace. Cuando una nueva agencia se registre usando tu código, ganarás una comisión del 10% sobre sus comisiones durante 12 meses.', 'travel-agency-platform'); ?></p>
                 <div class="tap-inline-row">
                     <input type="text" class="tap-input tap-input-block" readonly value="<?php echo esc_url($url); ?>">
-                    <button type="button" class="tap-btn tap-btn-sm" onclick="navigator.clipboard && navigator.clipboard.writeText('<?php echo esc_js($url); ?>');"><?php esc_html_e('Copiar', 'travel-agency-platform'); ?></button>
+                    <button type="button" class="tap-btn tap-btn-sm" data-tap-copy="<?php echo esc_attr($url); ?>" data-tap-copied="<?php echo esc_attr__('Copiado', 'travel-agency-platform'); ?>"><?php esc_html_e('Copiar', 'travel-agency-platform'); ?></button>
                 </div>
                 <p class="tap-agency-meta tap-meta-spaced"><?php /* translators: %s: referral code */ echo esc_html(sprintf(__('Código: %s', 'travel-agency-platform'), $code)); ?></p>
             </div>

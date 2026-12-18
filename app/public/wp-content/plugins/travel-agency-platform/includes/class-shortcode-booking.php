@@ -1170,7 +1170,7 @@ class TAP_Shortcode_Booking {
         <div class="tap-voucher">
             <div class="tap-voucher-tools">
                 <a class="tap-btn tap-btn-sm" href="<?php echo esc_url(home_url('/my-bookings/')); ?>">&larr; <?php esc_html_e('Mis reservas', 'travel-agency-platform'); ?></a>
-                <button type="button" class="tap-btn tap-btn-sm" onclick="window.print()">🖨 <?php esc_html_e('Imprimir voucher', 'travel-agency-platform'); ?></button>
+                <button type="button" class="tap-btn tap-btn-sm" data-tap-print>🖨 <?php esc_html_e('Imprimir voucher', 'travel-agency-platform'); ?></button>
                 <a class="tap-btn tap-btn-sm" href="<?php echo esc_url(add_query_arg(['action' => 'tap_calendar_download', 'code' => $booking->booking_code, 'nonce' => wp_create_nonce('tap_front_dash_nonce'), 'email' => !$uid ? $booking->guest_email : ''], admin_url('admin-ajax.php'))); ?>" download><?php esc_html_e('Añadir a calendario', 'travel-agency-platform'); ?></a>
                 <?php
                 $share_text = sprintf(__('Booking %s - %s', 'travel-agency-platform'), $booking->booking_code, $service_name);
@@ -1551,7 +1551,7 @@ class TAP_Shortcode_Booking {
         })(jQuery);
         </script>
         <div class="tap-print-bar" style="margin-bottom:16px;">
-            <button type="button" class="tap-btn tap-btn-outline" onclick="window.print()"><?php esc_html_e('Imprimir voucher', 'travel-agency-platform'); ?></button>
+            <button type="button" class="tap-btn tap-btn-outline" data-tap-print><?php esc_html_e('Imprimir voucher', 'travel-agency-platform'); ?></button>
         </div>
         <?php
         // Trip tracking (client-facing).
@@ -1724,7 +1724,7 @@ class TAP_Shortcode_Booking {
         $share_url = home_url('/?favs=' . implode(',', $ids));
         ?>
         <div style="margin-top:16px;text-align:center;">
-            <button type="button" class="tap-btn tap-btn-sm" onclick="navigator.clipboard && navigator.clipboard.writeText('<?php echo esc_js($share_url); ?>'); this.textContent='<?php echo esc_js(__('Copiado', 'travel-agency-platform')); ?>';"><?php esc_html_e('Compartir mi lista', 'travel-agency-platform'); ?></button>
+            <button type="button" class="tap-btn tap-btn-sm" data-tap-copy="<?php echo esc_attr($share_url); ?>" data-tap-copied="<?php echo esc_attr__('Copiado', 'travel-agency-platform'); ?>"><?php esc_html_e('Compartir mi lista', 'travel-agency-platform'); ?></button>
         </div>
         <?php
         return ob_get_clean();

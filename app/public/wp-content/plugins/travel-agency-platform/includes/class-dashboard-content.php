@@ -120,7 +120,7 @@ class TAP_Dashboard_Content {
                             <?php else: ?>
                                 <a class="button button-small" href="<?php echo esc_url(wp_nonce_url(admin_url('admin.php?page=tap-reviews&tap_action=unapprove&review_id=' . $r->id . '&status=' . $filter), 'tap_review_unapprove_' . $r->id)); ?>"><?php esc_html_e('Desaprobar', 'travel-agency-platform'); ?></a>
                             <?php endif; ?>
-                            <a class="button button-link-delete button-small" href="<?php echo esc_url(wp_nonce_url(admin_url('admin.php?page=tap-reviews&tap_action=delete&review_id=' . $r->id . '&status=' . $filter), 'tap_review_delete_' . $r->id)); ?>" onclick="return confirm('¿Eliminar esta reseña?');"><?php esc_html_e('Eliminar', 'travel-agency-platform'); ?></a>
+                            <a class="button button-link-delete button-small" href="<?php echo esc_url(wp_nonce_url(admin_url('admin.php?page=tap-reviews&tap_action=delete&review_id=' . $r->id . '&status=' . $filter), 'tap_review_delete_' . $r->id)); ?>" data-tap-confirm="<?php echo esc_attr__('¿Eliminar esta reseña?', 'travel-agency-platform'); ?>"><?php esc_html_e('Eliminar', 'travel-agency-platform'); ?></a>
                         </td>
                     </tr>
                     <tr>
@@ -211,7 +211,7 @@ class TAP_Dashboard_Content {
                         <td>
                             <a class="button button-primary button-small" href="<?php echo esc_url($aw); ?>"><?php esc_html_e('Aprobar', 'travel-agency-platform'); ?></a>
                             <a class="button button-small" href="<?php echo esc_url($bl); ?>"><?php esc_html_e('Bloquear', 'travel-agency-platform'); ?></a>
-                            <a class="button button-link-delete button-small" href="<?php echo esc_url($dl); ?>" onclick="return confirm('¿Eliminar?');"><?php esc_html_e('Eliminar', 'travel-agency-platform'); ?></a>
+                            <a class="button button-link-delete button-small" href="<?php echo esc_url($dl); ?>" data-tap-confirm="<?php echo esc_attr__('¿Eliminar?', 'travel-agency-platform'); ?>"><?php esc_html_e('Eliminar', 'travel-agency-platform'); ?></a>
                         </td>
                     </tr>
                     <?php endforeach; ?>
@@ -441,13 +441,13 @@ endif;
                                 <a class="button button-small" href="<?php echo esc_url($approve_url); ?>"><?php esc_html_e('Aprobar', 'travel-agency-platform'); ?></a>
                             <?php endif; ?>
                             <?php if (TAP_Approval::REJECTED !== $status): ?>
-                                <a class="button button-small" href="<?php echo esc_url($reject_url); ?>" onclick="return confirm('<?php echo esc_js(__('Rechazar esta agencia y ocultarla del sitio?', 'travel-agency-platform')); ?>');"><?php esc_html_e('Rechazar', 'travel-agency-platform'); ?></a>
+                                <a class="button button-small" href="<?php echo esc_url($reject_url); ?>" data-tap-confirm="<?php echo esc_attr__('Rechazar esta agencia y ocultarla del sitio?', 'travel-agency-platform'); ?>"><?php esc_html_e('Rechazar', 'travel-agency-platform'); ?></a>
                             <?php endif; ?>
                             <?php if (TAP_Approval::APPROVED === $status): ?>
                                 <a class="button button-small" href="<?php echo esc_url($verify_url); ?>"><?php echo $is_verified ? esc_html__('Quitar verificación', 'travel-agency-platform') : esc_html__('Verificar', 'travel-agency-platform'); ?></a>
                             <?php endif; ?>
                             <a class="button button-small" href="<?php echo esc_url($active_url); ?>"><?php echo $is_active ? esc_html__('Desactivar', 'travel-agency-platform') : esc_html__('Activar', 'travel-agency-platform'); ?></a>
-                            <a class="button button-link-delete button-small" href="<?php echo esc_url($delete_url); ?>" onclick="return confirm('Borrar esta agencia y desvincular sus listados?');"><?php esc_html_e('Eliminar', 'travel-agency-platform'); ?></a>
+                            <a class="button button-link-delete button-small" href="<?php echo esc_url($delete_url); ?>" data-tap-confirm="<?php echo esc_attr__('Borrar esta agencia y desvincular sus listados?', 'travel-agency-platform'); ?>"><?php esc_html_e('Eliminar', 'travel-agency-platform'); ?></a>
                         </td>
                     </tr>
                     <?php endforeach; ?>
@@ -559,7 +559,7 @@ endif;
                 <?php if ('trash' === $post->post_status): ?>
                     <a class="button" href="<?php echo esc_url($act('restore')); ?>"><?php esc_html_e('Restaurar', 'travel-agency-platform'); ?></a>
                 <?php else: ?>
-                    <a class="button button-link-delete" href="<?php echo esc_url($act('delete')); ?>" onclick="return confirm('<?php echo esc_js(__('Borrar esta agencia y desvincular sus listados?', 'travel-agency-platform')); ?>');"><?php esc_html_e('Eliminar', 'travel-agency-platform'); ?></a>
+                    <a class="button button-link-delete" href="<?php echo esc_url($act('delete')); ?>" data-tap-confirm="<?php echo esc_attr__('Borrar esta agencia y desvincular sus listados?', 'travel-agency-platform'); ?>"><?php esc_html_e('Eliminar', 'travel-agency-platform'); ?></a>
                 <?php endif; ?>
             </p>
 

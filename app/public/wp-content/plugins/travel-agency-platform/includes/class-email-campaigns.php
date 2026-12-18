@@ -275,7 +275,7 @@ class TAP_Email_Campaigns {
         echo '<h2>' . esc_html__('Contenido', 'travel-agency-platform') . '</h2><div class="tap-campaign-preview" style="background:#fff;border:1px solid #e2e8f0;padding:20px;max-width:800px;">'
             . wp_kses_post($camp->body) . '</div>';
         echo '<p><a class="button" href="' . esc_url($test_url) . '">' . esc_html__('Enviar prueba a mi correo', 'travel-agency-platform') . '</a>'
-            . ' <a class="button button-primary" onclick="return confirm(\'' . esc_js(sprintf(__('¿Enviar a %d destinatarios?', 'travel-agency-platform'), count($emails))) . '\');" href="'
+            . ' <a class="button button-primary" data-tap-confirm="' . esc_attr(sprintf(__('¿Enviar a %d destinatarios?', 'travel-agency-platform'), count($emails))) . '" href="'
             . esc_url(wp_nonce_url(admin_url('admin-post.php?action=tap_email_campaign_send&id=' . (int) $id), 'tap_email_campaign_send_' . (int) $id)) . '">'
             . esc_html__('Enviar ahora', 'travel-agency-platform') . '</a></p></div>';
         return ob_get_clean();
@@ -343,10 +343,10 @@ class TAP_Email_Campaigns {
                             <a href="<?php echo esc_url(admin_url('admin.php?page=tap-email-campaigns&action=preview&id=' . (int) $c->id)); ?>" class="button button-small"><?php esc_html_e('Vista previa', 'travel-agency-platform'); ?></a>
                             <a href="<?php echo esc_url(admin_url('admin.php?page=tap-email-campaigns&action=edit&id=' . (int) $c->id)); ?>" class="button button-small"><?php esc_html_e('Editar', 'travel-agency-platform'); ?></a>
                             <?php if ($c->status !== 'sent'): ?>
-                                <a href="<?php echo esc_url(wp_nonce_url(admin_url('admin-post.php?action=tap_email_campaign_send&id=' . (int) $c->id), 'tap_email_campaign_send_' . (int) $c->id)); ?>" class="button button-small" onclick="return confirm('<?php echo esc_js(__('¿Enviar ahora?', 'travel-agency-platform')); ?>');"><?php esc_html_e('Enviar', 'travel-agency-platform'); ?></a>
+                                <a href="<?php echo esc_url(wp_nonce_url(admin_url('admin-post.php?action=tap_email_campaign_send&id=' . (int) $c->id), 'tap_email_campaign_send_' . (int) $c->id)); ?>" class="button button-small" data-tap-confirm="<?php echo esc_attr__('¿Enviar ahora?', 'travel-agency-platform'); ?>"><?php esc_html_e('Enviar', 'travel-agency-platform'); ?></a>
                                 <a href="<?php echo esc_url(wp_nonce_url(admin_url('admin-post.php?action=tap_email_campaign_schedule&id=' . (int) $c->id), 'tap_email_campaign_schedule_' . (int) $c->id)); ?>" class="button button-small"><?php esc_html_e('Programar', 'travel-agency-platform'); ?></a>
                             <?php endif; ?>
-                            <a href="<?php echo esc_url(wp_nonce_url(admin_url('admin-post.php?action=tap_email_campaign_delete&id=' . (int) $c->id), 'tap_email_campaign_delete_' . (int) $c->id)); ?>" class="button button-small" onclick="return confirm('<?php echo esc_js(__('¿Eliminar?', 'travel-agency-platform')); ?>');"><?php esc_html_e('Eliminar', 'travel-agency-platform'); ?></a>
+                            <a href="<?php echo esc_url(wp_nonce_url(admin_url('admin-post.php?action=tap_email_campaign_delete&id=' . (int) $c->id), 'tap_email_campaign_delete_' . (int) $c->id)); ?>" class="button button-small" data-tap-confirm="<?php echo esc_attr__('¿Eliminar?', 'travel-agency-platform'); ?>"><?php esc_html_e('Eliminar', 'travel-agency-platform'); ?></a>
                         </td>
                     </tr>
                 <?php endforeach; ?>

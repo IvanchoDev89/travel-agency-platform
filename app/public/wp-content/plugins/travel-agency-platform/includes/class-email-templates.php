@@ -182,7 +182,7 @@ class TAP_Email_Templates {
                                     <?php wp_nonce_field('tap_email_template_nonce'); ?>
                                     <input type="hidden" name="tap_email_template_action" value="delete">
                                     <input type="hidden" name="id" value="<?php echo (int) $tpl->id; ?>">
-                                    <button type="submit" class="button button-small" onclick="return confirm('<?php echo esc_js(__('¿Eliminar?', 'travel-agency-platform')); ?>');"><?php esc_html_e('Eliminar', 'travel-agency-platform'); ?></button>
+                                    <button type="submit" class="button button-small" data-tap-confirm="<?php echo esc_attr(__('¿Eliminar?', 'travel-agency-platform')); ?>"><?php esc_html_e('Eliminar', 'travel-agency-platform'); ?></button>
                                 </form>
                             </td>
                         </tr>

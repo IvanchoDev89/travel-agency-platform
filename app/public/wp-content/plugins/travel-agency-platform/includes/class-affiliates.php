@@ -726,7 +726,7 @@ else self::create($data);
                                     <?php wp_nonce_field('tap_affiliate_nonce'); ?>
                                     <input type="hidden" name="tap_affiliate_action" value="delete">
                                     <input type="hidden" name="id" value="<?php echo (int) $a->id; ?>">
-                                    <button type="submit" class="button button-small" onclick="return confirm('<?php echo esc_js(__('¿Eliminar?', 'travel-agency-platform')); ?>');"><?php esc_html_e('Eliminar', 'travel-agency-platform'); ?></button>
+                                    <button type="submit" class="button button-small" data-tap-confirm="<?php echo esc_attr(__('¿Eliminar?', 'travel-agency-platform')); ?>"><?php esc_html_e('Eliminar', 'travel-agency-platform'); ?></button>
                                 </form>
                             </td>
                         </tr>
