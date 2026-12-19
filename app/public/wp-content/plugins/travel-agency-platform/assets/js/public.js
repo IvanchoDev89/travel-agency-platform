@@ -656,3 +656,57 @@ window.tapToast = function(msg, type) {
     });
 })();
 
+// Accommodation archive: filters/sort/mobile toggle (CSP hardening; view toggle handled by public-map.js).
+jQuery(function($) {
+    var $form = $('#tap-filter-form');
+    if (!$form.length) return;
+
+    $('.tap-sort-select').on('change', function() {
+        $form.trigger('submit');
+    });
+
+    var filterTimer;
+    $form.on('change', 'select, input[type="date"], input[type="number"], input[type="checkbox"], input[type="radio"]', function() {
+        clearTimeout(filterTimer);
+        filterTimer = setTimeout(function() { $form.trigger('submit'); }, 500);
+    });
+
+    // Grid/list view toggle (map view is handled by public-map.js).
+    $(document).on('click', '.tap-listing-archive .tap-view-btn[data-view]', function() {
+        var view = $(this).attr('data-view');
+        if (view !== 'grid' && view !== 'list') return;
+        $('.tap-listing-archive .tap-view-btn').removeClass('active').attr('aria-pressed', 'false');
+        $(this).addClass('active').attr('aria-pressed', 'true');
+        $('.tap-listing-archive .tap-listing-archive-grid').toggleClass('tap-archive-list', view === 'list').show();
+        $('#tap-map-wrap').hide();
+        $('#tap-filter-form input[name="view"]').val(view);
+    });
+
+    // Star pills: keep the visual state in sync even without CSS :has().
+    $form.on('change', 'input[name="stars"]', function() {
+        $('.tap-filter-star-opt').removeClass('is-active');
+        $(this).closest('.tap-filter-star-opt').addClass('is-active');
+    });
+
+    // Keep the checkout date after the check-in date (local date math, no UTC shifts).
+    $('#tap-qs-checkin').on('change', function() {
+        var v = $(this).val();
+        var $out = $('#tap-qs-checkout');
+        if (!v) return;
+        var parts = v.split('-');
+        var d = new Date(+parts[0], +parts[1] - 1, +parts[2]);
+        d.setDate(d.getDate() + 1);
+        var min = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+        $out.attr('min', min);
+        if ($out.val() && $out.val() < min) { $out.val(min); }
+    });
+
+    $(document).on('click', '[data-tap-toggle]', function() {
+        var sel = $(this).attr('data-tap-toggle');
+        var $target = $(sel);
+        if (!$target.length) return;
+        var open = $target.toggleClass('is-open').hasClass('is-open');
+        $(this).attr('aria-expanded', open ? 'true' : 'false');
+    });
+});
+

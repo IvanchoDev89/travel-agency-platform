@@ -159,6 +159,49 @@ if ((int) $rating_post > 0) {
     wp_cache_delete('tap_rating_tap_tour_' . (int) $rating_post, 'tap_ratings');
 }
 
+/* --- 6b) archive hot path: bulk rooms, no live geocoding, 1-query ratings --- */
+$acc_perf = wp_insert_post([
+    'post_type'   => 'tap_accommodation',
+    'post_status' => 'publish',
+    'post_title'  => 'TAP acc perf ' . $sfx,
+]);
+if ((int) $acc_perf > 0) {
+    $cleanup_posts[] = (int) $acc_perf;
+    update_post_meta($acc_perf, '_tap_acc_city', 'San Jose');
+    update_post_meta($acc_perf, '_tap_acc_country', 'Costa Rica');
+    delete_post_meta($acc_perf, '_tap_acc_lat');
+    delete_post_meta($acc_perf, '_tap_acc_lng');
+    delete_post_meta($acc_perf, '_tap_acc_geocoded');
+
+    $room_a = wp_insert_post(['post_type' => 'tap_room', 'post_status' => 'publish', 'post_title' => 'Perf room A ' . $sfx, 'menu_order' => 1]);
+    $room_b = wp_insert_post(['post_type' => 'tap_room', 'post_status' => 'publish', 'post_title' => 'Perf room B ' . $sfx, 'menu_order' => 2]);
+    foreach ([$room_a, $room_b] as $rid) {
+        if ((int) $rid > 0) {
+            $cleanup_posts[] = (int) $rid;
+            update_post_meta($rid, '_tap_room_accommodation_id', (int) $acc_perf);
+        }
+    }
+
+    $bulk = TAP_Post_Types::get_accommodation_rooms_bulk([(int) $acc_perf]);
+    tap_t_assert(isset($bulk[(int) $acc_perf]) && 2 === count($bulk[(int) $acc_perf]), 'bulk rooms returns every room of the accommodation');
+    tap_t_assert($bulk[(int) $acc_perf] == TAP_Post_Types::get_accommodation_rooms((int) $acc_perf), 'bulk rooms matches the per-accommodation helper');
+
+    $http_called = false;
+    $block_http = function () use (&$http_called) { $http_called = true; return new WP_Error('blocked', 'blocked'); };
+    add_filter('pre_http_request', $block_http);
+    $coords = TAP_Post_Types::get_accommodation_coords((int) $acc_perf, false);
+    remove_filter('pre_http_request', $block_http);
+    tap_t_assert([null, null] === $coords, 'archive coordinate lookup returns no coords instead of guessing');
+    tap_t_assert(false === $http_called, 'archive coordinate lookup never geocodes over HTTP');
+
+    $rating_key = 'tap_rating_tap_tour_' . (int) $rating_post;
+    wp_cache_delete($rating_key, 'tap_ratings');
+    $q0 = $wpdb->num_queries;
+    TAP_API::get_rating_stats('tap_tour', (int) $rating_post);
+    tap_t_assert(1 === ($wpdb->num_queries - $q0), 'cold rating stats cost exactly one query');
+    wp_cache_delete($rating_key, 'tap_ratings');
+}
+
 /* --- 7) Spanish admin + mobile layout -------------------------------------- */
 $plugin_dir = defined('TAP_PLUGIN_DIR') ? TAP_PLUGIN_DIR : (ABSPATH . 'wp-content/plugins/travel-agency-platform/');
 

@@ -272,6 +272,9 @@ $main_src = (string) file_get_contents(dirname(__DIR__) . '/app/public/wp-conten
 tap_t_assert(false !== strpos($main_src, "assets/leaflet/leaflet.js', [], '1.9.4', true"), 'leaflet.js is enqueued for the footer');
 tap_t_assert(false === strpos($main_src, "assets/leaflet/leaflet.js', [], '1.9.4', false"), 'leaflet.js is never enqueued in the head');
 
+/* --- 12b) hardened headers also reach wp-login.php --------------------------- */
+tap_t_assert(false !== strpos($main_src, "add_action('login_init', ['TAP_Security_Headers', 'send'])"), 'security headers are sent on wp-login.php too (send_headers does not fire there)');
+
 /* --- 13) audit priority-1 fixes (F-02/F-04/F-05/F-06) ---------------------- */
 $search_req = new WP_REST_Request('GET', '/wp/v2/search');
 $search_req->set_param('subtype', 'tap_tour');

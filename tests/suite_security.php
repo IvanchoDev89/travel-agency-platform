@@ -210,7 +210,7 @@ tap_t_assert(in_array('booking_unique', array_map('strtolower', $ref_indexes), t
 $_SERVER['REMOTE_ADDR'] = '203.0.113.10';
 $lg_user = 'suite_login_' . wp_generate_password(6, false);
 $lg_user_key = TAP_Rate_Limit::key('login_user', strtolower($lg_user), false);
-$lg_ip_key = TAP_Rate_Limit::key('login_ip');
+$lg_ip_key = TAP_Rate_Limit::key('login_ip', strtolower($lg_user));
 delete_transient($lg_user_key);
 delete_transient($lg_ip_key);
 tap_t_assert(!TAP_Login_Guard::is_blocked($lg_user), 'login guard starts unlocked');
@@ -224,10 +224,59 @@ tap_t_assert($lg_user_key === TAP_Rate_Limit::key('login_user', strtolower($lg_u
 $_SERVER['REMOTE_ADDR'] = '203.0.113.10';
 TAP_Login_Guard::on_success($lg_user);
 tap_t_assert(!TAP_Login_Guard::is_blocked($lg_user), 'successful login clears the counters');
+
+// Shared-IP safety (Cloudflare): hammering one account must not lock others.
+$lg_other = 'suite_login_other_' . wp_generate_password(6, false);
+$lg_other_user_key = TAP_Rate_Limit::key('login_user', strtolower($lg_other), false);
+$lg_other_ip_key = TAP_Rate_Limit::key('login_ip', strtolower($lg_other));
+delete_transient($lg_other_user_key);
+delete_transient($lg_other_ip_key);
+for ($lg_i = 0; $lg_i < TAP_Login_Guard::MAX_PER_IP; $lg_i++) {
+    TAP_Login_Guard::on_failed($lg_user);
+}
+tap_t_assert(TAP_Login_Guard::is_blocked($lg_user), 'IP bucket still caps a single account');
+tap_t_assert(!TAP_Login_Guard::is_blocked($lg_other), 'one account failing does not lock other accounts from the same IP');
 delete_transient($lg_user_key);
 delete_transient($lg_ip_key);
-delete_transient(TAP_Rate_Limit::key('login_ip'));
+delete_transient($lg_other_user_key);
+delete_transient($lg_other_ip_key);
+
+// Real client IP: proxy headers only count when the peer is a Cloudflare edge.
+$_SERVER['REMOTE_ADDR'] = '104.16.0.10'; // Cloudflare IPv4 edge
+$_SERVER['HTTP_CF_CONNECTING_IP'] = '8.8.4.4';
+tap_t_assert('8.8.4.4' === TAP_Rate_Limit::client_ip(), 'Cloudflare proxy header resolves the real client IP');
+$_SERVER['REMOTE_ADDR'] = '203.0.113.50'; // untrusted peer
+tap_t_assert('203.0.113.50' === TAP_Rate_Limit::client_ip(), 'spoofed proxy header is ignored from untrusted peers');
+$_SERVER['REMOTE_ADDR'] = '2606:4700::1'; // Cloudflare IPv6 edge
+$_SERVER['HTTP_CF_CONNECTING_IP'] = '8.8.8.8';
+tap_t_assert('8.8.8.8' === TAP_Rate_Limit::client_ip(), 'IPv6 Cloudflare peers are matched too');
+$_SERVER['HTTP_CF_CONNECTING_IP'] = '10.0.0.1';
+tap_t_assert('2606:4700::1' === TAP_Rate_Limit::client_ip(), 'private addresses in proxy headers are rejected');
+unset($_SERVER['HTTP_CF_CONNECTING_IP']);
 unset($_SERVER['REMOTE_ADDR']);
+
+// ===== M2. Lost password: no enumeration, throttled ========================
+$lp_enum = new WP_Error('invalidcombo', 'There is no account with that username or email address.');
+$lp_filtered = TAP_Login_Guard::generic_lostpassword_errors($lp_enum);
+tap_t_assert(false === stripos($lp_filtered->get_error_message(), 'no account'), 'lost password error does not reveal whether the account exists');
+tap_t_assert(false !== strpos($lp_filtered->get_error_message(), 'Si la cuenta existe'), 'lost password error is neutral');
+$lp_other = new WP_Error('some_other_code', 'Other problem');
+tap_t_assert($lp_other === TAP_Login_Guard::generic_lostpassword_errors($lp_other), 'unrelated lost password errors are left untouched');
+
+$lp_target = 'suite_lostpass_' . wp_generate_password(6, false);
+$lp_key = TAP_Rate_Limit::key('lostpass', strtolower($lp_target), false);
+delete_transient($lp_key);
+$_POST['user_login'] = $lp_target;
+for ($lp_i = 0; $lp_i < TAP_Login_Guard::MAX_LOSTPASSWORD; $lp_i++) {
+    $lp_err = new WP_Error();
+    TAP_Login_Guard::limit_lostpassword($lp_err);
+    tap_t_assert(!$lp_err->has_errors(), 'reset request under the limit passes');
+}
+$lp_err = new WP_Error();
+TAP_Login_Guard::limit_lostpassword($lp_err);
+tap_t_assert($lp_err->has_errors(), 'reset requests are throttled per account');
+unset($_POST['user_login']);
+delete_transient($lp_key);
 
 // ===== N. CSP defaults cover shipped assets ================================
 $policy = TAP_Security_Headers::default_policy();
@@ -356,6 +405,7 @@ tap_t_assert(method_exists('TAP_Ajax', 'caller_is_agency_member'), 'agency-membe
 // ===== S. WordPress hardening ==============================================
 tap_t_assert(method_exists('TAP_Site_Hardening', 'block_user_discovery'), 'site hardening class loaded');
 tap_t_assert(false !== has_filter('xmlrpc_enabled', '__return_false'), 'XML-RPC is disabled');
+tap_t_assert([] === apply_filters('xmlrpc_methods', ['pingback.ping' => 'cb']), 'XML-RPC methods (incl. pingback) are removed');
 tap_t_assert(false !== has_filter('rest_pre_dispatch', ['TAP_Site_Hardening', 'block_user_discovery']), 'user enumeration filter hooked');
 $anon_req = new WP_REST_Request('GET', '/wp/v2/users');
 tap_t_assert(

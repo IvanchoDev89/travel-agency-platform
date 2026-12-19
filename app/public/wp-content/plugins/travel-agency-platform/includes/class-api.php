@@ -1069,15 +1069,14 @@ class TAP_API {
         if (false !== $cached) {
             return $cached;
         }
+        // One query instead of two: listing pages call this once per card.
+        $row = $wpdb->get_row($wpdb->prepare(
+            "SELECT AVG(rating) AS avg_rating, COUNT(*) AS total FROM {$wpdb->prefix}tap_reviews WHERE service_type = %s AND service_id = %d AND is_approved = 1",
+            $type, $service_id
+        ));
         $stats = [
-            'avg'   => floatval($wpdb->get_var($wpdb->prepare(
-                "SELECT AVG(rating) FROM {$wpdb->prefix}tap_reviews WHERE service_type = %s AND service_id = %d AND is_approved = 1",
-                $type, $service_id
-            ))),
-            'count' => intval($wpdb->get_var($wpdb->prepare(
-                "SELECT COUNT(*) FROM {$wpdb->prefix}tap_reviews WHERE service_type = %s AND service_id = %d AND is_approved = 1",
-                $type, $service_id
-            ))),
+            'avg'   => floatval($row->avg_rating ?? 0),
+            'count' => intval($row->total ?? 0),
         ];
         wp_cache_set($key, $stats, 'tap_ratings', 300);
         return $stats;

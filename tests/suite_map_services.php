@@ -145,20 +145,21 @@ tap_t_assert(strpos($html, 'data-service-type=') !== false, 'service list items 
 tap_t_assert(strpos($html, 'data-item-id=') !== false, 'list items carry their id for the map link');
 tap_t_assert(strpos($html, 'data-spot-id=') !== false, 'spot list items keep the legacy data-spot-id attribute');
 
-$services_json = null;
-if (preg_match('/id="tap-destmap-services" value="([^"]*)"/', $html, $m)) {
-    $services_json = json_decode(html_entity_decode($m[1], ENT_QUOTES, 'UTF-8'), true);
-}
+// Payloads ship as non-executable <script type="application/json"> blocks.
+$tap_payload = function ($html, $id) {
+    if (preg_match('/<script type="application\/json" id="' . preg_quote($id, '/') . '">(.*?)<\/script>/s', $html, $m)) {
+        return json_decode($m[1], true);
+    }
+    return null;
+};
+$services_json = $tap_payload($html, 'tap-destmap-services');
 tap_t_assert(is_array($services_json), 'the services payload is valid JSON');
 tap_t_assert(!empty($services_json), 'the services payload is not empty');
 
-// The legacy payload must still be present and decodable.
-$spots_json = null;
-if (preg_match('/id="tap-destmap-data" value="([^"]*)"/', $html, $m)) {
-    $spots_json = json_decode(html_entity_decode($m[1], ENT_QUOTES, 'UTF-8'), true);
-}
+$spots_json = $tap_payload($html, 'tap-destmap-data');
 tap_t_assert(is_array($spots_json), 'the destinations payload is valid JSON');
 tap_t_assert(count($spots_json) >= 12, 'the destinations payload keeps every seeded spot');
+tap_t_assert(false === strpos($html, 'id="tap-destmap-data" value='), 'payloads no longer travel as HTML attributes');
 
 // ---------------------------------------------------------------------------
 // 3. Enriched educational profile
@@ -214,10 +215,19 @@ if (null === $arenal_point) {
 }
 tap_t_assert(null !== $arenal_point, 'the map payload contains the Arenal');
 if ($arenal_point) {
-    foreach (['region', 'ecosystem', 'altitude', 'bestSeason', 'biodiversity', 'activities', 'tips', 'conservation'] as $key) {
-        tap_t_assert(array_key_exists($key, $arenal_point), "map point exposes {$key}");
-    }
     tap_t_assert(!empty($arenal_point['biodiversity']), 'map point carries the biodiversity list');
+    tap_t_assert(!empty($arenal_point['activities']), 'map point carries the activities list');
+}
+// The provider exposes every documented key; the shortcode trims empty ones.
+$arenal_raw = null;
+foreach (TAP_Destination_Spots::map_data() as $point) {
+    if (false !== strpos($point['title'], 'Arenal')) { $arenal_raw = $point; break; }
+}
+tap_t_assert(null !== $arenal_raw, 'map_data contains the Arenal');
+if ($arenal_raw) {
+    foreach (['region', 'ecosystem', 'altitude', 'bestSeason', 'biodiversity', 'activities', 'tips', 'conservation'] as $key) {
+        tap_t_assert(array_key_exists($key, $arenal_raw), "map data exposes {$key}");
+    }
 }
 
 // ---------------------------------------------------------------------------

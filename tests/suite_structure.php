@@ -48,6 +48,18 @@ $dash .= (string) file_get_contents($base . 'includes/class-front-dash-agency.ph
 tap_t_assert(false !== strpos($dash, 'onboarding_links'), 'onboarding checklist items are links');
 $cleanup = (string) file_get_contents($base . 'includes/class-test-data.php');
 tap_t_assert(false !== strpos($cleanup, "wp_get_environment_type()"), 'test-data menu is hidden in production');
+
+/* --- help center source of truth ---------------------------------------------- */
+$help_data = require dirname(__DIR__) . '/tools/help-center-content.php';
+tap_t_assert(is_array($help_data) && !empty($help_data['articles']), 'help center content file returns articles');
+$help_slugs = array_column($help_data['articles'], 'slug');
+tap_t_assert(count($help_slugs) === count(array_unique($help_slugs)), 'help center article slugs are unique');
+$help_bad = array_filter($help_data['articles'], function ($a) use ($help_data) {
+    return empty($a['slug']) || empty($a['title']) || empty($a['content'])
+        || !isset($help_data['categories'][$a['category'] ?? '']);
+});
+tap_t_assert(empty($help_bad), 'every help article has slug, title, content and a known category');
+tap_t_assert(file_exists(dirname(__DIR__) . '/tools/sync-help-center.php'), 'help center sync script exists');
 $account = (string) file_get_contents($base . 'includes/class-shortcode-account.php');
 tap_t_assert(false !== strpos($account, 'TAP_KYC_Docs::for_agency'), 'verified badge requires KYC evidence');
 $main_js = (string) file_get_contents(dirname(__DIR__) . '/app/public/wp-content/themes/travel-agency-theme/assets/js/main.js');

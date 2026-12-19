@@ -22,6 +22,8 @@ Manual de uso del **Travel Agency Platform** para **agencias de turismo**: titul
 - [Liquidaciones (payouts)](#liquidaciones-payouts)
 - [Privacidad y consentimiento](#privacidad-y-consentimiento)
 - [Descuentos](#descuentos)
+- [Onboarding y referidos B2B](#onboarding-y-referidos-b2b)
+- [Notificaciones push](#notificaciones-push)
 
 ---
 
@@ -33,6 +35,8 @@ Manual de uso del **Travel Agency Platform** para **agencias de turismo**: titul
    - **Aprobada**: su agencia se activa y sus listados se publican en catálogo, búsqueda, mapa y home.
    - **Rechazada / pendiente**: sus servicios quedan ocultos del front-end y **no pueden crear reservas** (`agency_pending`).
 4. Ya aprobada puede publicar servicios. El administrador puede además **verificar** la agencia (aparece el badge **✓ Verificada** en el perfil público) y definir una **comisión % propia**.
+
+> Los documentos KYC se almacenan **cifrados en reposo**. Mantenga sus datos legales y de pago actualizados para evitar rechazos o retrasos en liquidaciones.
 
 > Con el rol de **empleado** (`tap_agency_employee`) solo podrá **editar** listados ya publicados; no podrá publicar nuevos, borrarlos ni gestionar pagos. Con el rol de **titular** podrá publicar, editar y borrar el inventario de la agencia.
 
@@ -149,6 +153,8 @@ Los bookings quedan ligados por `service_id` + agencia; el panel solo muestra re
   - **En disputa** (`disputed`): comisiones retenidas por una disputa abierta.
   - **Cobrado** (`paid`): comisiones liquidadas (el admin registra el pago y usted recibe **email de comprobante** — véase Bookings · Comisiones en la guía del admin).
 - Pestañas del **libro de comisiones** por estado. Una comisión **cancelada/void** no se paga (por ejemplo, cuando la disputa se resuelve en contra suya).
+- Las comisiones **en disputa no cuentan** como ingreso disponible hasta que la disputa se resuelva.
+- El dashboard financiero muestra un gráfico de comisiones por mes (últimos 6 meses), proyección de 3 meses y comisiones escalonadas por volumen mensual.
 
 ### Disputas
 
@@ -168,13 +174,13 @@ Los bookings quedan ligados por `service_id` + agencia; el panel solo muestra re
   - **Gratis** ($0): 3 listados, 0 destacados.
   - **Básico** ($9): 10 listados, 1 destacado, comisión 8%.
   - **Pro** ($19): ilimitados, 3 destacados, comisión 5%.
-- **Pagar online** (PayPal) activa la suscripción al instante, o el admin la **marca pagada** manualmente (1–24 meses).
+- **Pagar online** (Onvo Pay o PayPal si el sitio lo tiene configurado) activa la suscripción al instante, o el admin la **marca pagada** manualmente (1–24 meses).
 - Las suscripciones **expiran**; tendrá **warnings** por cron antes del vencimiento.
 
 ### Destacados (Promotions)
 
 - Solicite meses de **★ Destacado** para un listado. Precio por mes: tarifa de destacado (default **$5**).
-- El admin la **marca activa** (meses ≤ 24) desde *Travel Platform → Promotions*, o con PayPal configurado el pago online la activa al instante. Mientras esté activa: badge ★ y prioridad en archivos, búsqueda y home; al expirar se retira automáticamente.
+- El admin la **marca activa** (meses ≤ 24) desde *Travel Platform → Promotions*, o con la pasarela configurada el pago online la activa al instante. Mientras esté activa: badge ★, prioridad en archivos, búsqueda y home, y carrusel de destacados en la home; al expirar se retira automáticamente.
 
 ---
 
@@ -183,6 +189,7 @@ Los bookings quedan ligados por `service_id` + agencia; el panel solo muestra re
 - Desde el panel (pestaña **Finanzas**, solo titular) pulse **Solicitar liquidación** (AJAX `tap_dash_agency_payout`): su comisión por cobrar queda agrupada en una sola solicitud en estado **`pending`**.
 - El administrador la **confirma** (Commissions) o la **cancela** (revierta `paid → owed`); al confirmarla, recibe el email de comprobante.
 - Protección de concurrencia: un `GET_LOCK` garantiza que una liquidación pendiente de la misma agencia no pueda generarse dos veces.
+- Las liquidaciones son **manuales**: la agencia solicita, el administrador paga (transferencia u otro medio) y marca la solicitud como completada; recibirá email de comprobante.
 
 ---
 
@@ -201,30 +208,13 @@ Los bookings quedan ligados por `service_id` + agencia; el panel solo muestra re
 - **Last Minute**: % dentro de la ventana previa al check-in.
 - **Long Stay**: % por tramos de noches.
 - Son configurables **por alojamiento** (override `_tap_acc_promos`) o se heredan de los **globales** del sitio (Travel Platform → Descuentos y Promociones). El cliente ve el desglose de descuentos en el checkout.
-## New features (v1.5.53+)
 
-### Onboarding
-- **Checklist** "Primeros pasos" en el dashboard (crear servicio, fotos, precios, disponibilidad, publicar).
-- **Email drip**: emails automáticos (día 1, 3, 7) con tips.
-- **Tour guiado**: tooltips interactivos en el primer login.
-- **Recursos**: enlaces rápidos a crear tour, gestionar listados, ver planes.
+## Onboarding y referidos B2B
 
-### Referrals (agencia)
-- **Programa de referidos B2B**: código único por agencia.
-- **Comisión del 10%** sobre las comisiones de la agencia referida durante 12 meses.
-- Tracking de clicks y conversiones.
+- **Onboarding**: checklist «Primeros pasos» en el dashboard (crear servicio, fotos, precios, disponibilidad, publicar), tooltips guiados en el primer login, emails de ayuda (día 1, 3 y 7) y enlaces rápidos a crear tour, gestionar listados y ver planes.
+- **Referidos B2B**: código único por agencia. Gana un porcentaje (10% por defecto) sobre las comisiones de la agencia referida durante 12 meses, con seguimiento de clics y conversiones.
 
-### Promotions (destacados)
-- **Tours destacados**: badge "Destacado" en resultados de búsqueda.
-- **Ordenamiento prioritario**: destacados aparecen primero.
-- **Carrusel en home**: sección de tours destacados.
+## Notificaciones push
 
-### Financial dashboard
-- **Gráfico de comisiones por mes** (últimos 6 meses).
-- **Proyección** de los próximos 3 meses.
-- **Comisiones escalonadas** por volumen mensual (+2% / +5%).
-
-### Notifications
-- **Push notifications** para nuevas reservas, pagos, mensajes.
-- **Preferencias granulares** (elegir qué recibir).
-- **Recordatorio 24h** antes del tour.
+- Reciba avisos de nuevas reservas, pagos y mensajes, con preferencias granulares por tipo.
+- Recordatorio 24 h antes del tour; si push no está disponible, se envía por email.

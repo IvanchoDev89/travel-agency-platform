@@ -501,6 +501,17 @@ Registered in `TAP_Shortcodes::init()`.
 
 > The **search-results** page should contain `[tap_search]` followed by `[tap_search_results]`. Search is a GET to the page; the form's destination field has an autocomplete wired to `tap_search_suggestions` (shared with the hero `#hs-destino`).
 
+### Help center content (`tap_help`)
+
+The in-app knowledge base is versioned in the repo: articles live in `tools/help-center-content.php` (one entry per `tap_help_category` term) and are synced to `tap_help` posts with:
+
+```bash
+wp --path=<wordpress> eval-file tools/sync-help-center.php
+TAP_HELP_DRY_RUN=1 wp --path=<wordpress> eval-file tools/sync-help-center.php   # preview
+```
+
+The sync matches by slug, creates missing categories/articles and never deletes anything (safe to re-run). Keep the content aligned with `docs/USER_GUIDE.md` and `docs/AGENCY_GUIDE.md`. The public center is for travelers and agencies; admin/developer material belongs in `docs/ADMIN_GUIDE.md` / `docs/DEVELOPER_GUIDE.md` (retired articles can be listed under `retired`, which moves them to draft).
+
 ### Fase 4 — Chatbot (`TAP_Chatbot`)
 
 Deterministic, multilingual (ES/EN) rules engine in `includes/class-chatbot.php`, **no external LLM**. Extensible via the `tap_chatbot_provider` filter (not yet hooked by default).

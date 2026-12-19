@@ -949,7 +949,7 @@ html.dark .tap-tours-pagination .page-numbers .dots{border-color:transparent;bac
                     </div>
 
                     <?php if ($page_tours) : ?>
-                        <div class="tap-tours-grid tap-acc-archive-grid <?php echo 'list' === $view ? 'tap-archive-list' : ''; ?>">
+                        <div class="tap-tours-grid tap-listing-archive-grid <?php echo 'list' === $view ? 'tap-archive-list' : ''; ?>">
                             <?php foreach ($page_tours as $tour) : ?>
                                 <article class="tap-tours-card">
                                     <a class="tap-tours-card-media" href="<?php echo esc_url($tour['url']); ?>" aria-label="<?php echo esc_attr($tour['title']); ?>">

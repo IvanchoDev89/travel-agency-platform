@@ -12,6 +12,9 @@ class TAP_Site_Hardening {
     public static function init() {
         // XML-RPC is unused by the platform (no Jetpack / IXR / remote publishing).
         add_filter('xmlrpc_enabled', '__return_false');
+        // `xmlrpc_enabled` still leaves unauthenticated pingbacks reachable,
+        // which are a classic reflection/SSRF amplifier: drop every method.
+        add_filter('xmlrpc_methods', '__return_empty_array');
 
         // Stop anonymous user enumeration without touching /tap/v1/* or admin.
         add_filter('rest_pre_dispatch', [__CLASS__, 'block_user_discovery'], 10, 3);

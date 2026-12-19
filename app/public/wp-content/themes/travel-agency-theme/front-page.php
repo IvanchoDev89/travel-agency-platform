@@ -1,7 +1,5 @@
 <?php get_header(); ?>
 
-<div id="main-content"></div>
-
 <?php
 // Landing builder config (sections on/off + order).
 $tap_landing_enabled = function_exists('TAP_Landing_Builder::is_enabled') ? true : false;

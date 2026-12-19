@@ -430,6 +430,37 @@ class TAP_Post_Types {
         ]);
     }
 
+    /**
+     * Rooms for many accommodations in ONE query, grouped by accommodation
+     * id. Listing pages used to call get_accommodation_rooms() per card,
+     * which is an N+1 (a WP_Query plus cache priming per card).
+     *
+     * @param int[] $accommodation_ids
+     * @return array<int,WP_Post[]> accommodation id => ordered rooms.
+     */
+    public static function get_accommodation_rooms_bulk(array $accommodation_ids) {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $accommodation_ids))));
+        $grouped = array_fill_keys($ids, []);
+        if (!$ids) return $grouped;
+
+        $rooms = get_posts([
+            'post_type'      => 'tap_room',
+            'posts_per_page' => -1,
+            'post_status'    => 'publish',
+            'meta_query'     => [
+                ['key' => '_tap_room_accommodation_id', 'value' => $ids, 'compare' => 'IN'],
+            ],
+            'orderby'        => ['menu_order' => 'ASC', 'ID' => 'ASC'],
+        ]);
+        foreach ($rooms as $room) {
+            $acc_id = (int) get_post_meta($room->ID, '_tap_room_accommodation_id', true);
+            if (isset($grouped[$acc_id])) {
+                $grouped[$acc_id][] = $room;
+            }
+        }
+        return $grouped;
+    }
+
     public static function get_room_beds($room_id) {
         $beds = get_post_meta($room_id, '_tap_room_beds', true);
         if (is_string($beds)) $beds = json_decode($beds, true);
@@ -460,8 +491,11 @@ class TAP_Post_Types {
     /**
      * Resolve accommodation coordinates. Uses stored lat/lng if present,
      * otherwise geocodes the city+country via Nominatim and caches the result.
+     *
+     * Pass $geocode = false on listing pages: a live Nominatim request per
+     * card (8s timeout, writes post meta on GET) would stall the archive.
      */
-    public static function get_accommodation_coords($accommodation_id) {
+    public static function get_accommodation_coords($accommodation_id, $geocode = true) {
         $lat = get_post_meta($accommodation_id, '_tap_acc_lat', true);
         $lng = get_post_meta($accommodation_id, '_tap_acc_lng', true);
 
@@ -473,6 +507,10 @@ class TAP_Post_Types {
         if ($cached) {
             $parts = explode(',', $cached);
             if (count($parts) === 2) return [$parts[0], $parts[1]];
+        }
+
+        if (!$geocode) {
+            return [null, null];
         }
 
         $city = get_post_meta($accommodation_id, '_tap_acc_city', true);

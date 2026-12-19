@@ -97,7 +97,7 @@ class TAP_Shortcode_Support {
             <!-- Hero -->
             <section class="tap-support-hero">
                 <h1><?php esc_html_e('Centro de Soporte', 'travel-agency-platform'); ?></h1>
-                <p><?php esc_html_e('Encuentra respuestas, guías y documentación para viajeros, agencias y desarrolladores.', 'travel-agency-platform'); ?></p>
+                <p><?php esc_html_e('Encuentra respuestas y guías para viajeros y agencias.', 'travel-agency-platform'); ?></p>
                 <form class="tap-support-search" role="search" method="get" action="<?php echo esc_url(home_url('/centro-de-soporte/')); ?>">
                     <div class="tap-support-search-wrap">
                         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
@@ -117,6 +117,7 @@ class TAP_Shortcode_Support {
                         if (!isset($cat_meta[$slug])) continue; // Skip hidden categories.
                         $meta = $cat_meta[$slug];
                         $count = isset($articles_by_cat[$slug]) ? count($articles_by_cat[$slug]) : 0;
+                        if ($count < 1) continue; // Skip empty categories.
                         ?>
                         <a href="<?php echo esc_url(get_term_link($cat)); ?>" class="tap-support-cat-card">
                             <span class="tap-support-cat-icon" aria-hidden="true"><?php echo esc_html($meta['icon']); ?></span>

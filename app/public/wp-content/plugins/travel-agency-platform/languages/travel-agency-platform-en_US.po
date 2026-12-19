@@ -23297,3 +23297,25 @@ msgstr "WP-Cron without real cron"
 #: includes/class-security-headers.php includes/class-launch-check.php
 msgid "Define DISABLE_WP_CRON en wp-config.php y programa una tarea del hosting cada 5 minutos que ejecute wp-cron.php (necesario para hold sweep y recordatorios)."
 msgstr "Define DISABLE_WP_CRON in wp-config.php and schedule a hosting cron job every 5 minutes that runs wp-cron.php (required for hold sweeps and reminders)."
+
+#: includes/class-date-range-picker.php
+msgid "Selecciona la salida"
+msgstr "Select checkout"
+
+#: includes/class-date-range-picker.php
+msgid "noche"
+msgstr "night"
+
+#: includes/class-login-guard.php
+msgid "Demasiadas solicitudes para esta cuenta. Espera unos minutos e inténtalo de nuevo."
+msgstr "Too many requests for this account. Wait a few minutes and try again."
+
+#: includes/class-login-guard.php
+msgid "Si la cuenta existe, te enviaremos un correo con instrucciones para restablecer la contraseña."
+msgstr "If the account exists, we will email you instructions to reset your password."
+#: includes/class-login-guard.php
+msgid "Demasiados intentos. Espera unos minutos e inténtalo de nuevo."
+msgstr "Too many attempts. Wait a few minutes and try again."
+#: includes/class-shortcode-support.php
+msgid "Encuentra respuestas y guías para viajeros y agencias."
+msgstr "Find answers and guides for travelers and agencies."

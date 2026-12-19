@@ -23,7 +23,9 @@ Manual práctico para **viajeros, visitantes y clientes** que usan el **Travel A
 - [Dejar una reseña](#dejar-una-reseña)
 - [Chat asistente de viajes](#chat-asistente-de-viajes)
 - [Constructor de itinerarios](#constructor-de-itinerarios)
-- [Idiomas: español e inglés](#idiomas-español-e-inglés)
+- [Referidos (invita y gana)](#referidos-invita-y-gana)
+- [Notificaciones push](#notificaciones-push)
+- [Idiomas y moneda](#idiomas-y-moneda)
 - [Privacidad y datos personales](#privacidad-y-datos-personales)
 
 ---
@@ -33,6 +35,8 @@ Manual práctico para **viajeros, visitantes y clientes** que usan el **Travel A
 1. Abra el sitio y seleccione **Registrarse** (o el enlace de alta) o deje un **formulario de contacto** de agencia sin registrarse.
 2. Complete el formulario y envíelo; el nuevo usuario recibe el rol de **cliente** (`tap_client`).
 3. Inicie sesión para usar funciones personalizadas (favoritos, panel `tap_dashboard`, reseñas, etc.).
+
+> Por seguridad, tras varios intentos fallidos el acceso se bloquea temporalmente. Si olvidó su contraseña, use **¿Has olvidado tu contraseña?** en la pantalla de acceso.
 
 > Los formularios públicos incluyen un campo **anti-spam** invisible: si una automatización lo rellena, la petición se descarta en silencio. Los formularios de **contacto a agencias** además exigen **consentimiento** explícito — sin él no se envían (ver [Privacidad](#privacidad-y-datos-personales)).
 
@@ -69,6 +73,7 @@ Con sesión iniciada:
 1. Abra cualquier tarjeta de servicio.
 2. Haga clic en el **corazón (♥)**.
 3. Acceda a sus guardados desde la página **Favoritos** (`[tap_favorites]`).
+4. Comparta su lista: el botón **Compartir mi lista** genera una URL pública de solo lectura (`/shared-favorites?favs=…`).
 
 ## Reservar un servicio
 
@@ -85,9 +90,10 @@ Con sesión iniciada:
 
 ### Cómo se paga
 
-- El gate de pago actual es **PayPal** (cuando el administrador lo habilita). Tras el pago, su reserva queda **confirmada**.
-- Si el pago no está habilitado o usted prefiere otro canal, la reserva se registra como **pendiente** y la agencia/administrador la confirma.
-- **Métodos de transferencia directa**: coordínelo con la agencia; la plataforma reembolsa a PayPal automáticamente si se cancela un pago.
+- Pasarelas que el sitio tenga configuradas: **Onvo Pay** (tarjetas y métodos de la pasarela), **SINPE Móvil** (transferencia inmediata de Costa Rica) y, opcionalmente, **PayPal**.
+- Tras un pago confirmado, su reserva queda **confirmada** (o **solicitada** si la agencia usa el modo *request*).
+- Si el pago online no está habilitado o prefiere coordinarlo, la reserva queda **pendiente** y la agencia/administrador la confirma.
+- Los **reembolsos** se procesan por el mismo medio de pago cuando se cancela una reserva pagada.
 
 ## Checkout como invitado
 
@@ -169,9 +175,21 @@ Notas:
 
 El **constructor de itinerarios** (`/armar-mi-viaje`, shortcode `[tap_itinerary_builder]`) le permite armar un plan de viaje combinando los servicios del catálogo (alojamiento + tours + transporte…) y guardarlo/exportarlo para su viaje.
 
-## Idiomas: español e inglés
+## Referidos (invita y gana)
 
-El tema ofrece un selector de idioma **ES / EN**. Con el switcher, las secciones principales del catálogo y el asistente responden en el idioma seleccionado.
+- **Código único** por usuario, con QR y enlace compartible.
+- El invitado recibe un **descuento** (10% por defecto) y usted gana **puntos** cuando su reserva se completa y paga.
+- **Niveles** Bronce, Plata y Oro según referidos completados, con leaderboard público.
+- Panel en **Mi cuenta → Puntos y referidos**. Los auto-referidos no cuentan y los puntos caducan a los 12 meses.
+
+## Notificaciones push
+
+- Actívelas desde la **campana** del panel y elija qué recibir (reservas, pagos, mensajes, recordatorios).
+- Recibirá un recordatorio **24 h antes** del tour cuando aplique; si push no está disponible, se envía por email.
+
+## Idiomas y moneda
+
+El tema ofrece un selector de idioma **ES / EN**. Con el switcher, las secciones principales del catálogo y el asistente responden en el idioma seleccionado. La **moneda se ajusta al idioma** (USD en inglés, CRC en español, según configuración).
 
 ## Privacidad y datos personales
 
@@ -185,32 +203,3 @@ El tema ofrece un selector de idioma **ES / EN**. Con el switcher, las secciones
 
 > Para detalles técnicos (arquitectura, hooks, APIs, shortcodes), vea [`docs/DEVELOPER_GUIDE.md`](DEVELOPER_GUIDE.md).
 > Historias y changelog completos: [`docs/CHANGELOG.md`](CHANGELOG.md).
-## New features (v1.5.53+)
-
-### Referrals (Invita y gana)
-- **Código único** por usuario.
-- **Descuento** para el invitado (10% por defecto).
-- **Puntos** para el referidor (tras pago completado).
-- **Niveles**: Bronce, Plata, Oro (más referidos = mejores bonos).
-- **QR y enlace compartible**.
-- **Panel** en Mi cuenta → Puntos y referidos.
-- **Leaderboard** público de top referidores.
-
-### Push notifications
-- **Activar** desde el dashboard (campana).
-- **Preferencias**: elegir qué recibir (reservas, pagos, mensajes, recordatorios).
-- **Recordatorio 24h** antes del tour.
-- **Fallback a email** si push no disponible.
-
-### Favorites (favoritos)
-- **Lista compartible**: botón "Compartir mi lista" genera URL.
-- **Vista compartida**: `/shared-favorites?favs=1,2,3`.
-
-### Itinerary (planificador)
-- **Rediseño moderno**: hero, timeline, cards por día.
-- **Botón "Reservar"** en cada actividad.
-- **Compartir**: copiar enlace, WhatsApp, imprimir.
-
-### Language
-- **Selector de idioma** en el header (ES · EN).
-- **Moneda por idioma** (USD en inglés, CRC en español).

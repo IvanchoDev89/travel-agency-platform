@@ -1543,9 +1543,22 @@ endif;
                 <div class="tap-destmap-layout">
                     <div class="tap-destmap-canvas">
                         <div class="tap-destmap-skeleton" id="tap-destmap-skeleton" aria-hidden="true"></div>
-                        <div id="tap-destmap" class="tap-destmap-map" style="height:<?php echo esc_attr($height); ?>px" role="application" aria-label="<?php esc_attr_e('Mapa de destinos y servicios', 'travel-agency-platform'); ?>"></div>
-                        <input type="hidden" id="tap-destmap-data" value="<?php echo esc_attr(wp_json_encode($spots)); ?>">
-                        <input type="hidden" id="tap-destmap-services" value="<?php echo esc_attr(wp_json_encode($services)); ?>">
+                        <div id="tap-destmap" class="tap-destmap-map" style="height:<?php echo esc_attr($height); ?>px" role="region" aria-label="<?php esc_attr_e('Mapa de destinos y servicios', 'travel-agency-platform'); ?>"></div>
+                        <?php
+                        // JSON in <script type="application/json"> instead of a hidden
+                        // input: not executable, and no esc_attr() entity bloat.
+                        $destmap_payload = static function ($rows) {
+                            $clean = [];
+                            foreach ((array) $rows as $row) {
+                                $clean[] = array_filter((array) $row, static function ($value) {
+                                    return $value !== '' && $value !== null && $value !== [];
+                                });
+                            }
+                            return wp_json_encode($clean, JSON_HEX_TAG | JSON_UNESCAPED_UNICODE);
+                        };
+                        ?>
+                        <script type="application/json" id="tap-destmap-data"><?php echo $destmap_payload($spots); // phpcs:ignore WordPress.Security.EscapeOutput -- JSON_HEX_TAG escapes HTML delimiters. ?></script>
+                        <script type="application/json" id="tap-destmap-services"><?php echo $destmap_payload($services); // phpcs:ignore WordPress.Security.EscapeOutput -- JSON_HEX_TAG escapes HTML delimiters. ?></script>
                         <div class="tap-destmap-legend">
                             <span class="tap-destmap-legend-item"><span class="tap-destmap-pin tap-destmap-pin--spot" aria-hidden="true"></span><?php esc_html_e('Destino protegido', 'travel-agency-platform'); ?></span>
                             <span class="tap-destmap-legend-item"><span class="tap-destmap-pin tap-destmap-pin--service" aria-hidden="true"></span><?php esc_html_e('Servicio reservable', 'travel-agency-platform'); ?></span>

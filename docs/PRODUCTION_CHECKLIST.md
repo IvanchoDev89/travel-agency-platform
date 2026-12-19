@@ -103,6 +103,9 @@ Nginx / PHP:
 - [ ] **Cron real configurado** (HostGator): `define( 'DISABLE_WP_CRON', true );` en `wp-config.php` y una tarea cPanel cada 5 min ejecutando `wp-cron.php` (ver `docs/SEGURIDAD-HEADERS.md`). Sin esto `tap_hold_sweep_hook` y los recordatorios dependen del tráfico web.
 - [ ] **HSTS/HTTPS verificado desde fuera**: `https://` redirige desde `http://`, HSTS presente en `curl -sI`, Cloudflare en SSL **Full (strict)** + Always Use HTTPS.
 - [ ] **CSP**: revisar reportes en staging con `report-only`; pasar a `enforce` solo cuando el Launch Check no marque directivas permisivas (`unsafe-inline`/`unsafe-eval`).
+- [ ] **Anti-DDoS / anti-abuso** (ver `docs/DDoS-PROTECCION.md`): Cloudflare proxied (nube naranja), Bot Fight Mode ON y reglas de rate limiting para `/wp-login.php`, `/wp-json/`, `admin-ajax.php` y bloqueo de `/xmlrpc.php`.
+- [ ] **Real-IP en el origen**: nginx con `real_ip_header CF-Connecting-IP` + rangos de Cloudflare (plantilla en `infra/nginx/`), o confirmar que el hosting lo hace; sin esto los límites por IP no funcionan.
+- [ ] **Verificar IP real en logs**: las entradas de nginx muestran IPs de visitantes, no rangos `104.16.x`/`172.64.x` de Cloudflare.
 - [ ] **2FA obligatoria** en todas las cuentas con `administrator` y `tap_agency_admin`.
 - [ ] Revisar usuarios: eliminar cuentas de prueba, sin usuarios `admin`, contraseñas fuertes.
 - [ ] XML-RPC desactivado (ya lo hace `TAP_Site_Hardening`), enumeración de `/wp/v2/users` bloqueada, archives de autor redirigidos.

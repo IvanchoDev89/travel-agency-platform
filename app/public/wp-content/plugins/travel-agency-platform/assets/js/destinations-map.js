@@ -15,8 +15,12 @@
 
   function parseJson(id) {
     var el = document.getElementById(id);
-    if (!el || !el.value) return [];
-    try { return JSON.parse(el.value) || []; } catch (e) { return []; }
+    if (!el) return [];
+    // Supports both the legacy hidden input (.value) and the current
+    // <script type="application/json"> payload (.textContent).
+    var raw = (typeof el.value === 'string' && el.value) ? el.value : (el.textContent || '');
+    if (!raw) return [];
+    try { return JSON.parse(raw) || []; } catch (e) { return []; }
   }
 
   function urlParam(name) {
@@ -501,7 +505,9 @@
 
       $('.tap-destmap-tab').each(function () {
         var active = ($(this).attr('data-tab') === state.layer);
-        $(this).toggleClass('is-active', active).attr('aria-selected', active ? 'true' : 'false');
+        $(this).toggleClass('is-active', active)
+          .attr('aria-selected', active ? 'true' : 'false')
+          .attr('tabindex', active ? '0' : '-1');
       });
       $('.tap-destmap-layer').each(function () {
         var active = ($(this).attr('data-layer') === state.layer);
@@ -545,6 +551,19 @@
     });
     $(document).on('click', '.tap-destmap-tab', function () {
       setLayer(String($(this).attr('data-tab') || 'spots'));
+    });
+    /* WAI-ARIA tabs: arrow keys / Home / End move and activate. */
+    $(document).on('keydown', '.tap-destmap-tab', function (e) {
+      var $tabs = $('.tap-destmap-tab');
+      var idx = $tabs.index(this);
+      var next = null;
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') next = (idx + 1) % $tabs.length;
+      else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') next = (idx - 1 + $tabs.length) % $tabs.length;
+      else if (e.key === 'Home') next = 0;
+      else if (e.key === 'End') next = $tabs.length - 1;
+      if (next === null) return;
+      e.preventDefault();
+      $tabs.eq(next).trigger('focus').trigger('click');
     });
     $(document).on('click', '.tap-destmap-chip--service', function (e) {
       e.preventDefault();

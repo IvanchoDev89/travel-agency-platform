@@ -67,9 +67,19 @@ server {
     }
 
     #
+    # XML-RPC is unused by the platform (the plugin also drops every method):
+    # close the endpoint to remove pingback reflection/SSRF amplification.
+    #
+	location = /xmlrpc.php {
+		deny all;
+	}
+
+    #
     # PHP-FPM
     #
 	location ~ \.php$ {
+		# Login gets both budgets: the strict one only counts wp-login.php.
+		limit_req zone=tap_login burst=5 nodelay;
 		limit_req zone=tap_php burst=60 nodelay;
 		fastcgi_hide_header X-Powered-By;
 		try_files $uri =404;

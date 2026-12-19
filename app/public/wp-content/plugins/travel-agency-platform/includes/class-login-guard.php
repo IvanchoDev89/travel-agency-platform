@@ -4,10 +4,18 @@ defined('ABSPATH') || exit;
 /**
  * Brute-force guard for wp-login.php.
  *
- * Counts failed attempts per username and per client IP in short-lived
- * transients and rejects further attempts once the threshold is crossed. A
- * successful login clears both counters, so a legitimate user who mistyped
- * their password is never locked out after recovering.
+ * Counts failed attempts per username (global, so rotating IPs does not
+ * reset it) and per username+client IP in short-lived transients, and
+ * rejects further attempts once a threshold is crossed. The IP bucket is
+ * deliberately scoped by username: production sits behind Cloudflare, where
+ * REMOTE_ADDR is a shared edge address, so a global per-IP block would let
+ * anyone lock every visitor out. A successful login clears the counters, so
+ * a legitimate user who mistyped their password is never locked out after
+ * recovering.
+ *
+ * Also hardens the lost-password flow: reset requests are throttled per
+ * account identifier and account-enumeration errors are replaced with a
+ * neutral message.
  */
 class TAP_Login_Guard {
 
@@ -20,10 +28,23 @@ class TAP_Login_Guard {
     /** Window length in seconds (15 minutes). */
     const WINDOW = 900;
 
+    /** Reset-email requests allowed per account identifier and window. */
+    const MAX_LOSTPASSWORD = 5;
+
+    /**
+     * All login attempts (any username) allowed from one real client IP and
+     * window. Generous on purpose: it only stops password spraying floods,
+     * the per-username lockout handles targeted brute force.
+     */
+    const MAX_ATTEMPTS_PER_IP = 100;
+
     public static function init() {
         add_action('wp_login_failed', [__CLASS__, 'on_failed'], 10, 2);
         add_action('wp_login', [__CLASS__, 'on_success'], 10, 2);
+        add_filter('authenticate', [__CLASS__, 'throttle_attempts'], 1, 3);
         add_filter('authenticate', [__CLASS__, 'block'], 99, 3);
+        add_action('lostpassword_post', [__CLASS__, 'limit_lostpassword'], 10, 2);
+        add_filter('lostpassword_errors', [__CLASS__, 'generic_lostpassword_errors'], 10, 2);
     }
 
     /**
@@ -43,26 +64,102 @@ class TAP_Login_Guard {
 
     public static function is_blocked($username) {
         $username = self::normalize($username);
-        if ('' !== $username && self::count('login_user', $username) >= self::MAX_PER_USER) {
+        if ('' === $username) {
+            return false;
+        }
+        if (self::count('login_user', $username) >= self::MAX_PER_USER) {
             return true;
         }
-        return self::count('login_ip') >= self::MAX_PER_IP;
+        return self::count('login_ip', $username) >= self::MAX_PER_IP;
     }
 
     public static function on_failed($username, $error = null) {
         $username = self::normalize($username);
-        if ('' !== $username) {
-            self::bump('login_user', $username);
+        if ('' === $username) {
+            return;
         }
-        self::bump('login_ip');
+        self::bump('login_user', $username);
+        self::bump('login_ip', $username);
     }
 
     public static function on_success($user_login, $user = null) {
         $username = self::normalize($user_login);
-        if ('' !== $username) {
-            delete_transient(self::key('login_user', $username));
+        if ('' === $username) {
+            return;
         }
-        delete_transient(self::key('login_ip'));
+        delete_transient(self::key('login_user', $username));
+        delete_transient(self::key('login_ip', $username));
+    }
+
+    /**
+     * Throttle password-reset emails per submitted identifier. Keyed by the
+     * identifier (not the IP) so shared Cloudflare addresses cannot lock the
+     * form for everyone, while a single account cannot be email-bombed.
+     */
+    public static function limit_lostpassword($errors, $user_data = null) {
+        if (!($errors instanceof WP_Error)) {
+            return;
+        }
+        $target = $user_data instanceof WP_User ? $user_data->user_login : '';
+        if ('' === $target) {
+            $target = sanitize_text_field(wp_unslash($_POST['user_login'] ?? ''));
+        }
+        $target = self::normalize($target);
+        if ('' === $target) {
+            return;
+        }
+        if (TAP_Rate_Limit::too_many('lostpass', self::MAX_LOSTPASSWORD, self::WINDOW, $target, false)) {
+            $errors->add('tap_lostpass_blocked', __('Demasiadas solicitudes para esta cuenta. Espera unos minutos e inténtalo de nuevo.', 'travel-agency-platform'));
+        }
+    }
+
+    /**
+     * Replace account-existence errors from the reset form with a neutral
+     * message (same text whether or not the account exists).
+     */
+    public static function generic_lostpassword_errors($errors, $user_data = null) {
+        if (!($errors instanceof WP_Error)) {
+            return $errors;
+        }
+        $codes = $errors->get_error_codes();
+        if (!$codes) {
+            return $errors;
+        }
+        $enumerable = ['invalidcombo', 'invalid_email', 'invalid_username', 'empty_username'];
+        if (!array_intersect($codes, $enumerable)) {
+            return $errors;
+        }
+        $generic = new WP_Error();
+        if (in_array('tap_lostpass_blocked', $codes, true)) {
+            $generic->add('tap_lostpass_blocked', $errors->get_error_message('tap_lostpass_blocked'));
+        } else {
+            $generic->add('tap_lostpass_generic', __('Si la cuenta existe, te enviaremos un correo con instrucciones para restablecer la contraseña.', 'travel-agency-platform'));
+        }
+        foreach ($codes as $code) {
+            if (in_array($code, $enumerable, true) || 'tap_lostpass_blocked' === $code) {
+                continue;
+            }
+            $generic->add($code, $errors->get_error_message($code));
+        }
+        return $generic;
+    }
+
+    /**
+     * First filter in the authenticate chain: cap total attempts per real IP
+     * so spraying many usernames still costs the attacker. Skipped when there
+     * is no client IP (CLI/tests), where the bucket would be meaningless.
+     */
+    public static function throttle_attempts($user, $username, $password) {
+        if ('' === TAP_Rate_Limit::client_ip()) {
+            return $user;
+        }
+        if (TAP_Rate_Limit::too_many('login_attempt', self::MAX_ATTEMPTS_PER_IP, self::WINDOW)) {
+            return new WP_Error(
+                'tap_login_throttled',
+                __('Demasiados intentos. Espera unos minutos e inténtalo de nuevo.', 'travel-agency-platform')
+            );
+        }
+        return $user;
     }
 
     /**

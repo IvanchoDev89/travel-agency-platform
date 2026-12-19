@@ -53,4 +53,18 @@ tap_t_assert(false !== strpos($js, 'submit.disabled = true'), 'submit is disable
 tap_t_assert(false !== strpos($css, '.tap-login-extra'), 'extra CTA has dedicated styling');
 tap_t_assert(false !== strpos($css, ':focus-visible'), 'keyboard focus is visible');
 
+/* --- 7) light/dark + mobile guards ------------------------------------------- */
+tap_t_assert(false !== strpos($js, "localStorage.getItem('tap-theme')"), 'login honors the site-wide theme preference');
+tap_t_assert(false !== strpos($js, 'prefers-color-scheme'), 'login falls back to the system color scheme');
+tap_t_assert(false !== strpos($js, 'tap-login-theme-toggle'), 'login wires the theme toggle');
+tap_t_assert(false !== strpos($js, 'getModifierState'), 'password field warns about caps lock');
+tap_t_assert(false !== strpos($js, "matchMedia('(max-width: 900px)')"), 'background video is skipped on small screens');
+tap_t_assert(false !== strpos($css, 'html.dark'), 'login stylesheet ships dark mode');
+tap_t_assert(false !== strpos($css, '100dvh'), 'login uses dynamic viewport units on mobile');
+tap_t_assert(false !== strpos($css, 'font-size: 16px'), 'login inputs use 16px on mobile (no iOS zoom)');
+ob_start();
+tap_login_render_theme_toggle();
+$toggle_html = ob_get_clean();
+tap_t_assert(false !== strpos($toggle_html, 'tap-login-theme-toggle') && false !== strpos($toggle_html, 'aria-pressed'), 'theme toggle button renders with state');
+
 tap_t_finish();

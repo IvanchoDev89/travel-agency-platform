@@ -6,6 +6,49 @@ The format follows [Keep a Changelog](https://keepachangelog.com/) and the proje
 
 ---
 
+## [1.39.25] — 2026-12-18
+
+### Security
+- Login guard: the IP bucket is now scoped per username, so a shared
+  Cloudflare edge address can no longer lock every visitor out; the global
+  per-username lockout (survives IP rotation) is unchanged.
+- Login errors are always rewritten to a neutral message (no username
+  enumeration), even with the branded screen disabled.
+- Lost password: neutral errors (no account-existence leak) and a
+  per-identifier throttle (5 requests / 15 min) against reset-email abuse.
+- Security headers (HSTS/CSP/etc.) are now also sent on `wp-login.php`
+  (`login_init`; `send_headers` never fires there).
+- Rate limit: `too_many()` accepts an optional non-IP-scoped key for
+  account-scoped budgets.
+
+### UI
+- Login: full light/dark mode (pre-paint), theme toggle synced with the site
+  preference, dark-safe form/notices/tooltips, 16px mobile inputs,
+  safe-area/dvh layout, caps-lock hint, password visibility styling and
+  form flow reordered (fields → remember → submit → links).
+- Accommodation archive redesigned: hero + quick search, filter card,
+  active-filter chips, responsive toolbar, refined cards (valid stretched
+  link, favourites outside the anchor) and dark mode.
+- New accessible date-range picker (calendar popover, 2 months on desktop,
+  bottom sheet on mobile, native inputs as no-JS fallback).
+- Tour archive redesigned with the same shared listing components (no
+  inline styles/scripts, labelled filters, map/list/grid views, chips).
+- Shared listing component renamed to `tap-listing-*`; contrast fixes:
+  AA text token (`--tap-primary-text`) and AA primary button backgrounds;
+  header search input labelled; duplicate `main-content` id removed.
+
+- Help center: 48 public articles (21 viajeros, 15 agencias, 12 FAQ)
+  synced from `tools/help-center-content.php`. Installation/setup and
+  admin/developer articles were retired (moved to draft by the sync,
+  reversible): that material lives in `docs/`. Empty categories are hidden. `docs/USER_GUIDE.md` and
+  `docs/AGENCY_GUIDE.md` updated (Onvo/SINPE payments, payouts, disputes,
+  referrals, push, onboarding).
+
+### Performance
+- Accommodation archive render: 82 → 29 SQL queries (~65% less), ~139 ms
+  → ~55-88 ms. Bulk rooms/amenities/ratings, one-query rating stats and no
+  live Nominatim geocoding on listings.
+
 ## [1.39.24] — 2026-12-17
 
 ### Security / hardening (audit priority 3)

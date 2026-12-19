@@ -11,6 +11,11 @@ on 2026-11-19:
 - `limit_req_zone` / `limit_req` for PHP (30 r/s, burst 60)
 - `fastcgi_hide_header X-Powered-By`
 - 30-day immutable cache for versioned CSS/JS/fonts/images
+- Cloudflare real-IP restore (`set_real_ip_from` + `real_ip_header
+  CF-Connecting-IP`) so `limit_req` keys on the visitor, not the edge
+- Strict `tap_login` zone (10 r/m) applied only to `/wp-login.php`
+- `location = /xmlrpc.php { deny all; }` (the plugin already drops every
+  XML-RPC method)
 
 To reapply to a LocalWP site, copy them into `<site>/conf/nginx/` (the
 `{{...}}` placeholders are filled by Local when the site starts), then run

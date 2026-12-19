@@ -23,7 +23,7 @@ require_once __DIR__ . '/includes/support-email.php';
 require_once __DIR__ . '/includes/class-llms.php';
 require_once __DIR__ . '/includes/class-simple-pdf.php';
 
-define('TAP_VERSION', '1.39.24');
+define('TAP_VERSION', '1.39.25');
 define('TAP_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('TAP_PLUGIN_URL', plugin_dir_url(__FILE__));
 
@@ -254,6 +254,9 @@ final class TravelAgencyPlatform {
         add_action('wp_enqueue_scripts', [$this, 'enqueue_public_assets']);
         add_action('admin_enqueue_scripts', [$this, 'enqueue_admin_assets']);
         add_action('send_headers', ['TAP_Security_Headers', 'send']);
+        // wp-login.php never runs the main query, so send_headers does not
+        // fire there: send the same hardened headers from login_init.
+        add_action('login_init', ['TAP_Security_Headers', 'send']);
         add_action('wp_ajax_tap_booking_create', ['TAP_Ajax', 'create_booking']);
         add_action('wp_ajax_nopriv_tap_booking_create', ['TAP_Ajax', 'create_booking']);
         add_action('wp_ajax_tap_search_help', ['TAP_Shortcode_Support', 'ajax_search']);
@@ -472,6 +475,9 @@ final class TravelAgencyPlatform {
             wp_enqueue_script('tap-agency-profile', TAP_PLUGIN_URL . 'assets/js/agency-profile.js', [], TAP_VERSION, true);
         }
         wp_enqueue_script('tap-public', TAP_PLUGIN_URL . 'assets/js/public.js', ['jquery'], TAP_VERSION, true);
+        if (is_post_type_archive('tap_accommodation')) {
+            wp_enqueue_script('tap-datepicker', TAP_PLUGIN_URL . 'assets/js/date-range-picker.js', [], TAP_VERSION, true);
+        }
         if (is_singular('tap_accommodation')) {
             wp_enqueue_script('tap-calendar', TAP_PLUGIN_URL . 'assets/js/public-calendar.js', ['jquery'], TAP_VERSION, true);
         }
@@ -555,6 +561,14 @@ final class TravelAgencyPlatform {
             'leadError'      => __('No se pudo enviar el mensaje.', 'travel-agency-platform'),
             'leadConnError'  => __('Error de conexión. Inténtalo de nuevo.', 'travel-agency-platform'),
             'supportEmpty'   => __('No se encontraron resultados.', 'travel-agency-platform'),
+            'dpCheckin'        => __('Llegada', 'travel-agency-platform'),
+            'dpCheckout'       => __('Salida', 'travel-agency-platform'),
+            'dpSelectCheckout' => __('Selecciona la salida', 'travel-agency-platform'),
+            'dpClear'          => __('Limpiar', 'travel-agency-platform'),
+            'dpNight'          => __('noche', 'travel-agency-platform'),
+            'dpNights'         => __('noches', 'travel-agency-platform'),
+            'dpPrev'           => __('Mes anterior', 'travel-agency-platform'),
+            'dpNext'           => __('Mes siguiente', 'travel-agency-platform'),
         ]);
     }
 

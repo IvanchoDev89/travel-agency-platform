@@ -42,7 +42,7 @@ jQuery(function($) {
         $('.tap-view-btn').removeClass('active').attr('aria-pressed', 'false');
         $('.tap-view-btn[data-view="map"]').addClass('active').attr('aria-pressed', 'true');
         $('#tap-map-wrap').show();
-        $('.tap-acc-archive-grid').hide();
+        $('.tap-listing-archive-grid').hide();
         this.render();
         // The map container was hidden when Leaflet initialized, so tell it
         // to recalculate its size once it is visible.
@@ -59,9 +59,9 @@ jQuery(function($) {
         $('.tap-view-btn').removeClass('active').attr('aria-pressed', 'false');
         $('.tap-view-btn[data-view="' + view + '"]').addClass('active').attr('aria-pressed', 'true');
         $('input[name="view"]').val(view);
-        $('.tap-acc-archive-grid').toggleClass('tap-archive-list', view === 'list');
+        $('.tap-listing-archive-grid').toggleClass('tap-archive-list', view === 'list');
         $('#tap-map-wrap').hide();
-        $('.tap-acc-archive-grid').show();
+        $('.tap-listing-archive-grid').show();
       }
     },
 

@@ -64,11 +64,17 @@ function tap_login_assets() {
 
     wp_enqueue_style('tap-tokens', $plugin . 'assets/css/tokens.css', [], TAT_VERSION);
     wp_enqueue_style('tap-login', $theme . '/assets/css/login.css', ['login', 'tap-tokens'], TAT_VERSION);
-    wp_enqueue_script('tap-login', $theme . '/assets/js/login.js', [], TAT_VERSION, true);
+    // Head, not footer: the theme class must be applied before first paint
+    // (avoids a light flash when the visitor already prefers dark mode).
+    wp_enqueue_script('tap-login', $theme . '/assets/js/login.js', [], TAT_VERSION, false);
 
     $media = tap_login_media();
     wp_localize_script('tap-login', 'tapLogin', [
-        'hasVideo' => '' !== $media['url'],
+        'hasVideo'   => '' !== $media['url'],
+        'submitting' => __('Ingresando…', 'travel-agency-platform'),
+        'capsLock'   => __('Bloq Mayús activado', 'travel-agency-platform'),
+        'themeLight' => __('Cambiar a tema claro', 'travel-agency-platform'),
+        'themeDark'  => __('Cambiar a tema oscuro', 'travel-agency-platform'),
     ]);
 }
 add_action('login_enqueue_scripts', 'tap_login_assets');
@@ -111,10 +117,12 @@ add_action('login_header', 'tap_login_render_media');
 
 /**
  * Friendlier login errors in Spanish, with a direct password-reset link.
- * WP core messages are terse and mixed-language on this site.
+ * WP core messages are terse and mixed-language on this site. This also
+ * runs when the branded screen is disabled: the generic wording stops
+ * WordPress from revealing whether a username exists.
  */
 function tap_login_errors($errors) {
-    if (!tap_login_is_branded() || !is_string($errors) || '' === $errors) {
+    if (!is_string($errors) || '' === $errors) {
         return $errors;
     }
     $lower = function_exists('mb_strtolower') ? mb_strtolower($errors) : strtolower($errors);
@@ -176,6 +184,21 @@ add_filter('login_headertext', function ($text) {
     }
     return esc_html(get_bloginfo('name'));
 });
+
+/** Theme (light/dark) toggle, bottom of the login screen. */
+function tap_login_render_theme_toggle() {
+    if (!tap_login_is_branded()) {
+        return;
+    }
+    ?>
+    <button type="button" class="tap-login-theme-toggle" aria-pressed="false"
+        aria-label="<?php esc_attr_e('Cambiar a tema oscuro', 'travel-agency-platform'); ?>">
+        <svg class="tap-login-icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        <svg class="tap-login-icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+    </button>
+    <?php
+}
+add_action('login_footer', 'tap_login_render_theme_toggle');
 
 /** Tag the body so the stylesheet can switch to the split-screen layout. */
 add_filter('login_body_class', function ($classes) {

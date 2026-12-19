@@ -131,7 +131,7 @@
                 <button type="submit" class="nav-search-submit" aria-label="<?php esc_attr_e('Search', 'travel-agency-platform'); ?>">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
                 </button>
-                <input type="text" name="s" id="nav-search-input" class="nav-search-input" placeholder="<?php esc_attr_e('Search destinations, tours, accommodations...', 'travel-agency-platform'); ?>" autofocus>
+                <input type="text" name="s" id="nav-search-input" class="nav-search-input" aria-label="<?php esc_attr_e('Buscar', 'travel-agency-platform'); ?>" placeholder="<?php esc_attr_e('Search destinations, tours, accommodations...', 'travel-agency-platform'); ?>" autofocus>
                 <button type="button" class="nav-search-close" id="nav-search-close" aria-label="<?php esc_attr_e('Close search', 'travel-agency-platform'); ?>">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
                 </button>
