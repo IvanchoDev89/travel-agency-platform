@@ -393,7 +393,7 @@ class TAP_Destination_Spots {
         }
 
         $ver = (int) get_option('tap_map_cache_version', 1);
-        $cache_key = 'tap_services_map_data_v3_' . $ver . '_' . md5(wp_json_encode($args));
+        $cache_key = 'tap_services_map_data_v4_' . $ver . '_' . md5(wp_json_encode($args));
         $cached = get_transient($cache_key);
         if (is_array($cached)) {
             return $cached;
@@ -404,10 +404,52 @@ class TAP_Destination_Spots {
         $limit = isset($args['limit']) && (int) $args['limit'] > 0
             ? min($max_services, (int) $args['limit'])
             : $max_services;
+
+        $common = [
+            'post_type'      => $types,
+            'post_status'    => 'publish',
+            'fields'         => 'ids',
+            'posts_per_page' => $limit,
+            'no_found_rows'  => true,
+        ];
+        if ($excluded) {
+            $common['post__not_in'] = array_map('intval', $excluded);
+        }
+
+        // A service is positionable when it has coordinates or a location
+        // term. Select by that FIRST instead of "the newest N": with lots of
+        // unpositioned listings the newest window used to hide every real
+        // service (the map showed a single marker).
+        $coordinate_keys = [];
+        foreach ($types as $ptype) {
+            $prefix = TAP_Post_Types::meta_prefix($ptype);
+            if ($prefix) {
+                $coordinate_keys[] = '_tap_' . $prefix . '_lat';
+            }
+        }
+
+        $with_term = $common;
+        $with_term['tax_query'] = [['taxonomy' => 'tap_location', 'operator' => 'EXISTS']];
+        $positionable = get_posts($with_term);
+
+        if ($coordinate_keys) {
+            // Indexed lookup on meta_key: a meta_query with one EXISTS join
+            // per type was a self-join explosion that could stall the site.
+            global $wpdb;
+            $key_ph = implode(',', array_fill(0, count($coordinate_keys), '%s'));
+            $coordinate_ids = $wpdb->get_col($wpdb->prepare(
+                "SELECT DISTINCT post_id FROM {$wpdb->postmeta} WHERE meta_key IN ($key_ph) LIMIT %d",
+                array_merge($coordinate_keys, [$limit])
+            ));
+            $positionable = array_merge($positionable, array_map('intval', (array) $coordinate_ids));
+        }
+
+        $positionable = array_slice(array_values(array_unique(array_map('intval', $positionable))), 0, $limit);
         $query = [
             'post_type'      => $types,
             'post_status'    => 'publish',
             'posts_per_page' => $limit,
+            'post__in'       => $positionable ?: [0],
             'orderby'        => 'date',
             'order'          => 'DESC',
             'no_found_rows'  => true,
