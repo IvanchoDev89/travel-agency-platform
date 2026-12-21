@@ -246,7 +246,7 @@ jQuery(document).ready(function($) {
         init: function() {
             var self = this;
 
-            $(document).on('input', '.tap-search-destino input, #hs-destino', function() {
+            $(document).on('input', '.tap-search-destino input, #hs-destino, .tap-sf-search input', function() {
                 clearTimeout(self.timer);
                 self.active = -1;
                 var val = $(this).val();
@@ -255,7 +255,7 @@ jQuery(document).ready(function($) {
                 self.timer = setTimeout(function() { self.search(val); }, 250);
             });
 
-            $(document).on('keydown', '.tap-search-destino input, #hs-destino', function(e) {
+            $(document).on('keydown', '.tap-search-destino input, #hs-destino, .tap-sf-search input', function(e) {
                 self.input = this;
                 var $box = $('.tap-hs-suggestions');
                 var count = $box.find('.tap-hs-suggestion-item').length;
@@ -293,7 +293,7 @@ jQuery(document).ready(function($) {
             });
 
             $(document).on('click', function(e) {
-                if (!$(e.target).closest('.tap-search-destino, .tap-hs-destino').length) {
+                if (!$(e.target).closest('.tap-search-destino, .tap-hs-destino, .tap-sf-search').length) {
                     self.close();
                 }
             });
@@ -312,7 +312,14 @@ jQuery(document).ready(function($) {
         render: function(results) {
             var $box = $(this.input).closest('.tap-search-destino').find('.tap-hs-suggestions');
             if (!$box.length) $box = $('.tap-hs-suggestions');
-            if (!results || !results.length) { this.close(); return; }
+            if (!results || !results.length) {
+                if (!$box.length) { this.close(); return; }
+                $box.html('<div class="tap-hs-suggestion-empty">' + tapEscape(tapLabels.noResults) + '</div>').show();
+                $(this.input).attr('aria-expanded', 'true');
+                this.items = [];
+                this.active = -1;
+                return;
+            }
 
             var self = this;
             var html = '';
@@ -656,8 +663,115 @@ window.tapToast = function(msg, type) {
     });
 })();
 
+// Date range: keep checkout after check-in on every search form (the
+// sidebar quick search and the search-results filters).
+jQuery(function($) {
+    $(document).on('change', 'input[name="check_in"]', function() {
+        var v = $(this).val();
+        if (!v) return;
+        var $form = $(this).closest('form');
+        var formId = $(this).attr('form') || ($form.attr('id') || '');
+        var $out = $form.length
+            ? $form.find('input[name="check_out"]')
+            : $('input[name="check_out"][form="' + formId + '"]');
+        if (!$out.length) return;
+        var parts = v.split('-');
+        var d = new Date(+parts[0], +parts[1] - 1, +parts[2]);
+        d.setDate(d.getDate() + 1);
+        var min = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+        $out.attr('min', min);
+        if ($out.val() && $out.val() < min) { $out.val(min); }
+    });
+});
+
 // Accommodation archive: filters/sort/mobile toggle (CSP hardening; view toggle handled by public-map.js).
 jQuery(function($) {
+    // Search results page: auto-apply the sort and the grid/list view.
+    var $searchForm = $('#tap-search-filter-form');
+    if ($searchForm.length) {
+        $('#tap-search-sort').on('change', function() {
+            $searchForm.trigger('submit');
+        });
+        $searchForm.on('submit', function() {
+            var $btn = $searchForm.find('.tap-sf-search-submit');
+            if ($btn.prop('disabled')) return;
+            $btn.prop('disabled', true).text((window.tapI18n && tapI18n.searching) || 'Buscando…');
+            $('#tap-search-results').attr('aria-busy', 'true');
+            setTimeout(function() {
+                $btn.prop('disabled', false);
+                $('#tap-search-results').removeAttr('aria-busy');
+            }, 8000);
+        });
+        $(document).on('click', '[data-role="share-search"]', function() {
+            var $label = $(this).find('span');
+            var old = $label.text();
+            var done = function() {
+                $label.text((window.tapI18n && tapI18n.linkCopied) || 'Enlace copiado ✓');
+                setTimeout(function() { $label.text(old); }, 1800);
+            };
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(window.location.href).then(done).catch(function() {});
+            }
+        });
+        $('#tap-search-per-page').on('change', function() {
+            $searchForm.trigger('submit');
+        });
+
+        // Recent keyword searches (localStorage, max 5).
+        var RECENT_KEY = 'tap-recent-searches';
+        var readRecent = function() {
+            try {
+                var v = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]');
+                return Array.isArray(v) ? v.filter(function(x) { return typeof x === 'string' && x; }).slice(0, 5) : [];
+            } catch (e) { return []; }
+        };
+        var renderRecent = function() {
+            var items = readRecent();
+            var $box = $('#tap-search-recent .tap-search-recent-chips');
+            if (!$box.length) return;
+            $box.empty();
+            items.forEach(function(kw) {
+                $('<button type="button" class="tap-search-recent-chip">').text(kw).attr('data-keyword', kw).appendTo($box);
+            });
+            $('#tap-search-recent').prop('hidden', items.length === 0);
+        };
+        renderRecent();
+        $(document).on('click', '.tap-search-recent-chip', function() {
+            $('#tap-search-keyword').val($(this).attr('data-keyword') || '');
+            $searchForm.trigger('submit');
+        });
+        $(document).on('click', '.tap-search-recent-clear', function() {
+            try { localStorage.removeItem(RECENT_KEY); } catch (e) {}
+            renderRecent();
+        });
+        $searchForm.on('submit', function() {
+            var kw = $.trim($('#tap-search-keyword').val() || '');
+            if (!kw) return;
+            var items = readRecent().filter(function(x) { return x.toLowerCase() !== kw.toLowerCase(); });
+            items.unshift(kw);
+            try { localStorage.setItem(RECENT_KEY, JSON.stringify(items.slice(0, 5))); } catch (e) {}
+        });
+
+        $(document).on('click', '.tap-search-view-btn', function() {
+            var view = $(this).attr('data-view') === 'list' ? 'list' : 'grid';
+            $('.tap-search-view-btn').removeClass('active').attr('aria-pressed', 'false');
+            $(this).addClass('active').attr('aria-pressed', 'true');
+            $('.tap-search-results').toggleClass('is-list', view === 'list');
+            $searchForm.find('input[name="view"]').val(view);
+        });
+    }
+});
+
+jQuery(function($) {
+    // Collapsible filter panels (listing archives + search results).
+    $(document).on('click', '[data-tap-toggle]', function() {
+        var sel = $(this).attr('data-tap-toggle');
+        var $target = $(sel);
+        if (!$target.length) return;
+        var open = $target.toggleClass('is-open').hasClass('is-open');
+        $(this).attr('aria-expanded', open ? 'true' : 'false');
+    });
+
     var $form = $('#tap-filter-form');
     if (!$form.length) return;
 
@@ -688,25 +802,5 @@ jQuery(function($) {
         $(this).closest('.tap-filter-star-opt').addClass('is-active');
     });
 
-    // Keep the checkout date after the check-in date (local date math, no UTC shifts).
-    $('#tap-qs-checkin').on('change', function() {
-        var v = $(this).val();
-        var $out = $('#tap-qs-checkout');
-        if (!v) return;
-        var parts = v.split('-');
-        var d = new Date(+parts[0], +parts[1] - 1, +parts[2]);
-        d.setDate(d.getDate() + 1);
-        var min = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-        $out.attr('min', min);
-        if ($out.val() && $out.val() < min) { $out.val(min); }
-    });
-
-    $(document).on('click', '[data-tap-toggle]', function() {
-        var sel = $(this).attr('data-tap-toggle');
-        var $target = $(sel);
-        if (!$target.length) return;
-        var open = $target.toggleClass('is-open').hasClass('is-open');
-        $(this).attr('aria-expanded', open ? 'true' : 'false');
-    });
 });
 

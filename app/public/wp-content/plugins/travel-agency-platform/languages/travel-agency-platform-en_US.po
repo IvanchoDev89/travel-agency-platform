@@ -23319,3 +23319,131 @@ msgstr "Too many attempts. Wait a few minutes and try again."
 #: includes/class-shortcode-support.php
 msgid "Encuentra respuestas y guías para viajeros y agencias."
 msgstr "Find answers and guides for travelers and agencies."
+
+#: includes/class-shortcode-search.php
+msgid "Aplicar filtros"
+msgstr "Apply filters"
+
+#: includes/class-shortcode-search.php
+msgid "Búsqueda"
+msgstr "Search"
+
+#: includes/class-shortcode-search.php
+msgid "Búsqueda: %s"
+msgstr "Search: %s"
+
+#: includes/class-shortcode-search.php
+msgid "Calificación %s de 5"
+msgstr "Rating %s out of 5"
+
+#: includes/class-shortcode-search.php
+msgid "Cualquiera"
+msgstr "Any"
+
+#: includes/class-shortcode-search.php
+msgid "Destino, servicio, actividad…"
+msgstr "Destination, service, activity…"
+
+#: includes/class-shortcode-search.php
+msgid "Dificultad: %s"
+msgstr "Difficulty: %s"
+
+#: includes/class-shortcode-search.php
+msgid "%d reseña"
+msgstr "%d review"
+
+#: includes/class-shortcode-search.php
+msgid "Filtros"
+msgstr "Filters"
+
+#: includes/class-shortcode-search.php
+msgid "Filtros activos"
+msgstr "Active filters"
+
+#: includes/class-shortcode-search.php
+msgid "Filtros activos:"
+msgstr "Active filters:"
+
+#: includes/class-shortcode-search.php
+msgid "Huéspedes: %d+"
+msgstr "Guests: %d+"
+
+#: includes/class-shortcode-search.php
+msgid "Llegada: %s"
+msgstr "Check-in: %s"
+
+#: includes/class-shortcode-search.php
+msgid "Máx: %s"
+msgstr "Max: %s"
+
+#: includes/class-shortcode-search.php
+msgid "Mín: %s"
+msgstr "Min: %s"
+
+#: includes/class-shortcode-search.php
+msgid "No encontramos resultados"
+msgstr "No results found"
+
+#: includes/class-shortcode-search.php
+msgid "Orden: %s"
+msgstr "Sort: %s"
+
+#: includes/class-shortcode-search.php
+msgid "Quitar todos"
+msgstr "Clear all"
+
+#: includes/class-shortcode-search.php
+msgid "Salida: %s"
+msgstr "Check-out: %s"
+
+#: includes/class-shortcode-search.php
+msgid "Tipo de tour: %s"
+msgstr "Tour type: %s"
+
+#: includes/class-shortcode-search.php
+msgid "Tipo: %s"
+msgstr "Type: %s"
+
+#: includes/class-shortcode-search.php
+msgid "0 resultados"
+msgstr "0 results"
+
+#: includes/class-shortcode-search.php
+msgid "Cambiar vista"
+msgstr "Change view"
+
+#: includes/class-shortcode-search.php
+msgid "Mostrando %1$d–%2$d de %3$d resultados"
+msgstr "Showing %1$d–%2$d of %3$d results"
+
+#: includes/class-shortcode-search.php
+msgid "Prueba con:"
+msgstr "Try with:"
+
+#: includes/class-shortcode-search.php includes/class-shortcode-support.php
+msgid "Buscando…"
+msgstr "Searching…"
+
+#: includes/class-shortcode-search.php includes/class-shortcode-support.php
+msgid "Página %1$d de %2$d"
+msgstr "Page %1$d of %2$d"
+
+#: includes/class-shortcode-search.php
+msgid "Búsquedas recientes:"
+msgstr "Recent searches:"
+
+#: includes/class-shortcode-search.php
+msgid "por"
+msgstr "by"
+
+#: includes/class-shortcode-search.php
+msgid "Por página"
+msgstr "Per page"
+
+#: includes/class-shortcode-search.php
+msgid "Destinos populares"
+msgstr "Popular destinations"
+
+#: includes/class-shortcode-search.php
+msgid "Explora por tipo"
+msgstr "Browse by type"

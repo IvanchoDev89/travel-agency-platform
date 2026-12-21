@@ -532,3 +532,52 @@ if ('serviceWorker' in navigator) {
         }).catch(function() {});
     });
 }
+
+/* Landing page: hero video on demand + entrance animations (moved out of an
+   inline <script> in front-page.php so CSP can be tightened). */
+(function () {
+    function boot() {
+        // Load the hero video only when visible, never on mobile/reduced-motion/
+        // Save-Data. The poster is already shown, so this is a pure improvement.
+        (function () {
+            var v = document.querySelector('.tap-landing-hero-video');
+            if (!v || !v.dataset.src) return;
+            var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            var small  = window.matchMedia && window.matchMedia('(max-width: 768px)').matches;
+            var save   = navigator.connection && navigator.connection.saveData;
+            if (reduce || small || save || !('IntersectionObserver' in window)) return;
+            var heroObserver;
+            var loadVideo = function () {
+                if (v.src) return;
+                v.src = v.dataset.src;
+                var p = v.play();
+                if (p && p.catch) p.catch(function () {});
+                if (heroObserver) heroObserver.disconnect();
+            };
+            heroObserver = new IntersectionObserver(function (entries) {
+                if (entries.some(function (e) { return e.isIntersecting; })) loadVideo();
+            }, { threshold: 0.5 });
+            heroObserver.observe(v);
+            // Click-to-play fallback for users whose autoplay is blocked.
+            v.addEventListener('click', loadVideo);
+        })();
+
+        if (!('IntersectionObserver' in window)) return;
+        var els = document.querySelectorAll('.tap-section, .tap-landing-dest-card, .tap-landing-card, .tap-landing-article-card, .tap-landing-pillar-card, .tap-landing-review-card, .tap-landing-agency-card, .tap-stat-card');
+        els.forEach(function (el) { el.classList.add('tap-landing-animate'); });
+        var obs = new IntersectionObserver(function (entries) {
+            entries.forEach(function (en) {
+                if (en.isIntersecting) {
+                    en.target.classList.add('is-visible');
+                    obs.unobserve(en.target);
+                }
+            });
+        }, { threshold: 0.1, rootMargin: '0px 0px -40px 0px' });
+        els.forEach(function (el) { obs.observe(el); });
+    }
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', boot);
+    } else {
+        boot();
+    }
+})();

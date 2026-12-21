@@ -3,6 +3,8 @@
   --tap-primary: #0d9488;
   --tap-primary-dark: #0f766e;
   --tap-primary-text: #0f766e; /* AA-contrast text/links; dark mode overrides it */
+  --tap-primary-cta: #0f766e; /* AA-contrast CTA/pill background (not customizer-driven) */
+  --tap-primary-cta-hover: #115e59;
   --tap-primary-light: #14b8a6;
   --tap-primary-bg: #f0fdfa;
   --tap-primary-border: #99f6e4;

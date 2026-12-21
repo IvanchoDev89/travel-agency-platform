@@ -22,13 +22,49 @@ jQuery(function($) {
       if (!$toggle.length || !$('#tap-map').length) return;
 
       $toggle.on('click', function() {
-        self.setView('map');
+        self.withLeaflet(function() { self.setView('map'); });
       });
 
       // Also allow closing from the panel header, not only from inside the map.
       $('#tap-map-wrap').on('click', '.tap-map-close', function() {
         self.setView(self.previousView === 'list' ? 'list' : 'grid');
       });
+    },
+
+    leafletLoading: false,
+    leafletQueue: [],
+
+    /** Load Leaflet + MarkerCluster once, only when the map is opened. */
+    withLeaflet: function(cb) {
+      if (window.L && window.L.markerClusterGroup) { cb(); return; }
+      this.leafletQueue.push(cb);
+      if (this.leafletLoading) return;
+      this.leafletLoading = true;
+      var self = this;
+      var base = (window.tapMapData && tapMapData.pluginUrl) || '';
+      ['leaflet/leaflet.css', 'leaflet/leaflet.markercluster.css', 'leaflet/leaflet.markercluster.default.css'].forEach(function(href) {
+        var link = document.createElement('link');
+        link.rel = 'stylesheet';
+        link.href = base + 'assets/' + href;
+        document.head.appendChild(link);
+      });
+      var scripts = ['leaflet/leaflet.js', 'leaflet/leaflet.markercluster.js'];
+      var i = 0;
+      var next = function() {
+        if (i >= scripts.length) {
+          self.leafletLoading = false;
+          var queue = self.leafletQueue.slice();
+          self.leafletQueue = [];
+          queue.forEach(function(fn) { try { fn(); } catch (e) {} });
+          return;
+        }
+        var script = document.createElement('script');
+        script.src = base + 'assets/' + scripts[i++];
+        script.onload = next;
+        script.onerror = function() { self.leafletLoading = false; self.leafletQueue = []; };
+        document.body.appendChild(script);
+      };
+      next();
     },
 
     setView: function(view) {

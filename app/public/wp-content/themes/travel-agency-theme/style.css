@@ -1773,7 +1773,7 @@ html.dark {
     --tap-neutral-100: #1e293b !important;
     --tap-neutral-200: #334155 !important;
     --tap-neutral-300: #475569 !important;
-    --tap-neutral-400: #64748b !important;
+    --tap-neutral-400: #94a3b8 !important;
     --tap-neutral-500: #94a3b8 !important;
     --tap-neutral-600: #cbd5e1 !important;
     --tap-neutral-700: #e2e8f0 !important;
@@ -1785,6 +1785,7 @@ html.dark {
     --tap-surface-muted: #1e293b !important;
     --tap-primary-bg: rgba(13, 148, 136, 0.18) !important;
     --tap-primary-border: rgba(45, 212, 191, 0.3) !important;
+    --tap-primary-text: #5eead4 !important;
   }
   html, body { background: var(--tap-bg); color: var(--tap-neutral-800); }
   .site-header { background: rgba(11,18,32,0.85); border-bottom-color: rgba(255,255,255,0.08); }
@@ -3100,3 +3101,54 @@ html.dark .tap-support-article-list-excerpt { color: var(--tap-neutral-600, #94a
 body { font-family: var(--tap-font-sans, 'Plus Jakarta Sans'), sans-serif !important; }
 h1, h2, h3, h4, h5, h6, .tap-landing-hero-title, .tap-landing-head h2, .tap-landing-itinerary-copy h2, .tap-landing-cta-card h2, .tap-post-header h1, .tap-post-content h2,
 .tap-acc-title, .tap-listing-title, .tap-destmap-item-title, .tap-destmap-detail-title, .tap-similar-title, .tap-listing-card h3, .tap-service-card h3 { font-family: var(--tap-font-serif, 'Inter'), sans-serif !important; letter-spacing: -0.02em; }
+
+/* ── Contrast pass (WCAG AA) ─────────────────────────────────────── */
+.tap-lang-sep { color: var(--tap-neutral-500); }
+.tap-lang-link.is-active { background: var(--tap-primary-cta, #0f766e); border-color: var(--tap-primary-cta, #0f766e); }
+.tap-filter-star-opt.is-active, .tap-filter-star-opt:has(input:checked) { background: var(--tap-primary-cta, #0f766e); border-color: var(--tap-primary-cta, #0f766e); color: #fff; }
+.tap-landing-chip-all { background: var(--tap-primary-cta, #0f766e); border-color: var(--tap-primary-cta, #0f766e); }
+.tap-landing-review-stars { color: #b45309; }
+.tap-listing-card-stars-badge { color: #b45309; }
+.site-footer .footer-bottom { color: rgba(255, 255, 255, 0.62); }
+.tap-section .tap-landing-eyebrow { background: var(--tap-primary-bg); border-color: var(--tap-primary-border); color: var(--tap-secondary-dark); }
+.tap-section .tap-landing-eyebrow::before { color: var(--tap-secondary-dark); }
+.tap-skip-link { background: var(--tap-primary-cta, #0f766e); color: #fff; }
+.tap-skip-link:focus { color: #fff; }
+
+/* Dark mode: light text meant for dark surfaces sitting on white pills */
+html.dark .tap-lang-switcher a.tap-lang-link { color: #cbd5e1; }
+html.dark .tap-lang-switcher a.tap-lang-link.is-active { color: #fff; background: var(--tap-primary-cta, #0f766e); border-color: var(--tap-primary-cta, #0f766e); }
+html.dark .tap-landing-hero-cta-row .tap-btn { background: rgba(255, 255, 255, .94); border-color: transparent; color: #0f766e; }
+html.dark .tap-landing-hero-cta-row .tap-btn:hover { background: #fff; color: #115e59; }
+html.dark .tap-landing-article-cat { background: rgba(255, 255, 255, .95); color: #0f766e; }
+html.dark .tap-listing-card-stars-badge { color: #fbbf24; }
+html.dark .tap-landing-review-stars { color: #fbbf24; }
+html.dark .tap-landing-chip-all { background: var(--tap-primary-cta, #0f766e); border-color: var(--tap-primary-cta, #0f766e); color: #fff; }
+.tap-btn-secondary { background: #b45309; border-color: #b45309; color: #fff; }
+.tap-btn-secondary:hover { background: #92400e; border-color: #92400e; }
+
+/* Landing entrance animations + focus (moved from an inline <style>) */
+.tap-landing-animate { opacity: 0; transform: translateY(24px); transition: opacity .6s ease, transform .6s ease; }
+.tap-landing-animate.is-visible { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  .tap-landing-animate { opacity: 1; transform: none; transition: none; }
+}
+*:focus-visible { outline: 2px solid var(--tap-primary, #0d9488); outline-offset: 2px; }
+.tap-btn:focus-visible, .tap-landing-chip:focus-visible, .tap-blog-pillar:focus-visible { outline: 2px solid var(--tap-primary, #0d9488); outline-offset: 2px; }
+
+/* Educational facts band: AA background, readable labels, quiet dividers */
+.tap-landing-facts { background: var(--tap-primary-cta, #0f766e); padding: var(--tap-space-6) 0; }
+.tap-landing-facts-grid span { color: #fff; font-size: 0.9rem; }
+.tap-landing-facts-grid b { letter-spacing: -0.01em; }
+@media (min-width: 768px) {
+  .tap-landing-facts-grid li { padding: 0 var(--tap-space-4); }
+  .tap-landing-facts-grid li + li { border-left: 1px solid rgba(255, 255, 255, 0.22); }
+}
+html.dark .tap-landing-facts { background: var(--tap-primary-cta, #0f766e); }
+
+/* Anchor targets clear the sticky header */
+main [id] { scroll-margin-top: calc(var(--tap-header-height, 76px) + 16px); }
+
+/* Agency cards: make the "goes somewhere" affordance explicit */
+.tap-landing-agency-arrow { margin-left: auto; flex: none; width: 30px; height: 30px; border-radius: 50%; background: var(--tap-primary-bg); color: var(--tap-primary-text); display: inline-flex; align-items: center; justify-content: center; transition: transform .2s ease, background .2s ease; }
+.tap-landing-agency-card:hover .tap-landing-agency-arrow { background: var(--tap-primary-cta); color: #fff; transform: translateX(3px); }

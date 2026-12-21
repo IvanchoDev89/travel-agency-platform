@@ -4,13 +4,13 @@
 (function () {
     'use strict';
 
-    var root = document.getElementById('tap-acc-dates');
+    var root = document.getElementById('tap-listing-dates');
     if (!root) return;
 
     var checkin = root.querySelector('input[name="check_in"]');
     var checkout = root.querySelector('input[name="check_out"]');
-    var btn = root.querySelector('.tap-acc-qs-dates-btn');
-    var summary = root.querySelector('.tap-acc-qs-dates-summary');
+    var btn = root.querySelector('.tap-listing-qs-dates-btn');
+    var summary = root.querySelector('.tap-listing-qs-dates-summary');
     var pop = root.querySelector('.tap-datepicker');
     if (!checkin || !checkout || !btn || !summary || !pop) return;
 
@@ -96,16 +96,22 @@
         updateSummary();
     }
 
-    function statusText() {
+    function statusHTML() {
+        var inVal = selStart ? esc(fmtShort(selStart)) : '<span class="tap-dp-status-empty">—</span>';
+        var outVal = selEnd ? esc(fmtShort(selEnd)) : '<span class="tap-dp-status-empty">' + esc(i18n.dpSelectCheckout || '') + '</span>';
+        if (!selStart) {
+            outVal = '<span class="tap-dp-status-empty">—</span>';
+        }
+        var nightsHtml = '';
         if (selStart && selEnd) {
             var n = nights();
-            return esc(fmtShort(selStart) + ' – ' + fmtShort(selEnd) + ' · ' + n + ' '
-                + (n === 1 ? (i18n.dpNight || '') : (i18n.dpNights || '')));
+            nightsHtml = '<span class="tap-dp-nights">' + n + ' ' + esc(n === 1 ? (i18n.dpNight || '') : (i18n.dpNights || '')) + '</span>';
         }
-        if (selStart) {
-            return esc(fmtShort(selStart) + ' – ' + (i18n.dpSelectCheckout || ''));
-        }
-        return esc((i18n.dpCheckin || '') + ' → ' + (i18n.dpCheckout || ''));
+        return '<div class="tap-dp-status-fields">'
+            + '<span class="tap-dp-status-field"><small>' + esc(i18n.dpCheckin || '') + '</small><strong>' + inVal + '</strong></span>'
+            + '<span class="tap-dp-status-arrow" aria-hidden="true">→</span>'
+            + '<span class="tap-dp-status-field"><small>' + esc(i18n.dpCheckout || '') + '</small><strong>' + outVal + '</strong></span>'
+            + '</div>' + nightsHtml;
     }
 
     function monthHTML(monthDate) {
@@ -149,10 +155,11 @@
             + esc(i18n.dpNext || '') + '">&rsaquo;</button>';
         html += '</div>';
         html += '<div class="tap-dp-footer">';
-        html += '<div class="tap-dp-status">' + statusText() + '</div>';
+        html += '<div class="tap-dp-status">' + statusHTML() + '</div>';
         html += '<button type="button" class="tap-dp-clear">' + esc(i18n.dpClear || '') + '</button>';
         html += '</div>';
         pop.innerHTML = html;
+        pop.classList.toggle('is-range', !!(selStart && !selEnd && hover));
     }
 
     function position() {
@@ -254,7 +261,43 @@
         }
         syncInputs();
         render();
-        if (selEnd) close();
+        if (selEnd) {
+            close();
+        } else {
+            var startEl = pop.querySelector('.tap-dp-day.is-start');
+            if (startEl) startEl.focus({ preventScroll: true });
+        }
+    });
+
+    /* Arrow keys / PageUp / PageDown move through the calendar. */
+    function focusDay(target) {
+        var selector = '[data-date="' + fmtISO(target) + '"]';
+        var el = pop.querySelector(selector);
+        if (!el) {
+            view = firstOfMonth(target);
+            render();
+            el = pop.querySelector(selector);
+        }
+        if (el && !el.disabled) el.focus({ preventScroll: true });
+    }
+
+    pop.addEventListener('keydown', function (e) {
+        var day = e.target.closest('.tap-dp-day');
+        if (!day) return;
+        var base = parseISO(day.getAttribute('data-date'));
+        if (!base) return;
+        var target = null;
+        if (e.key === 'ArrowLeft') target = addDays(base, -1);
+        else if (e.key === 'ArrowRight') target = addDays(base, 1);
+        else if (e.key === 'ArrowUp') target = addDays(base, -7);
+        else if (e.key === 'ArrowDown') target = addDays(base, 7);
+        else if (e.key === 'PageUp' || e.key === 'PageDown') {
+            target = new Date(base.getFullYear(), base.getMonth() + (e.key === 'PageDown' ? 1 : -1), base.getDate());
+        }
+        if (!target) return;
+        e.preventDefault();
+        if (target < today()) target = today();
+        focusDay(target);
     });
 
     pop.addEventListener('mouseover', function (e) {
@@ -268,11 +311,25 @@
             var dd = parseISO(el.getAttribute('data-date'));
             el.classList.toggle('is-hover-range', !!(dd && dd > selStart && dd <= hover));
         });
+        pop.classList.toggle('is-range', !!(selStart && !selEnd && hover));
+    });
+
+    pop.addEventListener('mouseleave', function () {
+        if (!hover) return;
+        hover = null;
+        pop.classList.remove('is-range');
+        Array.prototype.forEach.call(pop.querySelectorAll('.tap-dp-day.is-hover-range'), function (el) {
+            el.classList.remove('is-hover-range');
+        });
     });
 
     document.addEventListener('click', function (e) {
         if (!isOpen) return;
-        if (root.contains(e.target)) return;
+        // The calendar re-renders on click, so e.target may already be detached
+        // from the DOM (root.contains() would then be false and wrongly close
+        // the popover). composedPath() reflects the path at dispatch time.
+        var path = typeof e.composedPath === 'function' ? e.composedPath() : [];
+        if (path.indexOf(pop) !== -1 || path.indexOf(btn) !== -1 || root.contains(e.target)) return;
         close();
     });
 

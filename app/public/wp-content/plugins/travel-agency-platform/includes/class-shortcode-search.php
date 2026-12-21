@@ -66,6 +66,8 @@ class TAP_Shortcode_Search {
         $check_in  = sanitize_text_field(wp_unslash($_GET['check_in'] ?? ''));
         $check_out = sanitize_text_field(wp_unslash($_GET['check_out'] ?? ''));
         $guests    = intval($_GET['guests'] ?? 0);
+        $view      = sanitize_key(wp_unslash($_GET['view'] ?? ''));
+        $view      = 'list' === $view ? 'list' : 'grid';
 
         // Difficulty and tour-type only apply to tours; force the tour type.
         if ($difficulty || $tour_type) {
@@ -90,7 +92,8 @@ class TAP_Shortcode_Search {
 
         $tax_query = [];
         if ($location) {
-            $tax_query[] = ['taxonomy' => 'tap_location', 'field' => 'term_id', 'terms' => $location];
+            // A province/canton term also covers its children, like the archives.
+            $tax_query[] = ['taxonomy' => 'tap_location', 'field' => 'term_id', 'terms' => $location, 'include_children' => true];
         }
         if ($difficulty && in_array('tap_tour', $types, true) && term_exists($difficulty, 'tap_tour_difficulty')) {
             $tax_query[] = ['taxonomy' => 'tap_tour_difficulty', 'field' => 'slug', 'terms' => $difficulty];
@@ -105,6 +108,10 @@ class TAP_Shortcode_Search {
         $args = TAP_Approval::exclude_from_query($args, $types);
 
         $per_page = max(1, intval($atts['per_page']));
+        $per_page_get = absint($_GET['per_page'] ?? 0);
+        if (in_array($per_page_get, [12, 20, 40], true)) {
+            $per_page = $per_page_get;
+        }
         $paged    = max(1, absint($_GET['tap_page'] ?? 1));
         $cache_key = 'search_' . md5((string) wp_json_encode([
             'kw'    => $keyword,
@@ -236,13 +243,62 @@ class TAP_Shortcode_Search {
         }
         $pages = (int) ceil($total / $per_page);
 
-        if ('' === $keyword && !$type && !$location && !$difficulty && !$tour_type && $min_price === null && $max_price === null && $sort === 'relevance') {
-            return self::search_filters($current_url, $type, $location, $sort, $min_price, $max_price, $difficulty, $tour_type)
-                . '<p class="tap-no-results">' . esc_html__('Busca servicios por destino, nombre o tipo para ver resultados.', 'travel-agency-platform') . '</p>';
+        $has_criteria = '' !== $keyword || $type || $location || $difficulty || $tour_type
+            || $min_price !== null || $max_price !== null || $sort !== 'relevance'
+            || '' !== $check_in || '' !== $check_out || $guests > 0;
+
+        if (!$has_criteria) {
+            $starter_types = TAP_Post_Types::get_service_types();
+            $starter_places = get_terms(['taxonomy' => 'tap_location', 'hide_empty' => true, 'orderby' => 'count', 'order' => 'DESC', 'number' => 8]);
+            $starter_places = is_wp_error($starter_places) ? [] : $starter_places;
+            $prompt = '<div class="tap-search-prompt"><span class="tap-search-prompt-icon" aria-hidden="true">🔎</span><p class="tap-no-results">'
+                . esc_html__('Busca servicios por destino, nombre o tipo para ver resultados.', 'travel-agency-platform')
+                . '</p>';
+            if ($starter_types) {
+                $prompt .= '<div class="tap-search-starters"><p class="tap-search-starters-title">' . esc_html__('Explora por tipo', 'travel-agency-platform') . '</p><div class="tap-search-empty-chips">';
+                foreach ($starter_types as $starter_slug => $starter_label) {
+                    $prompt .= '<a class="tap-filter-chip" href="' . esc_url(add_query_arg('type', $starter_slug, $current_url)) . '">' . esc_html($starter_label) . '</a>';
+                }
+                $prompt .= '</div></div>';
+            }
+            if ($starter_places) {
+                $prompt .= '<div class="tap-search-starters"><p class="tap-search-starters-title">' . esc_html__('Destinos populares', 'travel-agency-platform') . '</p><div class="tap-search-empty-chips">';
+                foreach ($starter_places as $starter_term) {
+                    $prompt .= '<a class="tap-filter-chip" href="' . esc_url(add_query_arg('location', (int) $starter_term->term_id, $current_url)) . '">'
+                        . esc_html($starter_term->name)
+                        . ($starter_term->count > 0 ? ' <span class="tap-filter-chip-count">' . (int) $starter_term->count . '</span>' : '')
+                        . '</a>';
+                }
+                $prompt .= '</div></div>';
+            }
+            $prompt .= '</div>';
+            return '<div class="tap-search-page tap-search-page--prompt">'
+                . self::search_filters($current_url, $type, $location, $sort, $min_price, $max_price, $difficulty, $tour_type, $keyword, $check_in, $check_out, $guests, $view)
+                . $prompt . '</div>';
         }
 
+        // Everything needed to build chip "remove" links.
+        $current_full = add_query_arg(array_filter([
+            'keyword'   => $keyword,
+            'type'      => $type,
+            'location'  => $location ?: '',
+            'difficulty' => $difficulty,
+            'tour_type' => $tour_type,
+            'min_price' => $min_price,
+            'max_price' => $max_price,
+            'sort'      => 'relevance' !== $sort ? $sort : '',
+            'check_in'  => $check_in,
+            'check_out' => $check_out,
+            'guests'    => $guests ?: '',
+            'view'      => 'list' === $view ? 'list' : '',
+            'per_page'  => $per_page !== max(1, intval($atts['per_page'])) ? $per_page : '',
+        ], static function ($value) {
+            return $value !== '' && $value !== null;
+        }), $current_url);
+
         ob_start();
-        echo self::search_filters($current_url, $type, $location, $sort, $min_price, $max_price, $difficulty, $tour_type);
+        echo '<div class="tap-search-page">';
+        echo self::search_filters($current_url, $type, $location, $sort, $min_price, $max_price, $difficulty, $tour_type, $keyword, $check_in, $check_out, $guests, $view);
 
         if ($location) {
             $bc = TAP_Destinations::breadcrumb($location);
@@ -251,13 +307,104 @@ class TAP_Shortcode_Search {
             }
         }
 
-        echo '<div class="tap-search-results" aria-live="polite" aria-atomic="true">';
+        // Active filter chips with individual remove links.
+        $chips = [];
+        if ('' !== $keyword) {
+            $chips['keyword'] = sprintf(__('Búsqueda: %s', 'travel-agency-platform'), $keyword);
+        }
+        if ($type) {
+            $chips['type'] = sprintf(__('Tipo: %s', 'travel-agency-platform'), TAP_Post_Types::get_service_types()[$type] ?? $type);
+        }
+        if ($location) {
+            $loc_term = get_term($location);
+            if ($loc_term instanceof WP_Term) {
+                $chips['location'] = $loc_term->name;
+            }
+        }
+        if ($difficulty) {
+            $chips['difficulty'] = sprintf(__('Dificultad: %s', 'travel-agency-platform'), $difficulty);
+        }
+        if ($tour_type) {
+            $chips['tour_type'] = sprintf(__('Tipo de tour: %s', 'travel-agency-platform'), $tour_type);
+        }
+        if ($min_price !== null) {
+            $chips['min_price'] = sprintf(__('Mín: %s', 'travel-agency-platform'), TAP_Currency::fmt0($min_price));
+        }
+        if ($max_price !== null) {
+            $chips['max_price'] = sprintf(__('Máx: %s', 'travel-agency-platform'), TAP_Currency::fmt0($max_price));
+        }
+        if ('' !== $check_in) {
+            $chips['check_in'] = sprintf(__('Llegada: %s', 'travel-agency-platform'), $check_in);
+        }
+        if ('' !== $check_out) {
+            $chips['check_out'] = sprintf(__('Salida: %s', 'travel-agency-platform'), $check_out);
+        }
+        if ($guests > 0) {
+            $chips['guests'] = sprintf(__('Huéspedes: %d+', 'travel-agency-platform'), $guests);
+        }
+        if ('relevance' !== $sort) {
+            $chips['sort'] = sprintf(__('Orden: %s', 'travel-agency-platform'), $sort);
+        }
+        if ($chips) {
+            echo '<div class="tap-active-filters" aria-label="' . esc_attr__('Filtros activos', 'travel-agency-platform') . '">';
+            echo '<span class="tap-active-filters-label">' . esc_html__('Filtros activos:', 'travel-agency-platform') . '</span>';
+            foreach ($chips as $chip_key => $chip_label) {
+                echo '<a class="tap-filter-chip" href="' . esc_url(remove_query_arg(['tap_page', $chip_key], $current_full)) . '">'
+                    . esc_html($chip_label)
+                    . ' <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></a>';
+            }
+            echo '<a class="tap-filter-chip tap-filter-chip-clear" href="' . esc_url($current_url) . '">' . esc_html__('Quitar todos', 'travel-agency-platform') . '</a>';
+            echo '</div>';
+        }
+
+        $type_tabs = ['' => __('Todos', 'travel-agency-platform')] + TAP_Post_Types::get_service_types();
+        echo '<nav class="tap-search-type-tabs" aria-label="' . esc_attr__('Filtrar por tipo de servicio', 'travel-agency-platform') . '">';
+        foreach ($type_tabs as $type_val => $type_label) {
+            $is_active = (string) $type === (string) $type_val;
+            $tab_url = remove_query_arg('tap_page', $current_full);
+            $tab_url = '' === (string) $type_val ? remove_query_arg('type', $tab_url) : add_query_arg('type', $type_val, $tab_url);
+            echo '<a class="tap-search-type-chip' . ($is_active ? ' is-active' : '') . '" href="' . esc_url($tab_url) . '"'
+                . ($is_active ? ' aria-current="true"' : '') . '>' . esc_html($type_label) . '</a>';
+        }
+        echo '</nav>';
+
+        $sorts = [
+            'relevance' => __('Más recientes', 'travel-agency-platform'),
+            'price_asc' => __('Precio: menor a mayor', 'travel-agency-platform'),
+            'price_desc'=> __('Precio: mayor a menor', 'travel-agency-platform'),
+            'rating'    => __('Mejor valorados', 'travel-agency-platform'),
+        ];
+        echo '<div class="tap-search-toolbar">';
+        if ($total) {
+            $range_from = ($paged - 1) * $per_page + 1;
+            $range_to   = min($total, $paged * $per_page);
+            $count_text = sprintf(__('Mostrando %1$d–%2$d de %3$d resultados', 'travel-agency-platform'), $range_from, $range_to, $total);
+        } else {
+            $count_text = __('0 resultados', 'travel-agency-platform');
+        }
+        echo '<p class="tap-results-count" aria-live="polite">' . esc_html($count_text) . '</p>';
+        echo '<label class="tap-sort-label" for="tap-search-sort">' . esc_html__('Ordenar', 'travel-agency-platform') . '</label>';
+        echo '<select name="sort" id="tap-search-sort" class="tap-input tap-sort-select" form="tap-search-filter-form">';
+        foreach ($sorts as $sort_val => $sort_label) {
+            echo '<option value="' . esc_attr($sort_val) . '" ' . selected($sort, $sort_val, false) . '>' . esc_html($sort_label) . '</option>';
+        }
+        echo '</select>';
+        echo '<button type="button" class="tap-search-share" data-role="share-search"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.6" y1="10.5" x2="15.4" y2="6.5"/><line x1="8.6" y1="13.5" x2="15.4" y2="17.5"/></svg><span>' . esc_html__('Copiar enlace', 'travel-agency-platform') . '</span></button>';
+        echo '<div class="tap-view-toggle" role="group" aria-label="' . esc_attr__('Cambiar vista', 'travel-agency-platform') . '">';
+        echo '<button type="button" class="tap-view-btn tap-search-view-btn ' . ('list' !== $view ? 'active' : '') . '" data-view="grid" aria-pressed="' . ('list' !== $view ? 'true' : 'false') . '" title="' . esc_attr__('Cuadrícula', 'travel-agency-platform') . '"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg></button>';
+        echo '<button type="button" class="tap-view-btn tap-search-view-btn ' . ('list' === $view ? 'active' : '') . '" data-view="list" aria-pressed="' . ('list' === $view ? 'true' : 'false') . '" title="' . esc_attr__('Lista', 'travel-agency-platform') . '"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg></button>';
+        echo '</div>';
+        echo '<label class="tap-sort-label" for="tap-search-per-page">' . esc_html__('Por página', 'travel-agency-platform') . '</label>';
+        echo '<select name="per_page" id="tap-search-per-page" class="tap-input tap-per-page-select" form="tap-search-filter-form">';
+        foreach ([12, 20, 40] as $per_option) {
+            echo '<option value="' . (int) $per_option . '" ' . selected($per_page, $per_option, false) . '>' . (int) $per_option . '</option>';
+        }
+        echo '</select>';
+        echo '</div>';
+
+        echo '<div class="tap-search-results ' . ('list' === $view ? 'is-list' : '') . '" id="tap-search-results" aria-live="polite" aria-atomic="true">';
         if ($check_in || $check_out || $guests > 0) {
             echo '<p class="tap-notice">' . esc_html__('Las fechas y el número de huéspedes se confirman directamente con la agencia antes de completar la reserva.', 'travel-agency-platform') . '</p>';
-        }
-        if ($total) {
-            /* translators: %d: number of results found. */
-            echo '<p class="tap-results-count">' . esc_html(sprintf(_n('%d resultado encontrado', '%d resultados encontrados', $total, 'travel-agency-platform'), $total)) . '</p>';
         }
         echo '<div class="tap-services-grid">';
         foreach ($paged_rows as $p) {
@@ -266,6 +413,7 @@ class TAP_Shortcode_Search {
         echo '</div>';
         if ($pages > 1) {
             echo '<nav class="tap-search-pagination" aria-label="' . esc_attr__('Paginación de resultados', 'travel-agency-platform') . '">';
+            echo '<span class="tap-search-page-indicator">' . esc_html(sprintf(__('Página %1$d de %2$d', 'travel-agency-platform'), $paged, $pages)) . '</span>';
             echo paginate_links([
                 'base'      => esc_url_raw(add_query_arg('tap_page', '%#%')),
                 'format'    => '',
@@ -277,14 +425,28 @@ class TAP_Shortcode_Search {
             echo '</nav>';
         }
         if (!$total) {
-            echo '<p class="tap-no-results">' . esc_html__('No encontramos resultados para tu búsqueda. Probá con otro destino, palabra clave o ajustá los filtros.', 'travel-agency-platform') . '</p>';
+            echo '<div class="tap-search-empty">';
+            echo '<div class="tap-search-empty-icon" aria-hidden="true">🔍</div>';
+            echo '<h3>' . esc_html__('No encontramos resultados', 'travel-agency-platform') . '</h3>';
+            echo '<p>' . esc_html__('No encontramos resultados para tu búsqueda. Probá con otro destino, palabra clave o ajustá los filtros.', 'travel-agency-platform') . '</p>';
+            echo '<div class="tap-search-empty-actions">';
+            echo '<a class="tap-btn tap-btn-primary" href="' . esc_url($current_url) . '">' . esc_html__('Limpiar filtros', 'travel-agency-platform') . '</a>';
+            echo '</div>';
+            echo '<p class="tap-search-empty-suggest">' . esc_html__('Prueba con:', 'travel-agency-platform') . '</p>';
+            echo '<div class="tap-search-empty-chips">';
+            foreach (TAP_Post_Types::get_service_types() as $srv_type => $srv_label) {
+                echo '<a class="tap-filter-chip" href="' . esc_url(add_query_arg('type', $srv_type, $current_url)) . '">' . esc_html($srv_label) . '</a>';
+            }
+            echo '</div>';
+            echo '</div>';
         }
         echo '</div>';
+        echo '</div>'; // .tap-search-page
 
         return ob_get_clean();
     }
 
-    protected static function search_filters($current_url, $type, $location, $sort, $min_price, $max_price, $difficulty = '', $tour_type = '') {
+    protected static function search_filters($current_url, $type, $location, $sort, $min_price, $max_price, $difficulty = '', $tour_type = '', $keyword = '', $check_in = '', $check_out = '', $guests = 0, $view = 'grid') {
         $types = [
             ''    => __('Todos los servicios', 'travel-agency-platform'),
             'tap_accommodation' => __('Alojamientos', 'travel-agency-platform'),
@@ -295,38 +457,66 @@ class TAP_Shortcode_Search {
             'tap_package'       => __('Paquetes', 'travel-agency-platform'),
             'tap_equipment'     => __('Equipos y Alquileres', 'travel-agency-platform'),
         ];
-        $sorts = [
-            'relevance' => __('Más recientes', 'travel-agency-platform'),
-            'price_asc' => __('Precio: menor a mayor', 'travel-agency-platform'),
-            'price_desc'=> __('Precio: mayor a menor', 'travel-agency-platform'),
-            'rating'    => __('Mejor valorados', 'travel-agency-platform'),
-        ];
+        $has_filters = $type || $location || $difficulty || $tour_type
+            || $min_price !== null || $max_price !== null
+            || '' !== $keyword || '' !== $check_in || '' !== $check_out || $guests > 0;
+        $active_count = (int) ('' !== $keyword) + (int) (bool) $type + (int) (bool) $location
+            + (int) (bool) $difficulty + (int) (bool) $tour_type
+            + (int) ($min_price !== null) + (int) ($max_price !== null)
+            + (int) ('' !== $check_in) + (int) ('' !== $check_out) + (int) ($guests > 0);
         ob_start();
         ?>
-        <form class="tap-search-filters" method="get" action="<?php echo esc_url($current_url); ?>">
-            <?php if (isset($_GET['keyword'])): ?>
-                <?php $keyword = sanitize_text_field(wp_unslash($_GET['keyword'] ?? '')); ?>
-                <input type="hidden" name="keyword" value="<?php echo esc_attr($keyword); ?>">
-            <?php endif; ?>
-            <?php foreach (['check_in', 'check_out', 'guests'] as $extra_field): ?>
-                <?php if (isset($_GET[$extra_field]) && $_GET[$extra_field] !== ''): ?>
-                    <input type="hidden" name="<?php echo esc_attr($extra_field); ?>" value="<?php echo esc_attr(sanitize_text_field(wp_unslash($_GET[$extra_field]))); ?>">
+        <div class="tap-sf-search-row">
+            <div class="tap-sf-search">
+                <label class="screen-reader-text" for="tap-search-keyword"><?php esc_html_e('Búsqueda', 'travel-agency-platform'); ?></label>
+                <span class="tap-sf-search-control">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    <input form="tap-search-filter-form" type="search" id="tap-search-keyword" name="keyword" value="<?php echo esc_attr($keyword); ?>" placeholder="<?php echo esc_attr__('Destino, servicio, actividad…', 'travel-agency-platform'); ?>" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="tap-search-suggestions">
+                </span>
+                <div class="tap-hs-suggestions" id="tap-search-suggestions" hidden></div>
+            </div>
+            <button type="submit" form="tap-search-filter-form" class="tap-btn tap-btn-primary tap-sf-search-submit"><?php esc_html_e('Buscar', 'travel-agency-platform'); ?></button>
+        </div>
+        <div class="tap-search-recent" id="tap-search-recent" hidden>
+            <span class="tap-search-recent-label"><?php esc_html_e('Búsquedas recientes:', 'travel-agency-platform'); ?></span>
+            <div class="tap-search-recent-chips"></div>
+            <button type="button" class="tap-search-recent-clear"><?php esc_html_e('Limpiar', 'travel-agency-platform'); ?></button>
+        </div>
+        <button type="button" class="tap-filter-mobile-toggle" data-tap-toggle="#tap-search-filters-wrap" aria-expanded="false" aria-controls="tap-search-filters-wrap">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+            <?php esc_html_e('Filtros', 'travel-agency-platform'); ?>
+            <?php if ($active_count): ?><span class="tap-filter-mobile-count"><?php echo (int) $active_count; ?></span><?php endif; ?>
+        </button>
+        <div class="tap-search-filters-wrap" id="tap-search-filters-wrap">
+        <form class="tap-search-filters" id="tap-search-filter-form" method="get" action="<?php echo esc_url($current_url); ?>">
+            <div class="tap-filter-card-head">
+                <h2 class="tap-filter-card-title">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+                    <?php esc_html_e('Filtros', 'travel-agency-platform'); ?>
+                </h2>
+                <?php if ($has_filters): ?>
+                    <a class="tap-filter-clear-link" href="<?php echo esc_url($current_url); ?>"><?php esc_html_e('Limpiar', 'travel-agency-platform'); ?></a>
                 <?php endif; ?>
-            <?php endforeach; ?>
-            <label><?php esc_html_e('Tipo', 'travel-agency-platform'); ?>
+            </div>
+
+            <input type="hidden" name="view" value="<?php echo esc_attr('list' === $view ? 'list' : 'grid'); ?>">
+
+            <label class="tap-sf-field"><?php esc_html_e('Tipo', 'travel-agency-platform'); ?>
                 <select name="type">
                     <?php foreach ($types as $val => $label): ?>
                         <option value="<?php echo esc_attr($val); ?>" <?php selected($type, $val); ?>><?php echo esc_html($label); ?></option>
                     <?php endforeach; ?>
                 </select>
             </label>
-            <div class="tap-field">
+
+            <div class="tap-sf-field tap-sf-field--wide">
                 <span class="tap-field-label"><?php esc_html_e('Ubicación', 'travel-agency-platform'); ?></span>
                 <?php echo TAP_Destinations::render_picker($location, 'location', true); ?>
             </div>
-            <label><?php esc_html_e('Tipo de tour', 'travel-agency-platform'); ?>
+
+            <label class="tap-sf-field"><?php esc_html_e('Tipo de tour', 'travel-agency-platform'); ?>
                 <select name="tour_type">
-                    <option value="">—</option>
+                    <option value=""><?php esc_html_e('Cualquiera', 'travel-agency-platform'); ?></option>
                     <?php
                     $tours = get_terms(['taxonomy' => 'tap_tour_type', 'hide_empty' => false, 'orderby' => 'name']);
                     if (!is_wp_error($tours)) {
@@ -337,9 +527,10 @@ class TAP_Shortcode_Search {
                     ?>
                 </select>
             </label>
-            <label><?php esc_html_e('Dificultad', 'travel-agency-platform'); ?>
+
+            <label class="tap-sf-field"><?php esc_html_e('Dificultad', 'travel-agency-platform'); ?>
                 <select name="difficulty">
-                    <option value="">—</option>
+                    <option value=""><?php esc_html_e('Cualquiera', 'travel-agency-platform'); ?></option>
                     <?php
                     $diffs = get_terms(['taxonomy' => 'tap_tour_difficulty', 'hide_empty' => false, 'orderby' => 'name']);
                     if (!is_wp_error($diffs)) {
@@ -350,24 +541,35 @@ class TAP_Shortcode_Search {
                     ?>
                 </select>
             </label>
-            <label><?php esc_html_e('Precio mín.', 'travel-agency-platform'); ?>
+
+            <label class="tap-sf-field"><?php esc_html_e('Precio mín.', 'travel-agency-platform'); ?>
                 <input type="number" name="min_price" min="0" step="0.01" value="<?php echo esc_attr($min_price !== null ? $min_price : ''); ?>" placeholder="0">
             </label>
-            <label><?php esc_html_e('Precio máx.', 'travel-agency-platform'); ?>
+            <label class="tap-sf-field"><?php esc_html_e('Precio máx.', 'travel-agency-platform'); ?>
                 <input type="number" name="max_price" min="0" step="0.01" value="<?php echo esc_attr($max_price !== null ? $max_price : ''); ?>" placeholder="9999">
             </label>
-            <label><?php esc_html_e('Ordenar', 'travel-agency-platform'); ?>
-                <select name="sort">
-                    <?php foreach ($sorts as $val => $label): ?>
-                        <option value="<?php echo esc_attr($val); ?>" <?php selected($sort, $val); ?>><?php echo esc_html($label); ?></option>
+
+            <label class="tap-sf-field"><?php esc_html_e('Llegada', 'travel-agency-platform'); ?>
+                <input type="date" name="check_in" value="<?php echo esc_attr($check_in); ?>" min="<?php echo esc_attr(wp_date('Y-m-d')); ?>">
+            </label>
+            <label class="tap-sf-field"><?php esc_html_e('Salida', 'travel-agency-platform'); ?>
+                <input type="date" name="check_out" value="<?php echo esc_attr($check_out); ?>" min="<?php echo esc_attr(wp_date('Y-m-d', strtotime($check_in ? $check_in . ' +1 day' : '+1 day'))); ?>">
+            </label>
+            <label class="tap-sf-field"><?php esc_html_e('Huéspedes', 'travel-agency-platform'); ?>
+                <select name="guests">
+                    <option value=""><?php esc_html_e('Cualquiera', 'travel-agency-platform'); ?></option>
+                    <?php foreach ([1, 2, 3, 4, 5, 6, 8, 10] as $g): ?>
+                        <option value="<?php echo $g; ?>" <?php selected($guests, $g); ?>><?php echo $g; ?>+</option>
                     <?php endforeach; ?>
                 </select>
             </label>
-            <button type="submit" class="tap-btn tap-btn-primary"><?php esc_html_e('Aplicar', 'travel-agency-platform'); ?></button>
-            <?php if ($type || $location || $difficulty || $tour_type || $min_price !== null || $max_price !== null || $sort !== 'relevance'): ?>
-                <a class="tap-btn tap-btn-outline" href="<?php echo esc_url(remove_query_arg(['type', 'location', 'difficulty', 'tour_type', 'min_price', 'max_price', 'sort'])); ?>"><?php esc_html_e('Limpiar', 'travel-agency-platform'); ?></a>
-            <?php endif; ?>
+
+            <div class="tap-filter-actions tap-sf-actions">
+                <button type="submit" class="tap-btn tap-btn-primary tap-btn-block"><?php esc_html_e('Aplicar filtros', 'travel-agency-platform'); ?></button>
+                <a class="tap-btn tap-btn-ghost tap-btn-block" href="<?php echo esc_url($current_url); ?>"><?php esc_html_e('Limpiar filtros', 'travel-agency-platform'); ?></a>
+            </div>
         </form>
+        </div>
         <?php
         return ob_get_clean();
     }
@@ -378,39 +580,68 @@ class TAP_Shortcode_Search {
         $price_key = TAP_API::get_price_key($type);
         $price     = method_exists('TAP_API', 'display_price') ? TAP_API::display_price($post->ID, $type) : ($price_key ? floatval(get_post_meta($post->ID, $price_key, true)) : 0);
         $featured  = TAP_Promotions::is_featured($post->ID);
-        $rating = method_exists('TAP_API', 'get_rating_stats') ? TAP_API::get_rating_stats($type, $post->ID) : ['avg' => 0, 'count' => 0];
+        $rating    = method_exists('TAP_API', 'get_rating_stats') ? TAP_API::get_rating_stats($type, $post->ID) : ['avg' => 0, 'count' => 0];
         $agency_id = method_exists('TAP_Post_Types', 'meta_prefix')
             ? (int) get_post_meta($post->ID, '_tap_' . TAP_Post_Types::meta_prefix($type) . '_agency_id', true)
             : 0;
         $agency_verified = $agency_id && '1' === (string) get_post_meta($agency_id, '_tap_agency_verified', true);
+        $agency_name = $agency_id ? get_the_title($agency_id) : '';
         $city      = get_post_meta($post->ID, '_tap_' . (TAP_Promotions::prefix_for_type($type) ?: '') . '_city', true);
         $excerpt   = has_excerpt($post->ID) ? get_the_excerpt($post) : wp_trim_words(wp_strip_all_tags($post->post_content), 18);
+        $permalink = get_permalink($post->ID);
+        $suffix    = class_exists('TAP_Itinerary') ? (TAP_Itinerary::type_meta($type)['suffix'] ?? '') : '';
         ?>
-        <article class="tap-service-card">
-            <?php if (has_post_thumbnail($post->ID)): ?>
-                <a href="<?php echo esc_url(get_permalink($post->ID)); ?>"><?php echo get_the_post_thumbnail($post->ID, 'medium', ['loading' => 'lazy', 'decoding' => 'async']); ?></a>
-            <?php endif; ?>
-            <div class="tap-service-card-body">
-                <span class="tap-service-type"><?php echo esc_html($type_name); ?></span>
-                <?php if ($featured): ?>
-                    <span class="tap-featured-badge">★ <?php esc_html_e('Destacado', 'travel-agency-platform'); ?></span>
+        <article class="tap-service-card tap-sr-card">
+            <a class="tap-sr-card-media" href="<?php echo esc_url($permalink); ?>" aria-hidden="true" tabindex="-1">
+                <?php if (has_post_thumbnail($post->ID)): ?>
+                    <?php echo get_the_post_thumbnail($post->ID, 'medium_large', ['loading' => 'lazy', 'decoding' => 'async', 'sizes' => '(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw']); ?>
+                <?php else: ?>
+                    <span class="tap-sr-card-placeholder" aria-hidden="true">
+                        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                    </span>
                 <?php endif; ?>
-                <h3><a href="<?php echo esc_url(get_permalink($post->ID)); ?>"><?php echo esc_html($post->post_title); ?></a></h3>
-                <?php if ($city): ?><p class="tap-service-city"><?php echo esc_html($city); ?></p><?php endif; ?>
+                <span class="tap-sr-card-badges">
+                    <span class="tap-sr-card-badge"><?php echo esc_html($type_name); ?></span>
+                    <?php if ($featured): ?>
+                        <span class="tap-sr-card-badge tap-sr-card-badge--featured">★ <?php esc_html_e('Destacado', 'travel-agency-platform'); ?></span>
+                    <?php endif; ?>
+                </span>
+                <?php if (function_exists('tap_fav_button')) { echo tap_fav_button($post->ID); } ?>
+            </a>
+            <div class="tap-service-card-body tap-sr-card-body">
+                <div class="tap-sr-card-top">
+                    <h3><a href="<?php echo esc_url($permalink); ?>"><?php echo esc_html($post->post_title); ?></a></h3>
+                    <?php if (!empty($rating['count'])): ?>
+                        <span class="tap-sr-card-score" title="<?php echo esc_attr(sprintf(__('Calificación %s de 5', 'travel-agency-platform'), number_format_i18n((float) $rating['avg'], 1))); ?>">★ <?php echo esc_html(number_format_i18n((float) $rating['avg'], 1)); ?></span>
+                    <?php endif; ?>
+                </div>
+                <?php if ($city): ?>
+                    <p class="tap-service-city">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                        <?php echo esc_html($city); ?>
+                    </p>
+                <?php endif; ?>
                 <?php if (!empty($rating['count'])): ?>
-                    <p class="tap-service-rating">&#9733; <?php echo esc_html(number_format_i18n((float) $rating['avg'], 1)); ?> (<?php echo (int) $rating['count']; ?>)</p>
+                    <p class="tap-sr-card-rating-count"><?php echo esc_html(sprintf(_n('%d reseña', '%d reseñas', (int) $rating['count'], 'travel-agency-platform'), (int) $rating['count'])); ?></p>
                 <?php endif; ?>
                 <?php if ($agency_verified): ?>
                     <span class="tap-service-verified">&#10003; <?php esc_html_e('Agencia verificada', 'travel-agency-platform'); ?></span>
                 <?php endif; ?>
-                <p class="tap-service-excerpt"><?php echo esc_html($excerpt); ?></p>
-                <?php if ($price > 0): ?>
-                    <p class="tap-service-price">
-                        <?php echo esc_html(TAP_Currency::fmt($price)); ?>
-                        <small><?php echo esc_html(class_exists('TAP_Itinerary') ? (TAP_Itinerary::type_meta($type)['suffix'] ?? '') : ''); ?></small>
-                    </p>
+                <?php if ('' !== $agency_name): ?>
+                    <p class="tap-sr-card-agency"><?php esc_html_e('por', 'travel-agency-platform'); ?> <a href="<?php echo esc_url(get_permalink($agency_id)); ?>"><?php echo esc_html($agency_name); ?></a></p>
                 <?php endif; ?>
-                <a href="<?php echo esc_url(get_permalink($post->ID)); ?>" class="tap-btn tap-btn-outline"><?php esc_html_e('Ver detalles', 'travel-agency-platform'); ?></a>
+                <p class="tap-service-excerpt"><?php echo esc_html($excerpt); ?></p>
+                <div class="tap-sr-card-footer">
+                    <div class="tap-sr-card-price">
+                        <?php if ($price > 0): ?>
+                            <span class="tap-sr-card-price-amount"><?php echo esc_html(TAP_Currency::fmt($price)); ?></span>
+                            <?php if ('' !== $suffix): ?><small><?php echo esc_html($suffix); ?></small><?php endif; ?>
+                        <?php else: ?>
+                            <span class="tap-sr-card-price-consult"><?php esc_html_e('Consultar precio', 'travel-agency-platform'); ?></span>
+                        <?php endif; ?>
+                    </div>
+                    <a href="<?php echo esc_url($permalink); ?>" class="tap-btn tap-btn-sm tap-btn-primary"><?php esc_html_e('Ver detalles', 'travel-agency-platform'); ?></a>
+                </div>
             </div>
         </article>
         <?php

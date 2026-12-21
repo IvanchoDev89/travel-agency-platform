@@ -732,3 +732,35 @@ html.dark body.login.tap-login-branded .wp-tooltip__bubble {
 }
 html.dark body.login.tap-login-branded .wp-tooltip__toggle { color: #64748b; }
 html.dark body.login.tap-login-branded .wp-tooltip__toggle:hover { color: #5eead4; }
+
+/* ── Layout fixes (review pass) ── */
+body.login.tap-login-branded { grid-template-rows: 1fr auto; }
+body.login.tap-login-branded .language-switcher { align-self: end; }
+
+body.login.tap-login-branded .privacy-policy-page-link a,
+body.login.tap-login-branded .privacy-policy-link { color: var(--tap-neutral-500, #64748b); text-decoration: none; }
+body.login.tap-login-branded .privacy-policy-page-link a:hover,
+body.login.tap-login-branded .privacy-policy-link:hover { color: var(--tap-primary-text, #0f766e); text-decoration: underline; }
+html.dark body.login.tap-login-branded .privacy-policy-page-link a,
+html.dark body.login.tap-login-branded .privacy-policy-link { color: #94a3b8; }
+
+@media screen and (max-width: 480px) {
+  /* Give the brand title room above the form card. */
+  body.login.tap-login-branded #login { margin-top: 16vh; }
+}
+
+/* Explicit height so the 1fr row resolves and the language switcher stays
+   inside the first screen on desktop (min-height alone leaves fr indefinite). */
+@media (min-width: 901px) {
+  body.login.tap-login-branded { height: 100vh; }
+}
+@supports (height: 100dvh) {
+  @media (min-width: 901px) {
+    body.login.tap-login-branded { height: 100dvh; }
+  }
+}
+@media (min-width: 901px) {
+  /* The media panel used to claim a full viewport height inside grid row 1,
+     pushing the language switcher off-screen. Let the row size it instead. */
+  body.login.tap-login-branded .tap-login-media { min-height: 0; height: 100%; }
+}

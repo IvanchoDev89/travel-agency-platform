@@ -489,14 +489,11 @@ final class TravelAgencyPlatform {
             wp_enqueue_style('tap-leaflet-cluster-default', TAP_PLUGIN_URL . 'assets/leaflet/leaflet.markercluster.default.css', [], '1.5.3');
         }
         if (is_post_type_archive('tap_accommodation') || is_post_type_archive('tap_tour') || is_page('tours') || is_tax(['tap_property_type', 'tap_amenity'])) {
-            wp_enqueue_style('tap-leaflet', TAP_PLUGIN_URL . 'assets/leaflet/leaflet.css', [], '1.9.4');
-            wp_enqueue_style('tap-leaflet-cluster', TAP_PLUGIN_URL . 'assets/leaflet/leaflet.markercluster.css', [], '1.5.3');
-            wp_enqueue_style('tap-leaflet-cluster-default', TAP_PLUGIN_URL . 'assets/leaflet/leaflet.markercluster.default.css', [], '1.5.3');
-            // Footer like the shortcode path: 180 KB of JS must not block <head>.
-            wp_enqueue_script('tap-leaflet', TAP_PLUGIN_URL . 'assets/leaflet/leaflet.js', [], '1.9.4', true);
-            wp_enqueue_script('tap-leaflet-cluster', TAP_PLUGIN_URL . 'assets/leaflet/leaflet.markercluster.js', ['tap-leaflet'], '1.5.3', true);
+            // Leaflet is loaded on demand by public-map.js when the visitor
+            // actually opens the map view: ~220 KB of JS/CSS not paid by every
+            // archive visitor.
             $map_asset_version = TAP_VERSION . '.' . (int) @filemtime(plugin_dir_path(__FILE__) . 'assets/js/public-map.js');
-            wp_enqueue_script('tap-map', TAP_PLUGIN_URL . 'assets/js/public-map.js', ['jquery', 'tap-leaflet', 'tap-leaflet-cluster'], $map_asset_version, true);
+            wp_enqueue_script('tap-map', TAP_PLUGIN_URL . 'assets/js/public-map.js', ['jquery'], $map_asset_version, true);
             wp_localize_script('tap-map', 'tapMapData', [
                 'pluginUrl' => TAP_PLUGIN_URL,
                 'nonce'     => wp_create_nonce('tap_nonce'),
@@ -569,6 +566,8 @@ final class TravelAgencyPlatform {
             'dpNights'         => __('noches', 'travel-agency-platform'),
             'dpPrev'           => __('Mes anterior', 'travel-agency-platform'),
             'dpNext'           => __('Mes siguiente', 'travel-agency-platform'),
+            'searching'        => __('Buscando…', 'travel-agency-platform'),
+            'linkCopied'       => __('Enlace copiado ✓', 'travel-agency-platform'),
         ]);
     }
 

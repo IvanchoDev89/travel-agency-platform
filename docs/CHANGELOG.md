@@ -30,7 +30,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/) and the proje
   active-filter chips, responsive toolbar, refined cards (valid stretched
   link, favourites outside the anchor) and dark mode.
 - New accessible date-range picker (calendar popover, 2 months on desktop,
-  bottom sheet on mobile, native inputs as no-JS fallback).
+  bottom sheet on mobile, native inputs as no-JS fallback), polished with
+  larger touch targets, range band, arrival/departure footer, arrow-key
+  navigation and a mobile drag handle; fixed the popover closing after the
+  first date was picked.
 - Tour archive redesigned with the same shared listing components (no
   inline styles/scripts, labelled filters, map/list/grid views, chips).
 - Shared listing component renamed to `tap-listing-*`; contrast fixes:

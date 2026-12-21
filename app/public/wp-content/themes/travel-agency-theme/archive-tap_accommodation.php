@@ -55,39 +55,39 @@ $current_url = add_query_arg($current_args, $base_url);
 <div class="tap-listing-archive">
 
   <!-- Hero + quick search -->
-  <section class="tap-acc-hero">
-    <div class="tap-acc-hero-glow" aria-hidden="true"></div>
-    <div class="tap-acc-hero-copy">
-      <p class="tap-acc-hero-eyebrow"><?php esc_html_e('Alojamientos', 'travel-agency-platform'); ?></p>
-      <h1 class="tap-acc-hero-title"><?php post_type_archive_title(); ?></h1>
-      <p class="tap-acc-hero-sub"><?php esc_html_e('Hoteles, villas, cabañas y más: encuentra el lugar ideal para tu viaje.', 'travel-agency-platform'); ?></p>
+  <section class="tap-listing-hero">
+    <div class="tap-listing-hero-glow" aria-hidden="true"></div>
+    <div class="tap-listing-hero-copy">
+      <p class="tap-listing-hero-eyebrow"><?php esc_html_e('Alojamientos', 'travel-agency-platform'); ?></p>
+      <h1 class="tap-listing-hero-title"><?php post_type_archive_title(); ?></h1>
+      <p class="tap-listing-hero-sub"><?php esc_html_e('Hoteles, villas, cabañas y más: encuentra el lugar ideal para tu viaje.', 'travel-agency-platform'); ?></p>
     </div>
 
-    <div class="tap-acc-quick-search" id="tap-acc-quick-search">
-      <div class="tap-acc-qs-field tap-acc-qs-field--wide">
+    <div class="tap-listing-quick-search" id="tap-listing-quick-search">
+      <div class="tap-listing-qs-field tap-listing-qs-field--wide">
         <label for="tap-qs-keyword"><?php esc_html_e('Destino', 'travel-agency-platform'); ?></label>
-        <div class="tap-acc-qs-control">
+        <div class="tap-listing-qs-control">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
           <input form="tap-filter-form" type="text" id="tap-qs-keyword" name="keyword" placeholder="<?php esc_attr_e('Ciudad, propiedad…', 'travel-agency-platform'); ?>" value="<?php echo esc_attr($keyword); ?>" autocomplete="off">
         </div>
       </div>
-      <div class="tap-acc-qs-field tap-acc-qs-field--dates" id="tap-acc-dates">
-        <span class="tap-acc-qs-field-label"><?php esc_html_e('Fechas', 'travel-agency-platform'); ?></span>
-        <div class="tap-acc-qs-control tap-acc-qs-dates">
+      <div class="tap-listing-qs-field tap-listing-qs-field--dates" id="tap-listing-dates">
+        <span class="tap-listing-qs-field-label"><?php esc_html_e('Fechas', 'travel-agency-platform'); ?></span>
+        <div class="tap-listing-qs-control tap-listing-qs-dates">
           <input form="tap-filter-form" type="date" id="tap-qs-checkin" name="check_in" value="<?php echo esc_attr($check_in); ?>" min="<?php echo esc_attr(date('Y-m-d')); ?>" aria-label="<?php esc_attr_e('Llegada', 'travel-agency-platform'); ?>">
-          <span class="tap-acc-qs-dates-sep" aria-hidden="true">→</span>
+          <span class="tap-listing-qs-dates-sep" aria-hidden="true">→</span>
           <input form="tap-filter-form" type="date" id="tap-qs-checkout" name="check_out" value="<?php echo esc_attr($check_out); ?>" min="<?php echo esc_attr($check_in ? date('Y-m-d', strtotime($check_in . ' +1 day')) : date('Y-m-d', strtotime('+1 day'))); ?>" aria-label="<?php esc_attr_e('Salida', 'travel-agency-platform'); ?>">
         </div>
-        <button type="button" class="tap-acc-qs-dates-btn" aria-haspopup="dialog" aria-expanded="false">
+        <button type="button" class="tap-listing-qs-dates-btn" aria-haspopup="dialog" aria-expanded="false">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-          <span class="tap-acc-qs-dates-summary"></span>
-          <svg class="tap-acc-qs-dates-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+          <span class="tap-listing-qs-dates-summary"></span>
+          <svg class="tap-listing-qs-dates-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
         </button>
         <div class="tap-datepicker" role="dialog" aria-modal="false" aria-label="<?php esc_attr_e('Seleccionar fechas', 'travel-agency-platform'); ?>" hidden></div>
       </div>
-      <div class="tap-acc-qs-field tap-acc-qs-field--guests">
+      <div class="tap-listing-qs-field tap-listing-qs-field--guests">
         <label for="tap-qs-guests"><?php esc_html_e('Huéspedes', 'travel-agency-platform'); ?></label>
-        <div class="tap-acc-qs-control">
+        <div class="tap-listing-qs-control">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
           <select form="tap-filter-form" id="tap-qs-guests" name="guests">
             <option value=""><?php esc_html_e('Cualquiera', 'travel-agency-platform'); ?></option>
@@ -97,19 +97,19 @@ $current_url = add_query_arg($current_args, $base_url);
           </select>
         </div>
       </div>
-      <button type="submit" form="tap-filter-form" class="tap-btn tap-btn-primary tap-acc-qs-submit">
+      <button type="submit" form="tap-filter-form" class="tap-btn tap-btn-primary tap-listing-qs-submit">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
         <?php esc_html_e('Buscar', 'travel-agency-platform'); ?>
       </button>
     </div>
 
-    <div class="tap-acc-hero-meta">
-      <span class="tap-acc-hero-pill">
+    <div class="tap-listing-hero-meta">
+      <span class="tap-listing-hero-pill">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
         <?php echo esc_html(number_format_i18n($total_posts)); ?> <?php echo esc_html(_n('propiedad disponible', 'propiedades disponibles', $total_posts, 'travel-agency-platform')); ?>
       </span>
       <?php if ($check_in && $check_out): ?>
-      <span class="tap-acc-hero-pill tap-acc-hero-pill--dates">
+      <span class="tap-listing-hero-pill tap-listing-hero-pill--dates">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
         <?php echo esc_html($check_in); ?> → <?php echo esc_html($check_out); ?>
       </span>

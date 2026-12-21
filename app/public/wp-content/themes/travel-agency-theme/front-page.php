@@ -331,6 +331,7 @@ foreach ($pillarDefs as $pDef) {
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="10" r="3"/><path d="M12 2a8 8 0 0 0-8 8c0 5.4 8 12 8 12s8-6.6 8-12a8 8 0 0 0-8-8z"/></svg>
               <input type="text" name="keyword" id="hs-destino" placeholder="<?php esc_attr_e('¿A dónde querés ir?', 'travel-agency-platform'); ?>" class="tap-hs-input" autocomplete="off">
             </div>
+            <div class="tap-hs-suggestions"></div>
           </div>
           <div class="tap-hs-field tap-hs-date">
             <label for="hs-checkin"><?php esc_html_e('Llegada', 'travel-agency-platform'); ?></label>
@@ -345,12 +346,12 @@ foreach ($pillarDefs as $pDef) {
             <div class="tap-hs-input-wrap">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
               <select name="guests" id="hs-guests" class="tap-hs-input">
-                <option value="1"><?php esc_html_e('1 huésped', 'travel-agency-platform'); ?></option>
-                <option value="2" selected><?php esc_html_e('2 huéspedes', 'travel-agency-platform'); ?></option>
-                <option value="3"><?php esc_html_e('3 huéspedes', 'travel-agency-platform'); ?></option>
-                <option value="4"><?php esc_html_e('4 huéspedes', 'travel-agency-platform'); ?></option>
-                <option value="5"><?php esc_html_e('5 huéspedes', 'travel-agency-platform'); ?></option>
-                <option value="6"><?php esc_html_e('6+ huéspedes', 'travel-agency-platform'); ?></option>
+                <option value="1">1</option>
+                <option value="2" selected>2</option>
+                <option value="3">3</option>
+                <option value="4">4</option>
+                <option value="5">5</option>
+                <option value="6">6+</option>
               </select>
             </div>
           </div>
@@ -359,7 +360,6 @@ foreach ($pillarDefs as $pDef) {
             <?php esc_html_e('Buscar', 'travel-agency-platform'); ?>
           </button>
         </form>
-        <div class="tap-hs-suggestions" style="display:none;"></div>
       </div>
 
       <?php endif; ?>
@@ -664,6 +664,9 @@ if ($featured_tour_ids) {
                 <span class="tap-landing-verified"><?php esc_html_e('Verificada', 'travel-agency-platform'); ?></span>
             <?php endif; ?>
           </div>
+          <span class="tap-landing-agency-arrow" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+          </span>
         </a>
       <?php endforeach; ?>
     </div>
@@ -800,57 +803,5 @@ foreach ($tap_lp_sections as $tap_lp_html) {
 unset($tap_lp_sections, $tap_lp_order, $tap_lp_type, $tap_lp_html);
 ?>
 
-<style>
-/* Entrance animations */
-.tap-landing-animate { opacity: 0; transform: translateY(24px); transition: opacity .6s ease, transform .6s ease; }
-.tap-landing-animate.is-visible { opacity: 1; transform: none; }
-@media (prefers-reduced-motion: reduce) {
-    .tap-landing-animate { opacity: 1; transform: none; transition: none; }
-}
-/* Focus visible */
-.tap-skip-link { position: absolute; left: -9999px; top: 0; z-index: 10000; padding: 8px 16px; background: var(--tap-primary, #0d9488); color: #fff; text-decoration: none; border-radius: 0 0 8px 0; }
-.tap-skip-link:focus { left: 0; }
-*:focus-visible { outline: 2px solid var(--tap-primary, #0d9488); outline-offset: 2px; }
-.tap-btn:focus-visible, .tap-landing-chip:focus-visible, .tap-blog-pillar:focus-visible { outline: 2px solid var(--tap-primary, #0d9488); outline-offset: 2px; }
-</style>
-<script>
-(function(){
-    // Load the hero video only when visible, never on mobile/reduced-motion/
-    // Save-Data. The poster is already shown, so this is a pure improvement.
-    (function(){
-        var v = document.querySelector('.tap-landing-hero-video');
-        if (!v || !v.dataset.src) return;
-        var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        var small  = window.matchMedia && window.matchMedia('(max-width: 768px)').matches;
-        var save   = navigator.connection && navigator.connection.saveData;
-        if (reduce || small || save || !('IntersectionObserver' in window)) return;
-        var loadVideo = function(){
-            if (v.src) return;
-            v.src = v.dataset.src;
-            var p = v.play();
-            if (p && p.catch) p.catch(function(){});
-            heroObserver.disconnect();
-        };
-        var heroObserver = new IntersectionObserver(function(entries){
-            if (entries.some(function(e){ return e.isIntersecting; })) loadVideo();
-        }, {threshold: 0.5});
-        heroObserver.observe(v);
-        // Click-to-play fallback for users whose autoplay is blocked.
-        v.addEventListener('click', loadVideo);
-    })();
 
-    if (!('IntersectionObserver' in window)) return;
-    var els = document.querySelectorAll('.tap-section, .tap-landing-dest-card, .tap-landing-card, .tap-landing-article-card, .tap-landing-pillar-card, .tap-landing-review-card, .tap-landing-agency-card, .tap-stat-card');
-    els.forEach(function(el){ el.classList.add('tap-landing-animate'); });
-    var obs = new IntersectionObserver(function(entries){
-        entries.forEach(function(en){
-            if (en.isIntersecting) {
-                en.target.classList.add('is-visible');
-                obs.unobserve(en.target);
-            }
-        });
-    }, {threshold: 0.1, rootMargin: '0px 0px -40px 0px'});
-    els.forEach(function(el){ obs.observe(el); });
-})();
-</script>
 <?php get_footer(); ?>

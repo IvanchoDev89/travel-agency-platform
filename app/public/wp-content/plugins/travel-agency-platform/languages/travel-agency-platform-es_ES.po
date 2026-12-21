@@ -23615,3 +23615,131 @@ msgstr "Demasiados intentos. Espera unos minutos e inténtalo de nuevo."
 #: includes/class-shortcode-support.php
 msgid "Encuentra respuestas y guías para viajeros y agencias."
 msgstr "Encuentra respuestas y guías para viajeros y agencias."
+
+#: includes/class-shortcode-search.php
+msgid "Aplicar filtros"
+msgstr "Aplicar filtros"
+
+#: includes/class-shortcode-search.php
+msgid "Búsqueda"
+msgstr "Búsqueda"
+
+#: includes/class-shortcode-search.php
+msgid "Búsqueda: %s"
+msgstr "Búsqueda: %s"
+
+#: includes/class-shortcode-search.php
+msgid "Calificación %s de 5"
+msgstr "Calificación %s de 5"
+
+#: includes/class-shortcode-search.php
+msgid "Cualquiera"
+msgstr "Cualquiera"
+
+#: includes/class-shortcode-search.php
+msgid "Destino, servicio, actividad…"
+msgstr "Destino, servicio, actividad…"
+
+#: includes/class-shortcode-search.php
+msgid "Dificultad: %s"
+msgstr "Dificultad: %s"
+
+#: includes/class-shortcode-search.php
+msgid "%d reseña"
+msgstr "%d reseña"
+
+#: includes/class-shortcode-search.php
+msgid "Filtros"
+msgstr "Filtros"
+
+#: includes/class-shortcode-search.php
+msgid "Filtros activos"
+msgstr "Filtros activos"
+
+#: includes/class-shortcode-search.php
+msgid "Filtros activos:"
+msgstr "Filtros activos:"
+
+#: includes/class-shortcode-search.php
+msgid "Huéspedes: %d+"
+msgstr "Huéspedes: %d+"
+
+#: includes/class-shortcode-search.php
+msgid "Llegada: %s"
+msgstr "Llegada: %s"
+
+#: includes/class-shortcode-search.php
+msgid "Máx: %s"
+msgstr "Máx: %s"
+
+#: includes/class-shortcode-search.php
+msgid "Mín: %s"
+msgstr "Mín: %s"
+
+#: includes/class-shortcode-search.php
+msgid "No encontramos resultados"
+msgstr "No encontramos resultados"
+
+#: includes/class-shortcode-search.php
+msgid "Orden: %s"
+msgstr "Orden: %s"
+
+#: includes/class-shortcode-search.php
+msgid "Quitar todos"
+msgstr "Quitar todos"
+
+#: includes/class-shortcode-search.php
+msgid "Salida: %s"
+msgstr "Salida: %s"
+
+#: includes/class-shortcode-search.php
+msgid "Tipo de tour: %s"
+msgstr "Tipo de tour: %s"
+
+#: includes/class-shortcode-search.php
+msgid "Tipo: %s"
+msgstr "Tipo: %s"
+
+#: includes/class-shortcode-search.php
+msgid "0 resultados"
+msgstr "0 resultados"
+
+#: includes/class-shortcode-search.php
+msgid "Cambiar vista"
+msgstr "Cambiar vista"
+
+#: includes/class-shortcode-search.php
+msgid "Mostrando %1$d–%2$d de %3$d resultados"
+msgstr "Mostrando %1$d–%2$d de %3$d resultados"
+
+#: includes/class-shortcode-search.php
+msgid "Prueba con:"
+msgstr "Prueba con:"
+
+#: includes/class-shortcode-search.php includes/class-shortcode-support.php
+msgid "Buscando…"
+msgstr "Buscando…"
+
+#: includes/class-shortcode-search.php includes/class-shortcode-support.php
+msgid "Página %1$d de %2$d"
+msgstr "Página %1$d de %2$d"
+
+#: includes/class-shortcode-search.php
+msgid "Búsquedas recientes:"
+msgstr "Búsquedas recientes:"
+
+#: includes/class-shortcode-search.php
+msgid "por"
+msgstr "por"
+
+#: includes/class-shortcode-search.php
+msgid "Por página"
+msgstr "Por página"
+
+#: includes/class-shortcode-search.php
+msgid "Destinos populares"
+msgstr "Destinos populares"
+
+#: includes/class-shortcode-search.php
+msgid "Explora por tipo"
+msgstr "Explora por tipo"

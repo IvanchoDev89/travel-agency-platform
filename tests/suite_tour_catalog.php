@@ -70,8 +70,8 @@ tap_t_assert(strpos($out, 'FacetSvc') !== false, 'search shortcode surfaces matc
 
 $_GET = ['difficulty' => 'easy', 'keyword' => 'FacetSvc'];
 $out2 = do_shortcode('[tap_search_results]');
-preg_match_all('/FacetSvc/', $out2, $hit);
-tap_t_assert(count($hit[0]) === 1, 'no result cards for a non-matching difficulty (only keyword echo)');
+preg_match_all('/<article class="tap-service-card/', $out2, $hit);
+tap_t_assert(count($hit[0]) === 0, 'no result cards for a non-matching difficulty');
 
 // Non-existent facet must not error (ignored gracefully, still renders results).
 $_GET = ['difficulty' => 'nope-not-a-term'];

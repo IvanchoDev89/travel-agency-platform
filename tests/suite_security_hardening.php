@@ -267,10 +267,12 @@ foreach ($counts as $k => $v) {
 }
 tap_t_assert((int) ($counts['total_services'] ?? -1) === $sum_parts, 'grouped listing counts reconcile with the total');
 
-/* --- 12) Leaflet JS loads in the footer on archives (never blocks <head>) ---- */
+/* --- 12) Leaflet loads on demand (never on page load, never in <head>) ------ */
 $main_src = (string) file_get_contents(dirname(__DIR__) . '/app/public/wp-content/plugins/travel-agency-platform/travel-agency-platform.php');
-tap_t_assert(false !== strpos($main_src, "assets/leaflet/leaflet.js', [], '1.9.4', true"), 'leaflet.js is enqueued for the footer');
-tap_t_assert(false === strpos($main_src, "assets/leaflet/leaflet.js', [], '1.9.4', false"), 'leaflet.js is never enqueued in the head');
+$map_js_src = (string) file_get_contents(dirname(__DIR__) . '/app/public/wp-content/plugins/travel-agency-platform/assets/js/public-map.js');
+tap_t_assert(false === strpos($main_src, "assets/leaflet/leaflet.js', [], '1.9.4'"), 'leaflet.js is not enqueued on every archive view');
+tap_t_assert(false !== strpos($map_js_src, 'withLeaflet'), 'public-map.js owns the on-demand Leaflet loader');
+tap_t_assert(false !== strpos($map_js_src, 'leaflet/leaflet.markercluster.js'), 'the loader chains the cluster plugin after Leaflet');
 
 /* --- 12b) hardened headers also reach wp-login.php --------------------------- */
 tap_t_assert(false !== strpos($main_src, "add_action('login_init', ['TAP_Security_Headers', 'send'])"), 'security headers are sent on wp-login.php too (send_headers does not fire there)');

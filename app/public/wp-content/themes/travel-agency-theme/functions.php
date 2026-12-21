@@ -234,6 +234,20 @@ add_action('wp_head', 'tap_customizer_css', 100);
 
 add_action('wp_enqueue_scripts', 'travel_agency_theme_assets');
 
+// Preload the latin subset of the active text font. Registered at load time:
+// wp_enqueue_scripts runs inside wp_head, too late to add another wp_head hook.
+add_action('wp_head', function () {
+    $latin = [
+        'plus-jakarta-sans' => 'plusjakarta-2.woff2',
+        'inter'             => 'inter-2.woff2',
+    ];
+    $family = get_theme_mod('tap_font_family', 'plus-jakarta-sans');
+    if (!isset($latin[$family])) {
+        return;
+    }
+    echo '<link rel="preload" href="' . esc_url(get_template_directory_uri() . '/assets/fonts/' . $latin[$family]) . '" as="font" type="font/woff2" crossorigin>' . "\n";
+}, 1);
+
 /**
  * Render-safe media URL.
  *
