@@ -73,3 +73,23 @@
 @media (max-width: 960px) {
   .tap-dash-grid { grid-template-columns: 1fr; }
 }
+
+/* Dashboard: quick actions + needs-attention panel */
+.tap-dash-quick { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0 18px; }
+.tap-dash-quick-btn { display: inline-flex; align-items: center; gap: 8px; padding: 9px 16px; background: #fff; border: 1px solid #dcdcde; border-radius: 10px; color: #1d2327; text-decoration: none; font-weight: 600; font-size: 13px; transition: border-color .15s ease, color .15s ease, box-shadow .15s ease; }
+.tap-dash-quick-btn:hover { border-color: #0f766e; color: #0f766e; box-shadow: 0 6px 16px -10px rgba(15, 118, 110, .5); }
+.tap-dash-quick-btn .dashicons { font-size: 17px; width: 17px; height: 17px; color: #0f766e; }
+
+.tap-dash-attention { background: #fff; border: 1px solid #dcdcde; border-radius: 14px; padding: 18px 20px; margin: 0 0 20px; }
+.tap-dash-attention h2 { margin: 0 0 12px; font-size: 15px; }
+.tap-dash-attention-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
+.tap-dash-attention-item { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px; background: #fff7ed; border: 1px solid #fed7aa; text-decoration: none; color: #7c2d12; transition: transform .12s ease, box-shadow .12s ease; }
+.tap-dash-attention-item:hover { transform: translateY(-1px); box-shadow: 0 8px 18px -12px rgba(124, 45, 18, .5); color: #7c2d12; }
+.tap-dash-attention-count { font-size: 20px; font-weight: 800; line-height: 1; }
+.tap-dash-attention-label { font-size: 12.5px; font-weight: 600; }
+.tap-dash-attention-ok { display: flex; align-items: center; gap: 8px; color: #065f46; font-weight: 600; margin: 0; }
+.tap-dash-attention-ok .dashicons { color: #059669; }
+
+@media (max-width: 782px) {
+  .tap-dash-quick-btn { flex: 1 1 45%; justify-content: center; }
+}

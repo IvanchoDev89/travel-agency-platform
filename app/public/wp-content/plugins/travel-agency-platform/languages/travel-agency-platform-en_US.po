@@ -23447,3 +23447,35 @@ msgstr "Popular destinations"
 #: includes/class-shortcode-search.php
 msgid "Explora por tipo"
 msgstr "Browse by type"
+
+#: includes/class-dashboard-bookings.php
+msgid "Agencias por aprobar"
+msgstr "Agencies awaiting approval"
+
+#: includes/class-dashboard-bookings.php
+msgid "Configuración"
+msgstr "Settings"
+
+#: includes/class-dashboard-bookings.php
+msgid "%d agencia publicada"
+msgstr "%d published agency"
+
+#: includes/class-dashboard-bookings.php
+msgid "Liquidaciones pendientes"
+msgstr "Pending payouts"
+
+#: includes/class-dashboard-bookings.php
+msgid "Nada pendiente por ahora."
+msgstr "Nothing pending right now."
+
+#: includes/class-dashboard-bookings.php
+msgid "Requiere atención"
+msgstr "Needs attention"
+
+#: includes/class-dashboard-bookings.php
+msgid "Reseñas por moderar"
+msgstr "Reviews to moderate"
+
+#: includes/class-dashboard-bookings.php
+msgid "Servicios activos"
+msgstr "Active services"

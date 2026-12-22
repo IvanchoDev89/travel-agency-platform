@@ -181,9 +181,11 @@ class TAP_Launch_Check {
                 _n('%d tarea pendiente antes del lanzamiento.', '%d tareas pendientes antes del lanzamiento.', count($issues), 'travel-agency-platform'),
                 count($issues)
             )) . '</p></div>';
-            echo '<table class="widefat striped"><thead><tr><th>' . esc_html__('Revisión', 'travel-agency-platform') . '</th><th>' . esc_html__('Detalle', 'travel-agency-platform') . '</th></tr></thead><tbody>';
+            echo '<table class="widefat striped tap-launch-table"><thead><tr><th>' . esc_html__('Revisión', 'travel-agency-platform') . '</th><th>' . esc_html__('Detalle', 'travel-agency-platform') . '</th><th>' . esc_html__('Estado', 'travel-agency-platform') . '</th></tr></thead><tbody>';
             foreach ($issues as $issue) {
-                echo '<tr><td><strong>' . esc_html($issue['label']) . '</strong></td><td>' . esc_html($issue['detail']) . '</td></tr>';
+                echo '<tr><td><strong>' . esc_html($issue['label']) . '</strong></td><td>' . esc_html($issue['detail'])
+                    . '</td><td><span class="tap-launch-pill"><span class="tap-launch-dot" aria-hidden="true"></span>'
+                    . esc_html__('Pendiente', 'travel-agency-platform') . '</span></td></tr>';
             }
             echo '</tbody></table>';
         }

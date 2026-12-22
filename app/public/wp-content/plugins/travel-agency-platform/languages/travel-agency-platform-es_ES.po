@@ -23743,3 +23743,35 @@ msgstr "Destinos populares"
 #: includes/class-shortcode-search.php
 msgid "Explora por tipo"
 msgstr "Explora por tipo"
+
+#: includes/class-dashboard-bookings.php
+msgid "Agencias por aprobar"
+msgstr "Agencias por aprobar"
+
+#: includes/class-dashboard-bookings.php
+msgid "Configuración"
+msgstr "Configuración"
+
+#: includes/class-dashboard-bookings.php
+msgid "%d agencia publicada"
+msgstr "%d agencia publicada"
+
+#: includes/class-dashboard-bookings.php
+msgid "Liquidaciones pendientes"
+msgstr "Liquidaciones pendientes"
+
+#: includes/class-dashboard-bookings.php
+msgid "Nada pendiente por ahora."
+msgstr "Nada pendiente por ahora."
+
+#: includes/class-dashboard-bookings.php
+msgid "Requiere atención"
+msgstr "Requiere atención"
+
+#: includes/class-dashboard-bookings.php
+msgid "Reseñas por moderar"
+msgstr "Reseñas por moderar"
+
+#: includes/class-dashboard-bookings.php
+msgid "Servicios activos"
+msgstr "Servicios activos"

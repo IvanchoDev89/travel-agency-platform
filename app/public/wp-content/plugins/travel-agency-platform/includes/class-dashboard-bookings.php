@@ -26,6 +26,25 @@ class TAP_Dashboard_Bookings {
         $total_services = $counts_cache['total_services'];
         $currency = get_option('tap_currency', 'USD');
 
+        // Actionable counters for the "needs attention" panel.
+        $open_disputes   = (int) $wpdb->get_var("SELECT COUNT(*) FROM {$wpdb->prefix}tap_disputes WHERE status = 'open'");
+        $pending_payouts = (int) $wpdb->get_var("SELECT COUNT(*) FROM {$wpdb->prefix}tap_agency_payouts WHERE status = 'pending'");
+        $pending_reviews = (int) $wpdb->get_var("SELECT COUNT(*) FROM {$wpdb->prefix}tap_reviews WHERE is_approved = 0");
+        $pending_agencies = (int) $wpdb->get_var($wpdb->prepare(
+            "SELECT COUNT(*) FROM {$wpdb->posts} p
+             INNER JOIN {$wpdb->postmeta} pm ON pm.post_id = p.ID AND pm.meta_key = %s AND pm.meta_value = %s
+             WHERE p.post_type = %s AND p.post_status = 'publish'",
+            '_tap_agency_status', 'pending', 'tap_agency'
+        ));
+        $attention = array_values(array_filter([
+            ['label' => __('Disputas abiertas', 'travel-agency-platform'), 'count' => $open_disputes, 'url' => admin_url('admin.php?page=tap-disputes')],
+            ['label' => __('Liquidaciones pendientes', 'travel-agency-platform'), 'count' => $pending_payouts, 'url' => admin_url('admin.php?page=tap-agency-payouts')],
+            ['label' => __('Agencias por aprobar', 'travel-agency-platform'), 'count' => $pending_agencies, 'url' => admin_url('admin.php?page=tap-agencies')],
+            ['label' => __('Reseñas por moderar', 'travel-agency-platform'), 'count' => $pending_reviews, 'url' => admin_url('admin.php?page=tap-reviews')],
+        ], static function ($item) {
+            return $item['count'] > 0;
+        }));
+
         $status_labels = ['pending' => __('Pending', 'travel-agency-platform'), 'request' => __('Solicitudes', 'travel-agency-platform'), 'confirmed' => __('Confirmed', 'travel-agency-platform'), 'completed' => __('Completed', 'travel-agency-platform'), 'cancelled' => __('Cancelled', 'travel-agency-platform'), 'refunded' => __('Refunded', 'travel-agency-platform')];
 
         $service_labels = ['tap_accommodation' => __('Accommodation', 'travel-agency-platform'), 'tap_tour' => __('Tour', 'travel-agency-platform'), 'tap_transport' => __('Transport', 'travel-agency-platform'), 'tap_car_rental' => __('Car Rental', 'travel-agency-platform'), 'tap_boat' => __('Boat', 'travel-agency-platform'), 'tap_package' => __('Package', 'travel-agency-platform')];
@@ -40,7 +59,7 @@ class TAP_Dashboard_Bookings {
             'status' => [array_values($status), array_keys($status)],
             'breakdown' => [
                 'labels' => array_map(function ($r) use ($service_labels) {
-					return $service_labels[$r->service_type] ?? $r->service_type; }, $breakdown),
+					return $service_labels[$r->service_type] ?? __('Otro', 'travel-agency-platform'); }, $breakdown),
                 'data' => array_map(function ($r) {
 					return (int) $r->cnt; }, $breakdown),
             ],
@@ -66,6 +85,36 @@ class TAP_Dashboard_Bookings {
             }
             ?>
 
+            <div class="tap-dash-quick">
+                <?php
+                $quick = [
+                    ['label' => __('Reservas', 'travel-agency-platform'), 'icon' => 'dashicons-calendar-alt', 'url' => admin_url('admin.php?page=tap-bookings')],
+                    ['label' => __('Agencias', 'travel-agency-platform'), 'icon' => 'dashicons-building', 'url' => admin_url('admin.php?page=tap-agencies')],
+                    ['label' => __('Comisiones', 'travel-agency-platform'), 'icon' => 'dashicons-money-alt', 'url' => admin_url('admin.php?page=tap-commissions')],
+                    ['label' => __('Configuración', 'travel-agency-platform'), 'icon' => 'dashicons-admin-generic', 'url' => admin_url('admin.php?page=tap-settings')],
+                ];
+                foreach ($quick as $link) {
+                    echo '<a class="tap-dash-quick-btn" href="' . esc_url($link['url']) . '"><span class="dashicons ' . esc_attr($link['icon']) . '" aria-hidden="true"></span>' . esc_html($link['label']) . '</a>';
+                }
+                ?>
+            </div>
+
+            <div class="tap-dash-attention">
+                <h2><?php esc_html_e('Requiere atención', 'travel-agency-platform'); ?></h2>
+                <?php if ($attention): ?>
+                    <div class="tap-dash-attention-grid">
+                        <?php foreach ($attention as $item): ?>
+                            <a class="tap-dash-attention-item" href="<?php echo esc_url($item['url']); ?>">
+                                <span class="tap-dash-attention-count"><?php echo esc_html(number_format_i18n($item['count'])); ?></span>
+                                <span class="tap-dash-attention-label"><?php echo esc_html($item['label']); ?></span>
+                            </a>
+                        <?php endforeach; ?>
+                    </div>
+                <?php else: ?>
+                    <p class="tap-dash-attention-ok"><span class="dashicons dashicons-yes-alt" aria-hidden="true"></span><?php esc_html_e('Nada pendiente por ahora.', 'travel-agency-platform'); ?></p>
+                <?php endif; ?>
+            </div>
+
             <div class="tap-dash-cards">
                 <div class="tap-dash-card tap-accent-teal">
                     <span class="tap-dash-card-label"><?php esc_html_e('Ingresos', 'travel-agency-platform'); ?></span>
@@ -83,9 +132,9 @@ class TAP_Dashboard_Bookings {
                     <span class="tap-dash-card-foot"><?php esc_html_e('acumuladas', 'travel-agency-platform'); ?></span>
                 </div>
                 <div class="tap-dash-card tap-accent-sky">
-                    <span class="tap-dash-card-label"><?php esc_html_e('Agencias', 'travel-agency-platform'); ?></span>
-                    <span class="tap-dash-card-value"><?php echo esc_html($total_agencies); ?></span>
-                    <span class="tap-dash-card-foot"><?php echo esc_html($total_services); ?> <?php esc_html_e('servicios activos', 'travel-agency-platform'); ?></span>
+                    <span class="tap-dash-card-label"><?php esc_html_e('Servicios activos', 'travel-agency-platform'); ?></span>
+                    <span class="tap-dash-card-value"><?php echo esc_html($total_services); ?></span>
+                    <span class="tap-dash-card-foot"><?php echo esc_html(sprintf(_n('%d agencia publicada', '%d agencias publicadas', $total_agencies, 'travel-agency-platform'), $total_agencies)); ?></span>
                 </div>
             </div>
 
