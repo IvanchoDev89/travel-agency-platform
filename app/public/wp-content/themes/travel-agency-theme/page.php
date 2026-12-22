@@ -7,7 +7,18 @@
         </div>
     </div>
     <div class="entry-content">
-        <?php the_content(); ?>
+        <?php
+        // Shortcode-driven pages render their own containers; plain content
+        // pages (FAQ, legal, about…) need one or they run edge to edge.
+        $tap_content = get_the_content();
+        if (preg_match('/\[tap_[a-z0-9_]+/i', $tap_content)) {
+            echo apply_filters('the_content', $tap_content); // phpcs:ignore WordPress.Security.EscapeOutput -- core content filter.
+        } else {
+            echo '<div class="tap-container">';
+            echo apply_filters('the_content', $tap_content); // phpcs:ignore WordPress.Security.EscapeOutput -- core content filter.
+            echo '</div>';
+        }
+        ?>
     </div>
 <?php endwhile; ?>
 

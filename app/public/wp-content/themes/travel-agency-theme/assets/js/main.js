@@ -59,6 +59,7 @@
     if (mobileCloseBtn.length) {
         mobileCloseBtn.on('click', closeMobileMenu);
     }
+    mobileOverlay.on('click', closeMobileMenu);
 
     /* ===== Focus trap inside drawer ===== */
     headerCenter.on('keydown', function(e) {
@@ -88,41 +89,6 @@
         if (!href || href === '#') return;
         closeMobileMenu();
     });
-
-    /* ===== Mobile filters toggle (search results) ===== */
-    var $filters = $('.tap-search-filters');
-    if ($filters.length) {
-        $filters.each(function() {
-            var $form = $(this);
-            if ($form.data('tapFiltersReady')) return;
-            $form.data('tapFiltersReady', true);
-
-            var $body = $('<div class="tap-filters-body"></div>');
-            $form.children().not('input[type="hidden"]').wrapAll($body);
-            var $toggle = $('<button type="button" class="tap-filters-toggle" aria-expanded="false">' +
-                '<span class="tap-filters-toggle-label">' + (window.tat_ajax && tat_ajax.filters_label ? tat_ajax.filters_label : 'Filtros') + '</span>' +
-                '<span class="tap-filters-toggle-icon" aria-hidden="true">' +
-                '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>' +
-                '</span></button>');
-            $form.prepend($toggle);
-
-            $toggle.on('click', function() {
-                var open = $form.toggleClass('is-open').hasClass('is-open');
-                $toggle.attr('aria-expanded', open ? 'true' : 'false');
-            });
-
-            var params = new URLSearchParams(window.location.search);
-            var active = ['type', 'location', 'difficulty', 'tour_type', 'min_price', 'max_price', 'sort'].filter(function(k) {
-                var v = params.get(k);
-                return v && v !== 'relevance';
-            }).length;
-            if (active > 0) {
-                $toggle.find('.tap-filters-toggle-label').text(
-                    (window.tat_ajax && tat_ajax.filters_label ? tat_ajax.filters_label : 'Filtros') + ' (' + active + ')'
-                );
-            }
-        });
-    }
 
     /* ===== Submenu accordion (mobile) ===== */
     headerCenter.on('click', '.submenu-toggle', function(e) {
@@ -168,6 +134,11 @@
             if (userDropdown.hasClass('open')) {
                 closeUserDropdown();
                 userBtn.trigger('focus');
+            }
+            if (moreDropdown.hasClass('open')) {
+                moreToggle.attr('aria-expanded', 'false');
+                moreDropdown.removeClass('open');
+                moreToggle.trigger('focus');
             }
         }
     });
@@ -479,12 +450,25 @@
 
     // ===== Theme toggle (light/dark) =====
     var themeToggle = document.getElementById('nav-theme-toggle');
+    function syncThemeToggle() {
+        if (!themeToggle) return;
+        var isDark = document.documentElement.classList.contains('dark');
+        themeToggle.setAttribute('aria-pressed', isDark ? 'true' : 'false');
+        var label = isDark
+            ? (themeToggle.getAttribute('data-label-light') || '')
+            : (themeToggle.getAttribute('data-label-dark') || '');
+        if (label) {
+            themeToggle.setAttribute('aria-label', label);
+            themeToggle.setAttribute('title', label);
+        }
+    }
     function applyTheme(mode) {
         if (mode === 'dark') {
             document.documentElement.classList.add('dark');
         } else {
             document.documentElement.classList.remove('dark');
         }
+        syncThemeToggle();
         try { localStorage.setItem('tap-theme', mode); } catch (e) {}
     }
     // Initial theme: respect stored preference, else system preference.
@@ -498,6 +482,7 @@
         }
     })();
     if (themeToggle) {
+        syncThemeToggle();
         themeToggle.addEventListener('click', function() {
             var isDark = document.documentElement.classList.contains('dark');
             applyTheme(isDark ? 'light' : 'dark');
@@ -580,4 +565,30 @@ if ('serviceWorker' in navigator) {
     } else {
         boot();
     }
+})();
+
+/* FAQ page: live filter over the question groups. */
+(function () {
+    var input = document.getElementById('tap-faq-search');
+    if (!input) return;
+    var items = Array.prototype.slice.call(document.querySelectorAll('[data-faq-group] .tap-faq-item'));
+    var groups = Array.prototype.slice.call(document.querySelectorAll('[data-faq-group]'));
+    var empty = document.querySelector('.tap-faq-empty');
+    function apply() {
+        var q = input.value.trim().toLowerCase();
+        var shown = 0;
+        items.forEach(function (item) {
+            var match = !q || item.textContent.toLowerCase().indexOf(q) !== -1;
+            item.hidden = !match;
+            if (match) {
+                shown++;
+                item.open = !!q;
+            }
+        });
+        groups.forEach(function (group) {
+            group.hidden = group.querySelectorAll('.tap-faq-item:not([hidden])').length === 0;
+        });
+        if (empty) empty.hidden = shown !== 0;
+    }
+    input.addEventListener('input', apply);
 })();

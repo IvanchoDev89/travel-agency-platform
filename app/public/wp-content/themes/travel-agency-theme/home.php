@@ -37,6 +37,7 @@ if ($blog_page) {
     <?php endif; ?>
     <div class="tap-hero-content">
         <div class="tap-container">
+            <p class="tap-blog-hero-eyebrow"><?php esc_html_e('Historias, guías y consejos', 'travel-agency-platform'); ?></p>
             <h1><?php echo esc_html($blog_title); ?></h1>
             <p><?php _e('Explore curated accommodations, tours, and travel experiences from trusted local agencies.', 'travel-agency-platform'); ?></p>
         </div>
