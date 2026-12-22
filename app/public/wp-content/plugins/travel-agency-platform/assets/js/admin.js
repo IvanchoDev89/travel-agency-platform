@@ -65,12 +65,63 @@ jQuery(document).on('change', '[data-tap-nav-select]', function () {
     var links = document.querySelectorAll('.tap-settings-tab-link');
     var contents = document.querySelectorAll('.tap-settings-tab-content');
     if (!links.length || !contents.length) return;
-    function show(tab) {
+    var STORE_KEY = 'tap-settings-tab';
+    function show(tab, remember) {
+        if (!document.querySelector('.tap-settings-tab-content[data-tab="' + tab + '"]')) return;
         contents.forEach(function (c) { c.style.display = (c.getAttribute('data-tab') === tab) ? '' : 'none'; });
         links.forEach(function (l) { l.classList.toggle('is-active', l.getAttribute('data-tab') === tab); });
+        if (remember) {
+            try { sessionStorage.setItem(STORE_KEY, tab); } catch (e) {}
+            if (history.replaceState) { history.replaceState(null, '', '#tab-' + tab); }
+        }
     }
     links.forEach(function (l) {
-        l.addEventListener('click', function (e) { e.preventDefault(); show(l.getAttribute('data-tab')); });
+        l.addEventListener('click', function (e) { e.preventDefault(); show(l.getAttribute('data-tab'), true); });
     });
-    if (location.hash) { show(location.hash.replace('#tab-', '')); }
+    var initial = location.hash ? location.hash.replace('#tab-', '') : '';
+    if (!initial) {
+        try { initial = sessionStorage.getItem(STORE_KEY) || ''; } catch (e) {}
+    }
+    if (initial) { show(initial, false); }
+})();
+
+// Settings: decimals typed with a comma (Spanish keyboards) and fee unit.
+(function () {
+    var scope = document.querySelector('.tap-settings-tab-content');
+    if (!scope) return;
+
+    // Number inputs that accept decimals become text + inputmode so "12,5"
+    // is not silently rejected by the browser before submitting.
+    document.querySelectorAll('.tap-settings-tab-content input[type="number"]').forEach(function (input) {
+        var step = input.getAttribute('step') || '';
+        if (step.indexOf('.') === -1) return;
+        input.type = 'text';
+        input.setAttribute('inputmode', 'decimal');
+    });
+    function normalize(input) {
+        var v = String(input.value || '').replace(',', '.').replace(/[^0-9.\-]/g, '');
+        if (v !== input.value) input.value = v;
+    }
+    document.addEventListener('blur', function (e) {
+        if (e.target && e.target.matches && e.target.matches('.tap-settings-tab-content input[inputmode="decimal"]')) {
+            normalize(e.target);
+        }
+    }, true);
+    document.querySelectorAll('.tap-settings-tab-content form').forEach(function (form) {
+        form.addEventListener('submit', function () {
+            form.querySelectorAll('input[inputmode="decimal"]').forEach(normalize);
+        });
+    });
+
+    // Booking fee unit follows the selected fee type.
+    var feeType = document.getElementById('tap_booking_fee_type');
+    var feeUnit = document.getElementById('tap-fee-unit');
+    if (feeType && feeUnit) {
+        var currency = feeUnit.textContent;
+        var syncFee = function () {
+            feeUnit.textContent = feeType.value === 'percent' ? '%' : (feeType.value === 'fixed' ? currency : '');
+        };
+        feeType.addEventListener('change', syncFee);
+        syncFee();
+    }
 })();

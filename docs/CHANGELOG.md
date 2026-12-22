@@ -6,6 +6,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/) and the proje
 
 ---
 
+## [1.39.26] — 2026-12-22
+
+### Admin
+- Settings screen: the active tab survives saves/refreshes (URL hash +
+  sessionStorage), decimal values typed with a comma ("12,5") are accepted,
+  percentage/amount fields show their unit, and empty numeric options show
+  their real default.
+- Sanitizers: Onvo app fee clamped to 0–100, payment hold minimum enforced,
+  volume tiers / booking fee accept comma decimals.
+
 ## [1.39.25] — 2026-12-18
 
 ### Security

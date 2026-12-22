@@ -83,7 +83,11 @@ tap_t_assert(is_wp_error($again) && $again->get_error_code() === 'bad_status', '
 
 // 3) cancel_stale_bookings() cancels only old pending rows --------------------
 $old_hours = get_option('tap_stale_booking_hours', 24);
+$old_hold = get_option('tap_payment_hold_minutes', null);
 update_option('tap_stale_booking_hours', 2);
+// The hold window also releases pending holds: a short configured hold would
+// cancel the "fresh" 10-minute fixture. Pin it for the assertions.
+update_option('tap_payment_hold_minutes', 30);
 $stale = $wpdb->insert($wpdb->prefix . 'tap_bookings', [
     'booking_code'      => 'STALE-' . wp_generate_password(6, false),
     'agency_id'         => tap_t_test_agency(),
@@ -169,6 +173,7 @@ tap_t_assert($res === true && $dl_row && 'cancelled' === $dl_row->status, 'reque
 tap_t_assert($dl_row && 'Sin disponibilidad en esas fechas' === $dl_row->cancel_reason, 'rejection reason stored and readable');
 
 update_option('tap_stale_booking_hours', $old_hours);
+if (null === $old_hold) { delete_option('tap_payment_hold_minutes'); } else { update_option('tap_payment_hold_minutes', $old_hold); }
 
 // 4) booking fee: none / fixed / percent --------------------------------------
 $orig_type  = get_option('tap_booking_fee_type', 'none');

@@ -140,6 +140,21 @@ if ($admin) {
 $campaign_src = (string) file_get_contents($plugin . 'includes/class-email-campaigns.php');
 tap_t_assert(false !== strpos($campaign_src, "'status'       => \$scheduled_at ? 'scheduled' : 'draft'"), 'scheduled campaigns are not forced to draft');
 
+/* --- settings: decimal commas, clamps and empty numeric fallbacks ----------- */
+TAP_Dashboard_Settings::register_settings();
+$tap_close = function ($a, $b) { return abs((float) $a - (float) $b) < 0.001; };
+tap_t_assert($tap_close(sanitize_option('tap_onvo_app_fee', '12,5'), 12.5), 'Onvo fee accepts comma decimals');
+tap_t_assert($tap_close(sanitize_option('tap_onvo_app_fee', '150'), 100), 'Onvo fee is capped at 100');
+tap_t_assert($tap_close(sanitize_option('tap_onvo_app_fee', '-3'), 0), 'Onvo fee cannot be negative');
+tap_t_assert(0 === (int) sanitize_option('tap_payment_hold_minutes', ''), 'empty payment hold normalizes to 0 (code falls back to 30)');
+tap_t_assert(2 === (int) sanitize_option('tap_payment_hold_minutes', '2'), 'short hold windows stay available for automations');
+tap_t_assert($tap_close(sanitize_option('tap_volume_tier2_discount', '7,5'), 7.5), 'volume discount accepts comma decimals');
+tap_t_assert($tap_close(sanitize_option('tap_volume_tier2_discount', '40'), 25), 'volume discount is capped');
+tap_t_assert($tap_close(sanitize_option('tap_booking_fee_value', '3,25'), 3.25), 'booking fee accepts comma decimals');
+$settings_src = (string) file_get_contents($plugin . 'includes/class-dashboard-settings.php');
+tap_t_assert(false !== strpos($settings_src, 'id="tap-fee-unit"'), 'booking fee shows its unit');
+tap_t_assert(false !== strpos($settings_src, 'tap_hold = (string) get_option'), 'empty hold value displays the default');
+
 /* --- cleanup ----------------------------------------------------------------- */
 $wpdb->delete(TAP_Affiliates::table(), ["id" => (int) $aff_id]);
 wp_delete_post($waiver_service, true);

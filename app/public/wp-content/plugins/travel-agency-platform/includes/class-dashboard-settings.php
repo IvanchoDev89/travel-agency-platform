@@ -32,7 +32,8 @@ class TAP_Dashboard_Settings {
             register_setting('tap_settings', $tap_vol_key, [
                 'type' => 'number',
                 'sanitize_callback' => function ($v) use ($tap_vol_key) {
-                    $n = floatval($v);
+                    // Spanish keyboards type decimals with a comma.
+                    $n = floatval(str_replace(',', '.', (string) $v));
                     $caps = [
                         'tap_volume_tier2_min' => [0, 100000],
                         'tap_volume_tier3_min' => [0, 100000],
@@ -54,7 +55,14 @@ class TAP_Dashboard_Settings {
         ]);
         register_setting('tap_settings', 'tap_booking_auto_confirm');
         register_setting('tap_settings', 'tap_stale_booking_hours');
-        register_setting('tap_settings', 'tap_payment_hold_minutes');
+        register_setting('tap_settings', 'tap_payment_hold_minutes', [
+            'type' => 'integer',
+            // No hard minimum: 0 is a documented "disable the hold" value and
+            // tests/automations use short windows. The form itself enforces 5.
+            'sanitize_callback' => function ($value) {
+                return max(0, absint($value));
+            },
+        ]);
         register_setting('tap_settings', 'tap_request_payment_hold_minutes');
         register_setting('tap_settings', 'tap_terms_page');
         register_setting('tap_settings', 'tap_paypal_enabled');
@@ -74,7 +82,13 @@ class TAP_Dashboard_Settings {
         register_setting('tap_settings', 'tap_onvo_secret_key', ['sanitize_callback' => $keep_secret('tap_onvo_secret_key')]);
         register_setting('tap_settings', 'tap_onvo_publishable_key');
         register_setting('tap_settings', 'tap_onvo_webhook_secret', ['sanitize_callback' => $keep_secret('tap_onvo_webhook_secret')]);
-        register_setting('tap_settings', 'tap_onvo_app_fee');
+        register_setting('tap_settings', 'tap_onvo_app_fee', [
+            'type' => 'number',
+            'sanitize_callback' => function ($value) {
+                $n = floatval(str_replace(',', '.', (string) $value));
+                return max(0, min(100, $n));
+            },
+        ]);
         register_setting('tap_settings', 'tap_sinpe_enabled');
         register_setting('tap_settings', 'tap_sinpe_phone');
         register_setting('tap_settings', 'tap_manual_payment_enabled');
@@ -91,7 +105,7 @@ class TAP_Dashboard_Settings {
         register_setting('tap_settings', 'tap_booking_fee_value', [
             'type' => 'number',
             'sanitize_callback' => function ($value) {
-                return max(0, floatval($value));
+                return max(0, floatval(str_replace(',', '.', (string) $value)));
             },
         ]);
         register_setting('tap_settings', 'tap_auto_payment_reminders');
@@ -385,7 +399,7 @@ class TAP_Dashboard_Settings {
                 <table class="form-table">
                     <tr>
                         <th><label for="tap_commission_default"><?php esc_html_e('Default Commission %', 'travel-agency-platform'); ?></label></th>
-                        <td><input type="number" id="tap_commission_default" name="tap_commission_default" value="<?php echo esc_attr(get_option('tap_commission_default', '10')); ?>" step="0.01" class="regular-text"></td>
+                        <td><input type="number" id="tap_commission_default" name="tap_commission_default" value="<?php echo esc_attr(get_option('tap_commission_default', '10')); ?>" min="0" max="100" step="0.01" class="regular-text"> <span aria-hidden="true">%</span></td>
                     </tr>
                     <tr>
                         <th><label for="tap_unpaid_alert_days"><?php esc_html_e('Alerta de pagos pendientes (días)', 'travel-agency-platform'); ?></label></th>
@@ -441,7 +455,8 @@ class TAP_Dashboard_Settings {
                     </tr>
                     <tr>
                         <th><label for="tap_payment_hold_minutes"><?php esc_html_e('Hold de pago (minutos)', 'travel-agency-platform'); ?></label></th>
-                        <td><input type="number" id="tap_payment_hold_minutes" name="tap_payment_hold_minutes" value="<?php echo esc_attr(get_option('tap_payment_hold_minutes', '30')); ?>" min="5" step="5" class="regular-text">
+                        <?php $tap_hold = (string) get_option('tap_payment_hold_minutes', ''); ?>
+                        <td><input type="number" id="tap_payment_hold_minutes" name="tap_payment_hold_minutes" value="<?php echo esc_attr('' === $tap_hold ? '30' : $tap_hold); ?>" min="5" step="5" class="regular-text">
                         <p class="description"><?php esc_html_e('Tiempo que un usuario tiene para completar el pago antes de que la reserva se cancele automáticamente y se libere el slot.', 'travel-agency-platform'); ?></p></td>
                     </tr>
                     <tr>
@@ -481,7 +496,7 @@ class TAP_Dashboard_Settings {
                     </tr>
                     <tr>
                         <th><label for="tap_booking_fee_value"><?php esc_html_e('Fee Value', 'travel-agency-platform'); ?></label></th>
-                        <td><input type="number" id="tap_booking_fee_value" name="tap_booking_fee_value" min="0" step="0.01" value="<?php echo esc_attr(get_option('tap_booking_fee_value', '0')); ?>" class="regular-text" style="width: 140px;"></td>
+                        <td><input type="number" id="tap_booking_fee_value" name="tap_booking_fee_value" min="0" step="0.01" value="<?php echo esc_attr(get_option('tap_booking_fee_value', '0')); ?>" class="regular-text" style="width: 140px;"> <span id="tap-fee-unit" aria-hidden="true"><?php echo esc_html('%' === get_option('tap_booking_fee_type', 'none') ? '%' : TAP_Currency::symbol()); ?></span></td>
                     </tr>
                 </table>
                 </div>
@@ -639,7 +654,8 @@ class TAP_Dashboard_Settings {
                     </tr>
                     <tr>
                         <th><label for="tap_onvo_app_fee"><?php esc_html_e('Comisión de plataforma (%)', 'travel-agency-platform'); ?></label></th>
-                        <td><input type="number" id="tap_onvo_app_fee" name="tap_onvo_app_fee" value="<?php echo esc_attr(get_option('tap_onvo_app_fee', '5')); ?>" class="small-text" min="0" max="100" step="0.01"> <span class="description"><?php esc_html_e('Porcentaje que la plataforma retiene de cada pago (marketplaceAppFee).', 'travel-agency-platform'); ?></span></td>
+                        <?php $tap_onvo_fee = (string) get_option('tap_onvo_app_fee', ''); ?>
+                        <td><input type="number" id="tap_onvo_app_fee" name="tap_onvo_app_fee" value="<?php echo esc_attr('' === $tap_onvo_fee ? '5' : $tap_onvo_fee); ?>" class="small-text" min="0" max="100" step="0.01"> <span aria-hidden="true">%</span> <span class="description"><?php esc_html_e('Porcentaje que la plataforma retiene de cada pago (marketplaceAppFee).', 'travel-agency-platform'); ?></span></td>
                     </tr>
                 </table>
 

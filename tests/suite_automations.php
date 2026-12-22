@@ -145,6 +145,12 @@ tap_t_assert('Fallo de pago' === __('Fallo de pago', 'travel-agency-platform'), 
 // ---- fast payment reminder (10-min hook) ----
 tap_t_assert(false !== has_action('tap_pay_reminder_hook', ['TAP_Automations', 'payment_reminders_fast']), 'fast payment reminder hooked');
 tap_t_assert(false !== has_filter('cron_schedules', ['TAP_Automations', 'add_intervals']), '10-minute cron interval registered');
+// Deterministic window: the hold is a configurable option and a short value
+// (e.g. 5 min) would put a 10-minute-old booking outside it.
+$tap_prev_hold = get_option('tap_payment_hold_minutes', null);
+$tap_prev_reminder = get_option('tap_payment_reminder_minutes', null);
+update_option('tap_payment_hold_minutes', 30);
+update_option('tap_payment_reminder_minutes', 10);
 update_option('tap_auto_payment_reminders', '1');
 delete_option('tap_auto_sent_pay');
 $b_fast = auto_booking($wpdb, $base, [
@@ -185,6 +191,9 @@ $wpdb->delete($wpdb->prefix . 'tap_promos', ['id' => $pid]);
 $wpdb->delete($wpdb->prefix . 'tap_agencies', ['id' => $aid]);
 foreach (['tap_auto_sent_pay', 'tap_auto_sent_pre', 'tap_auto_sent_rev', 'tap_auto_sent_exp', 'tap_stale_booking_hours'] as $opt) {
     delete_option($opt);
+}
+foreach (['tap_payment_hold_minutes' => $tap_prev_hold, 'tap_payment_reminder_minutes' => $tap_prev_reminder] as $opt => $prev) {
+    if (null === $prev) { delete_option($opt); } else { update_option($opt, $prev); }
 }
 
 if ('' !== (string) $tap_orig_lang) { update_user_meta(get_current_user_id(), 'tap_lang', $tap_orig_lang); } else { delete_user_meta(get_current_user_id(), 'tap_lang'); }
