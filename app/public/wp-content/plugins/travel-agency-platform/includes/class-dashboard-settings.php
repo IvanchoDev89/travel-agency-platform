@@ -683,25 +683,6 @@ class TAP_Dashboard_Settings {
 
                 <?php submit_button(); ?>
             </form>
-            <script>
-            (function(){
-                var links = document.querySelectorAll('.tap-settings-tab-link');
-                var contents = document.querySelectorAll('.tap-settings-tab-content');
-                function show(tab) {
-                    contents.forEach(function(c){ c.style.display = (c.getAttribute('data-tab') === tab) ? '' : 'none'; });
-                    links.forEach(function(l){ l.classList.toggle('is-active', l.getAttribute('data-tab') === tab); });
-                }
-                links.forEach(function(l){
-                    l.addEventListener('click', function(e){ e.preventDefault(); show(l.getAttribute('data-tab')); });
-                });
-                if (location.hash) { show(location.hash.replace('#tab-','')); }
-            })();
-            </script>
-            <style>
-            .tap-settings-tabs { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px; }
-            .tap-settings-tab-link { padding:8px 14px; border-radius:8px; text-decoration:none; color:#475569; font-weight:600; font-size:13px; border:1px solid #e2e8f0; background:#fff; }
-            .tap-settings-tab-link.is-active { background:#0f766e; color:#fff; border-color:#0f766e; }
-            </style>
         </div>
         <?php
     }

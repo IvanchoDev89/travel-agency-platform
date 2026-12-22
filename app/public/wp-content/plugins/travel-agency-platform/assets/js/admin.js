@@ -59,3 +59,18 @@ jQuery(document).on('change', '[data-tap-nav-select]', function () {
     var url = jQuery(this).val();
     if (url) { window.location.href = url; }
 });
+
+// Settings: tab switching (moved from an inline script in the settings page).
+(function () {
+    var links = document.querySelectorAll('.tap-settings-tab-link');
+    var contents = document.querySelectorAll('.tap-settings-tab-content');
+    if (!links.length || !contents.length) return;
+    function show(tab) {
+        contents.forEach(function (c) { c.style.display = (c.getAttribute('data-tab') === tab) ? '' : 'none'; });
+        links.forEach(function (l) { l.classList.toggle('is-active', l.getAttribute('data-tab') === tab); });
+    }
+    links.forEach(function (l) {
+        l.addEventListener('click', function (e) { e.preventDefault(); show(l.getAttribute('data-tab')); });
+    });
+    if (location.hash) { show(location.hash.replace('#tab-', '')); }
+})();
