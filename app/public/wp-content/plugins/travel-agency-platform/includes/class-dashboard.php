@@ -2,6 +2,156 @@
 defined('ABSPATH') || exit;
 
 class TAP_Dashboard {
+
+    /**
+     * Runtime health checks (cron, email delivery, reconciliation, outbox).
+     *
+     * @return array<int,array{label:string,status:string,detail:string,url:string}>
+     */
+    public static function health_items() {
+        global $wpdb;
+        $items = [];
+        $add = static function ($label, $status, $detail, $url = '') use (&$items) {
+            $items[] = ['label' => $label, 'status' => $status, 'detail' => $detail, 'url' => $url];
+        };
+
+        // Cron: an overdue platform event means wp-cron is not running.
+        $overdue = 0;
+        foreach ((array) _get_cron_array() as $timestamp => $hooks) {
+            if ((int) $timestamp >= time() - 15 * MINUTE_IN_SECONDS) {
+                continue;
+            }
+            foreach ((array) $hooks as $hook => $events) {
+                if (0 !== strpos((string) $hook, 'tap_')) {
+                    continue;
+                }
+                foreach ((array) $events as $event) {
+                    if (empty($event['args'])) {
+                        $overdue++;
+                    }
+                }
+            }
+        }
+        $add(
+            __('Tareas programadas', 'travel-agency-platform'),
+            $overdue > 0 ? 'warn' : 'ok',
+            /* translators: %d: number of overdue events */
+            $overdue > 0 ? sprintf(__('%d tareas atrasadas', 'travel-agency-platform'), $overdue) : __('al día', 'travel-agency-platform'),
+            admin_url('admin.php?page=tap-launch-check')
+        );
+
+        // Email delivery in the last 7 days.
+        $email_table = $wpdb->prefix . 'tap_email_log';
+        $failed = 0;
+        $sent = 0;
+        if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $email_table)) === $email_table) {
+            $since = gmdate('Y-m-d H:i:s', current_time('timestamp') - 7 * DAY_IN_SECONDS);
+            $failed = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$email_table} WHERE status = %s AND sent_at >= %s", 'failed', $since));
+            $sent = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$email_table} WHERE status = %s AND sent_at >= %s", 'sent', $since));
+        }
+        $mail_total = $failed + $sent;
+        $mail_status = 'ok';
+        if ($failed > 0) {
+            $mail_status = ($mail_total > 0 && ($failed / $mail_total) >= 0.2) ? 'fail' : 'warn';
+        }
+        $add(
+            __('Emails', 'travel-agency-platform'),
+            $mail_status,
+            /* translators: 1: failed emails, 2: total emails */
+            sprintf(__('%1$d fallidos de %2$d en 7 días', 'travel-agency-platform'), $failed, $mail_total),
+            admin_url('admin.php?page=tap-email-templates')
+        );
+
+        // Financial reconciliation freshness.
+        $reconciled = (string) get_option('tap_money_reconciled_at', '');
+        $reconciled_ts = $reconciled ? (int) strtotime($reconciled) : 0;
+        $add(
+            __('Conciliación financiera', 'travel-agency-platform'),
+            $reconciled_ts && (time() - $reconciled_ts) < 2 * DAY_IN_SECONDS ? 'ok' : 'warn',
+            /* translators: %s: human-readable time difference */
+            $reconciled_ts ? sprintf(__('última hace %s', 'travel-agency-platform'), human_time_diff($reconciled_ts)) : __('nunca ejecutada', 'travel-agency-platform'),
+            admin_url('admin.php?page=tap-finance-exceptions')
+        );
+
+        // Outbox backlog: pending events that nobody is delivering.
+        if (class_exists('TAP_Event_Outbox')) {
+            $table = TAP_Event_Outbox::table();
+            $pending = (int) $wpdb->get_var("SELECT COUNT(*) FROM {$table} WHERE status = 'pending'");
+            $stuck = (int) $wpdb->get_var($wpdb->prepare(
+                "SELECT COUNT(*) FROM {$table} WHERE status = 'pending' AND created_at < %s",
+                gmdate('Y-m-d H:i:s', current_time('timestamp') - HOUR_IN_SECONDS)
+            ));
+            $add(
+                __('Cola de eventos', 'travel-agency-platform'),
+                $stuck > 0 ? 'warn' : 'ok',
+                /* translators: 1: pending events, 2: stuck events */
+                sprintf(__('%1$d pendientes (%2$d atascados)', 'travel-agency-platform'), $pending, $stuck)
+            );
+        }
+
+        return $items;
+    }
+
+    /**
+     * Actionable "needs attention" counters, shared by the dashboard panel
+     * and the daily admin digest.
+     *
+     * @return array<int,array{label:string,count:int,url:string}>
+     */
+    public static function attention_items() {
+        global $wpdb;
+        $items = [];
+        $add = static function ($label, $count, $url) use (&$items) {
+            $count = (int) $count;
+            if ($count > 0) {
+                $items[] = ['label' => $label, 'count' => $count, 'url' => $url];
+            }
+        };
+        $add(
+            __('Disputas abiertas', 'travel-agency-platform'),
+            $wpdb->get_var("SELECT COUNT(*) FROM {$wpdb->prefix}tap_disputes WHERE status = 'open'"),
+            admin_url('admin.php?page=tap-disputes')
+        );
+        $add(
+            __('Liquidaciones pendientes', 'travel-agency-platform'),
+            $wpdb->get_var("SELECT COUNT(*) FROM {$wpdb->prefix}tap_agency_payouts WHERE status = 'pending'"),
+            admin_url('admin.php?page=tap-agency-payouts')
+        );
+        $add(
+            __('Agencias por aprobar', 'travel-agency-platform'),
+            $wpdb->get_var($wpdb->prepare(
+                "SELECT COUNT(*) FROM {$wpdb->posts} p
+                 INNER JOIN {$wpdb->postmeta} pm ON pm.post_id = p.ID AND pm.meta_key = %s AND pm.meta_value = %s
+                 WHERE p.post_type = %s AND p.post_status = 'publish'",
+                '_tap_agency_status', 'pending', 'tap_agency'
+            )),
+            admin_url('admin.php?page=tap-agencies')
+        );
+        $add(
+            __('Reseñas por moderar', 'travel-agency-platform'),
+            $wpdb->get_var("SELECT COUNT(*) FROM {$wpdb->prefix}tap_reviews WHERE is_approved = 0"),
+            admin_url('admin.php?page=tap-reviews')
+        );
+        if (class_exists('TAP_Money_Ledger')) {
+            $add(
+                __('Incidencias financieras', 'travel-agency-platform'),
+                count(TAP_Money_Ledger::stored_issues()),
+                admin_url('admin.php?page=tap-finance-exceptions')
+            );
+        }
+        if (class_exists('TAP_Booking_Meta')) {
+            $meta_table = TAP_Booking_Meta::table();
+            if ($meta_table && $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $meta_table)) === $meta_table) {
+                $add(
+                    __('Reembolsos pendientes', 'travel-agency-platform'),
+                    $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$meta_table} WHERE meta_key = %s", '_tap_refund_pending')),
+                    admin_url('admin.php?page=tap-bookings')
+                );
+            }
+        }
+        return $items;
+    }
+
     public static function init() {
         add_action('admin_menu', [__CLASS__, 'add_admin_menu'], 30);
         add_action('admin_init', [TAP_Dashboard_Settings::class, 'register_settings']);

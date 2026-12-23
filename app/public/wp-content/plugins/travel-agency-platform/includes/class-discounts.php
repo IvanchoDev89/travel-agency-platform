@@ -33,17 +33,21 @@ class TAP_Discounts {
 
     public static function sanitize_settings($input) {
         $input = is_array($input) ? $input : [];
+        // Decimals may arrive with a comma from Spanish keyboards.
+        $num = static function ($value) {
+            return (float) str_replace(',', '.', (string) $value);
+        };
         $clean = [];
 
         // Early bird
         $clean['early_enabled']  = !empty($input['early_enabled']) ? '1' : '0';
         $clean['early_days']     = isset($input['early_days']) ? max(0, (int) $input['early_days']) : 7;
-        $clean['early_percent']  = isset($input['early_percent']) ? min(100, max(0, (float) $input['early_percent'])) : 10;
+        $clean['early_percent']  = isset($input['early_percent']) ? min(100, max(0, $num($input['early_percent']))) : 10;
 
         // Last minute
         $clean['last_enabled']   = !empty($input['last_enabled']) ? '1' : '0';
         $clean['last_days']      = isset($input['last_days']) ? max(0, (int) $input['last_days']) : 3;
-        $clean['last_percent']   = isset($input['last_percent']) ? min(100, max(0, (float) $input['last_percent'])) : 15;
+        $clean['last_percent']   = isset($input['last_percent']) ? min(100, max(0, $num($input['last_percent']))) : 15;
 
         // Long stay
         $clean['long_enabled']   = !empty($input['long_enabled']) ? '1' : '0';
@@ -52,7 +56,7 @@ class TAP_Discounts {
         if (!empty($input['long_tiers']) && is_array($input['long_tiers'])) {
             foreach ($input['long_tiers'] as $tier) {
                 $nights  = isset($tier['nights']) ? max(1, (int) $tier['nights']) : 0;
-                $percent = isset($tier['percent']) ? min(100, max(0, (float) $tier['percent'])) : 0;
+                $percent = isset($tier['percent']) ? min(100, max(0, $num($tier['percent']))) : 0;
                 if ($nights > 0 && $percent > 0) $tiers[] = ['nights' => $nights, 'percent' => $percent];
             }
         }

@@ -23775,3 +23775,147 @@ msgstr "Reseñas por moderar"
 #: includes/class-dashboard-bookings.php
 msgid "Servicios activos"
 msgstr "Servicios activos"
+
+#: includes/class-dashboard-settings.php
+msgid "Configurada"
+msgstr "Configurada"
+
+#: includes/class-dashboard-settings.php
+msgid "No configurada"
+msgstr "No configurada"
+
+#: includes/class-dashboard-settings.php
+msgid "Expirada"
+msgstr "Expirada"
+
+#: includes/class-labels.php
+msgid "Anulada"
+msgstr "Anulada"
+
+#: includes/class-labels.php
+msgid "Emitida"
+msgstr "Emitida"
+
+#: includes/class-invoices.php
+msgid "(reserva eliminada)"
+msgstr "(reserva eliminada)"
+
+#: includes/class-invoices.php
+msgid "Volver a facturas"
+msgstr "Volver a facturas"
+
+#: includes/class-labels.php
+msgid "Abordando"
+msgstr "Abordando"
+
+#: includes/class-labels.php
+msgid "Cancelado"
+msgstr "Cancelado"
+
+#: includes/class-labels.php
+msgid "Desconectado"
+msgstr "Desconectado"
+
+#: includes/class-labels.php
+msgid "En mantenimiento"
+msgstr "En mantenimiento"
+
+#: includes/class-labels.php
+msgid "En proceso"
+msgstr "En proceso"
+
+#: includes/class-labels.php
+msgid "En ruta"
+msgstr "En ruta"
+
+#: includes/class-labels.php
+msgid "Programado"
+msgstr "Programado"
+
+#: includes/class-automations.php includes/class-dashboard.php
+msgid "Destinatario del resumen"
+msgstr "Destinatario del resumen"
+
+#: includes/class-automations.php includes/class-dashboard.php
+msgid "Este resumen se envía una vez al día y solo cuando hay pendientes."
+msgstr "Este resumen se envía una vez al día y solo cuando hay pendientes."
+
+#: includes/class-automations.php includes/class-dashboard.php
+msgid "Esto requiere tu atención en la plataforma:"
+msgstr "Esto requiere tu atención en la plataforma:"
+
+#: includes/class-automations.php includes/class-dashboard.php
+msgid "Incidencias financieras"
+msgstr "Incidencias financieras"
+
+#: includes/class-automations.php includes/class-dashboard.php
+msgid "Resumen diario: %d pendientes"
+msgstr "Resumen diario: %d pendientes"
+
+#: includes/class-automations.php includes/class-dashboard.php
+msgid "Resumen diario por email"
+msgstr "Resumen diario por email"
+
+#: includes/class-automations.php includes/class-dashboard.php
+msgid "Un correo al día con lo que requiere atención (solo si hay pendientes)."
+msgstr "Un correo al día con lo que requiere atención (solo si hay pendientes)."
+
+#: includes/class-money-ledger.php
+msgid "Payout completado: comisión marcada como pagada"
+msgstr "Payout completado: comisión marcada como pagada"
+
+#: includes/class-dashboard.php includes/class-automations.php
+msgid "%1$d fallidos de %2$d en 7 días"
+msgstr "%1$d fallidos de %2$d en 7 días"
+
+#: includes/class-dashboard.php includes/class-automations.php
+msgid "%1$d pendientes (%2$d atascados)"
+msgstr "%1$d pendientes (%2$d atascados)"
+
+#: includes/class-dashboard.php includes/class-automations.php
+msgid "al día"
+msgstr "al día"
+
+#: includes/class-dashboard.php includes/class-automations.php
+msgid "Cola de eventos"
+msgstr "Cola de eventos"
+
+#: includes/class-dashboard.php includes/class-automations.php
+msgid "Conciliación financiera"
+msgstr "Conciliación financiera"
+
+#: includes/class-dashboard.php includes/class-automations.php
+msgid "%d tareas atrasadas"
+msgstr "%d tareas atrasadas"
+
+#: includes/class-dashboard.php includes/class-automations.php
+msgid "Emails"
+msgstr "Emails"
+
+#: includes/class-dashboard.php includes/class-automations.php
+msgid "nunca ejecutada"
+msgstr "nunca ejecutada"
+
+#: includes/class-dashboard.php includes/class-automations.php
+msgid "Salud del sistema"
+msgstr "Salud del sistema"
+
+#: includes/class-dashboard.php includes/class-automations.php
+msgid "Tareas programadas"
+msgstr "Tareas programadas"
+
+#: includes/class-dashboard.php includes/class-automations.php
+msgid "última hace %s"
+msgstr "última hace %s"
+
+#: includes/class-dashboard-content.php
+msgid "Aún no calculado"
+msgstr "Aún no calculado"
+
+#: includes/class-dashboard-content.php
+msgid "Calidad"
+msgstr "Calidad"
+
+#: includes/class-dashboard-content.php
+msgid "Rating %1$d/40 · Fiabilidad %2$d/30 · Respuesta %3$d/30"
+msgstr "Rating %1$d/40 · Fiabilidad %2$d/30 · Respuesta %3$d/30"

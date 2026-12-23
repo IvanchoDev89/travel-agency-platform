@@ -367,6 +367,7 @@ class TAP_Invoices {
             return $booking ? ($booking->{$key} ?? '') : '';
         };
         return [
+            'booking_exists'    => (bool) $booking,
             'booking_code'      => (string) $get('booking_code'),
             'guest_name'        => (string) $get('guest_name'),
             'guest_email'       => (string) $get('guest_email'),
@@ -415,7 +416,7 @@ class TAP_Invoices {
                 </div>
                 <div class="tap-invoice-meta">
                     <strong><?php echo esc_html(strtoupper($d['currency'])); ?></strong><br>
-                    <?php echo esc_html(TAP_Labels::booking_status($inv->status)); ?>
+                    <?php echo esc_html(TAP_Labels::invoice_status($inv->status)); ?>
                     <?php if ($inv->hacienda_status): ?>
                         <br><?php echo esc_html($inv->hacienda_status); ?>
                     <?php endif; ?>
@@ -427,7 +428,14 @@ class TAP_Invoices {
                 <div><dt><?php esc_html_e('Agencia', 'travel-agency-platform'); ?></dt><dd><?php echo esc_html($d['agency_name'] ?: '—'); ?></dd></div>
                 <div><dt><?php esc_html_e('Cliente', 'travel-agency-platform'); ?></dt><dd><?php echo esc_html($d['guest_name'] ?: '—'); ?></dd></div>
                 <div><dt><?php esc_html_e('Correo', 'travel-agency-platform'); ?></dt><dd><?php echo esc_html($d['guest_email'] ?: '—'); ?></dd></div>
-                <div><dt><?php esc_html_e('Reserva', 'travel-agency-platform'); ?></dt><dd><?php echo esc_html($d['booking_code'] ?: '—'); ?></dd></div>
+                <div><dt><?php esc_html_e('Reserva', 'travel-agency-platform'); ?></dt><dd>
+                    <?php if ($d['booking_exists']): ?>
+                        <a href="<?php echo esc_url(admin_url('admin.php?page=tap-bookings&view=detail&id=' . (int) $inv->booking_id)); ?>"><?php echo esc_html($d['booking_code'] ?: ('#' . (int) $inv->booking_id)); ?></a>
+                    <?php else: ?>
+                        <?php echo esc_html($d['booking_code'] ?: ('#' . (int) $inv->booking_id)); ?>
+                        <em class="tap-invoice-gone"><?php esc_html_e('(reserva eliminada)', 'travel-agency-platform'); ?></em>
+                    <?php endif; ?>
+                </dd></div>
             </dl>
 
             <h2><?php esc_html_e('Detalle del servicio', 'travel-agency-platform'); ?></h2>
@@ -615,6 +623,17 @@ class TAP_Invoices {
         if (!current_user_can('manage_options')) wp_die(esc_html__('Acceso denegado.', 'travel-agency-platform'));
         global $wpdb;
         $t = self::table();
+        $view = isset($_GET['view']) ? absint($_GET['view']) : 0;
+        if ($view) {
+            $back = admin_url('admin.php?page=tap-invoices');
+            echo '<div class="wrap">';
+            echo '<h1>' . esc_html__('Facturas', 'travel-agency-platform') . '</h1>';
+            echo '<p><a class="button" href="' . esc_url($back) . '">&larr; ' . esc_html__('Volver a facturas', 'travel-agency-platform') . '</a> ';
+            echo '<button type="button" class="button tap-invoice-print">' . esc_html__('Imprimir factura', 'travel-agency-platform') . '</button></p>';
+            echo wp_kses_post(self::render_html($view));
+            echo '</div>';
+            return;
+        }
         $per_page = 50;
         $paged    = max(1, absint($_GET['paged'] ?? 1));
         $search   = isset($_GET['s']) ? sanitize_text_field(wp_unslash($_GET['s'])) : '';
@@ -645,7 +664,7 @@ class TAP_Invoices {
                 <select name="inv_status">
                     <option value=""><?php esc_html_e('Todos los estados', 'travel-agency-platform'); ?></option>
                     <?php foreach (['issued', 'void', 'refunded'] as $st): ?>
-                        <option value="<?php echo esc_attr($st); ?>" <?php selected($inv_status, $st); ?>><?php echo esc_html($st); ?></option>
+                        <option value="<?php echo esc_attr($st); ?>" <?php selected($inv_status, $st); ?>><?php echo esc_html(TAP_Labels::invoice_status($st)); ?></option>
                     <?php endforeach; ?>
                 </select>
                 <button type="submit" class="button"><?php esc_html_e('Buscar', 'travel-agency-platform'); ?></button>
@@ -682,8 +701,8 @@ class TAP_Invoices {
                         <td><?php echo esc_html($inv->invoice_number); ?></td>
                         <td>#<?php echo (int) $inv->booking_id; ?></td>
                         <td><?php echo esc_html(TAP_Currency::fmt($inv->amount)); ?></td>
-                        <td><?php echo esc_html($inv->status); ?></td>
-                        <td><?php echo esc_html($inv->hacienda_status ?: '—'); ?></td>
+                        <td><?php echo esc_html(TAP_Labels::invoice_status($inv->status)); ?></td>
+                        <td><?php echo esc_html($inv->hacienda_status ? TAP_Labels::invoice_status($inv->hacienda_status) : '—'); ?></td>
                         <td><?php echo esc_html($inv->issued_at); ?></td>
                         <td>
                             <a href="<?php echo esc_url(admin_url('admin.php?page=tap-invoices&view=' . (int) $inv->id)); ?>" class="button button-small"><?php esc_html_e('Ver', 'travel-agency-platform'); ?></a>
@@ -701,16 +720,6 @@ endif;
                 </tbody>
             </table>
             <?php echo TAP_Dashboard::paginate($total, $per_page, $paged); ?>
-            <?php
-            $view = isset($_GET['view']) ? (int) $_GET['view'] : 0;
-            if ($view) {
-                echo '<div class="tap-print-bar" style="margin-bottom:16px;">'
-                    . '<button type="button" class="button tap-invoice-print">'
-                    . esc_html__('Imprimir factura', 'travel-agency-platform')
-                    . '</button></div>';
-                echo wp_kses_post(self::render_html($view));
-            }
-            ?>
         </div>
         <?php
     }

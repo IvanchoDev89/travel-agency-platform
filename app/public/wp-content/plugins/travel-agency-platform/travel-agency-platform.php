@@ -23,7 +23,7 @@ require_once __DIR__ . '/includes/support-email.php';
 require_once __DIR__ . '/includes/class-llms.php';
 require_once __DIR__ . '/includes/class-simple-pdf.php';
 
-define('TAP_VERSION', '1.39.26');
+define('TAP_VERSION', '1.39.27');
 define('TAP_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('TAP_PLUGIN_URL', plugin_dir_url(__FILE__));
 
@@ -88,6 +88,7 @@ final class TravelAgencyPlatform {
         TAP_Agency_Payouts::init();
         TAP_Finance_Exceptions::init();
         TAP_Money_Ledger::init();
+        TAP_Agency_Quality::init();
         TAP_Event_Outbox::init();
         TAP_Perf_Budget::init();
         TAP_Test_Data::init();
@@ -213,6 +214,9 @@ final class TravelAgencyPlatform {
             }
             if (!wp_next_scheduled('tap_outbox_process_hook')) {
                 wp_schedule_event(time() + HOUR_IN_SECONDS, 'hourly', 'tap_outbox_process_hook');
+            }
+            if (!wp_next_scheduled('tap_agency_quality_hook')) {
+                wp_schedule_event(time() + HOUR_IN_SECONDS, 'daily', 'tap_agency_quality_hook');
             }
             if (!wp_next_scheduled('tap_money_reconcile_hook')) {
                 wp_schedule_event(time() + HOUR_IN_SECONDS, 'daily', 'tap_money_reconcile_hook');

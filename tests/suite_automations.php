@@ -182,6 +182,27 @@ TAP_Emails_Send::send_payment_reminder((object) [
 remove_all_filters('wp_mail', 10);
 tap_t_assert(strpos($body_probe, 'email=guest%40example.com') !== false, 'payment reminder resume link includes email for guest re-verification');
 
+// ---- admin digest: the tap_admin_alerts_hook used to have no handler ----
+tap_t_assert(false !== has_action('tap_admin_alerts_hook', ['TAP_Automations', 'admin_digest']), 'daily admin digest is hooked');
+delete_transient('tap_admin_digest_sent');
+$digest_prev_email = get_option('tap_admin_digest_email', null);
+$digest_prev_enabled = get_option('tap_admin_digest_enabled', null);
+update_option('tap_admin_digest_enabled', '1');
+update_option('tap_admin_digest_email', 'digest@example.com');
+$digest_agency = wp_insert_post(['post_type' => 'tap_agency', 'post_status' => 'publish', 'post_title' => 'DIGEST Pending Agency ' . wp_generate_password(5, false)]);
+update_post_meta($digest_agency, '_tap_agency_status', 'pending');
+$digest_items = TAP_Dashboard::attention_items();
+tap_t_assert((bool) array_filter($digest_items, function ($i) { return false !== strpos($i['label'], 'Agencias'); }), 'attention items include pending agencies');
+tap_drain_automations(function () { TAP_Automations::admin_digest(); });
+tap_t_assert(in_array('digest@example.com', $mails, true), 'admin digest emails pending work');
+$digest_mails = count($mails);
+tap_drain_automations(function () { TAP_Automations::admin_digest(); });
+tap_t_assert(count($mails) === $digest_mails, 'admin digest is throttled to one email per window');
+wp_delete_post($digest_agency, true);
+delete_transient('tap_admin_digest_sent');
+if (null === $digest_prev_email) { delete_option('tap_admin_digest_email'); } else { update_option('tap_admin_digest_email', $digest_prev_email); }
+if (null === $digest_prev_enabled) { delete_option('tap_admin_digest_enabled'); } else { update_option('tap_admin_digest_enabled', $digest_prev_enabled); }
+
 // ---- cleanup ----
 foreach ([[$bid1, $b1], [$bid2, $b2], [$bid3, $b3], [$bid4, $b4]] as $pair) {
     $wpdb->delete($wpdb->prefix . 'tap_bookings', ['id' => $pair[0]]);

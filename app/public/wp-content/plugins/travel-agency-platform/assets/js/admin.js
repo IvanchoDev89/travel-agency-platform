@@ -85,14 +85,11 @@ jQuery(document).on('change', '[data-tap-nav-select]', function () {
     if (initial) { show(initial, false); }
 })();
 
-// Settings: decimals typed with a comma (Spanish keyboards) and fee unit.
+// Admin forms: decimals typed with a comma (Spanish keyboards) and the
+// booking fee unit. A type=number input silently rejects "12,5", which looks
+// like the form "not saving".
 (function () {
-    var scope = document.querySelector('.tap-settings-tab-content');
-    if (!scope) return;
-
-    // Number inputs that accept decimals become text + inputmode so "12,5"
-    // is not silently rejected by the browser before submitting.
-    document.querySelectorAll('.tap-settings-tab-content input[type="number"]').forEach(function (input) {
+    document.querySelectorAll('input[type="number"]').forEach(function (input) {
         var step = input.getAttribute('step') || '';
         if (step.indexOf('.') === -1) return;
         input.type = 'text';
@@ -103,15 +100,14 @@ jQuery(document).on('change', '[data-tap-nav-select]', function () {
         if (v !== input.value) input.value = v;
     }
     document.addEventListener('blur', function (e) {
-        if (e.target && e.target.matches && e.target.matches('.tap-settings-tab-content input[inputmode="decimal"]')) {
+        if (e.target && e.target.matches && e.target.matches('input[inputmode="decimal"]')) {
             normalize(e.target);
         }
     }, true);
-    document.querySelectorAll('.tap-settings-tab-content form').forEach(function (form) {
-        form.addEventListener('submit', function () {
-            form.querySelectorAll('input[inputmode="decimal"]').forEach(normalize);
-        });
-    });
+    document.addEventListener('submit', function (e) {
+        if (!e.target || !e.target.querySelectorAll) return;
+        e.target.querySelectorAll('input[inputmode="decimal"]').forEach(normalize);
+    }, true);
 
     // Booking fee unit follows the selected fee type.
     var feeType = document.getElementById('tap_booking_fee_type');

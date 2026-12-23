@@ -93,3 +93,16 @@
 @media (max-width: 782px) {
   .tap-dash-quick-btn { flex: 1 1 45%; justify-content: center; }
 }
+
+/* System health panel */
+.tap-dash-health { background: #fff; border: 1px solid #dcdcde; border-radius: 14px; padding: 18px 20px; margin: 0 0 20px; }
+.tap-dash-health h2 { margin: 0 0 12px; font-size: 15px; }
+.tap-dash-health-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.tap-dash-health-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; background: #f8fafc; border: 1px solid #eef2f7; font-size: 13px; }
+.tap-dash-health-dot { width: 9px; height: 9px; border-radius: 50%; background: #22c55e; flex: none; }
+.tap-dash-health-item.is-warn .tap-dash-health-dot { background: #f59e0b; }
+.tap-dash-health-item.is-fail .tap-dash-health-dot { background: #dc2626; }
+.tap-dash-health-label { font-weight: 600; color: #1e293b; min-width: 170px; }
+.tap-dash-health-detail { color: #64748b; }
+.tap-dash-health-link { margin-left: auto; text-decoration: none; font-weight: 600; color: #0f766e; }
+.tap-dash-health-link:hover { text-decoration: underline; }

@@ -34,6 +34,63 @@ class TAP_Automations {
             wp_schedule_event(time() + 10 * MINUTE_IN_SECONDS, 'tap_every_10min', 'tap_pay_reminder_hook');
         }
         add_action('tap_pay_reminder_hook', [__CLASS__, 'payment_reminders_fast']);
+
+        // The hook was scheduled in the bootstrap but had no handler.
+        add_action('tap_admin_alerts_hook', [__CLASS__, 'admin_digest']);
+    }
+
+    /**
+     * One email a day with the pending admin work (only when something is
+     * pending, and at most once per 20h). Built for a solo operator.
+     */
+    public static function admin_digest() {
+        if ('1' !== (string) get_option('tap_admin_digest_enabled', '1')) {
+            return false;
+        }
+        if (get_transient('tap_admin_digest_sent')) {
+            return false;
+        }
+        $items = class_exists('TAP_Dashboard') ? TAP_Dashboard::attention_items() : [];
+        $health = [];
+        if (class_exists('TAP_Dashboard')) {
+            foreach (TAP_Dashboard::health_items() as $check) {
+                if ('ok' !== $check['status']) {
+                    $health[] = $check;
+                }
+            }
+        }
+        if (!$items && !$health) {
+            return false;
+        }
+        $to = (string) get_option('tap_admin_digest_email', '');
+        if (!is_email($to)) {
+            $to = (string) get_option('admin_email');
+        }
+        if (!is_email($to)) {
+            return false;
+        }
+        $total = 0;
+        $rows = '';
+        foreach ($items as $item) {
+            $total += (int) $item['count'];
+            $rows .= '<li><a href="' . esc_url($item['url']) . '">' . esc_html($item['label']) . '</a>: <strong>' . (int) $item['count'] . '</strong></li>';
+        }
+        $body = '<p>' . esc_html__('Esto requiere tu atención en la plataforma:', 'travel-agency-platform') . '</p><ul>' . $rows . '</ul>';
+        if ($health) {
+            $body .= '<p><strong>' . esc_html__('Salud del sistema', 'travel-agency-platform') . '</strong></p><ul>';
+            foreach ($health as $check) {
+                $body .= '<li>' . esc_html($check['label']) . ': ' . esc_html($check['detail']) . '</li>';
+            }
+            $body .= '</ul>';
+        }
+        $body .= '<p>' . esc_html__('Este resumen se envía una vez al día y solo cuando hay pendientes.', 'travel-agency-platform') . '</p>';
+        /* translators: %d: number of pending items */
+        $subject = sprintf(__('Resumen diario: %d pendientes', 'travel-agency-platform'), $total);
+        $sent = TAP_Emails_Send::send_templated('admin_digest', $to, ['total' => $total, 'items' => $rows], $subject, $body);
+        if ($sent) {
+            set_transient('tap_admin_digest_sent', 1, 20 * HOUR_IN_SECONDS);
+        }
+        return (bool) $sent;
     }
 
     /** Custom cron recurrence used by the fast payment reminder sweep. */

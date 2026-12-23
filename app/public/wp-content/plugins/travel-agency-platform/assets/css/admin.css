@@ -88,3 +88,37 @@
   .tap-settings-tab-content { padding: 4px 14px 12px; }
   .tap-settings-tab-content .form-table > tbody > tr { grid-template-columns: 1fr; gap: 6px; }
 }
+
+/* Secret fields: stored or not */
+.tap-secret-state { display: inline-flex; align-items: center; margin-left: 8px; padding: 2px 10px; border-radius: 999px; background: #fef2f2; color: #b91c1c; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; vertical-align: middle; }
+.tap-secret-state.is-set { background: #ecfdf5; color: #047857; }
+
+/* ── Admin stat cards & analytics chart ──────────────────────────── */
+.tap-stat-grid { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; }
+.tap-stat-card { display: flex; flex-direction: column; gap: 4px; min-width: 180px; padding: 14px 18px; background: #fff; border: 1px solid #dcdcde; border-radius: 12px; box-shadow: 0 1px 2px rgba(15, 23, 42, .04); }
+.tap-stat-card .tap-stat-number { font-size: 22px; font-weight: 800; color: #0f172a; line-height: 1.15; }
+.tap-stat-card .tap-stat-label { font-size: 12px; color: #64748b; }
+
+/* Monthly revenue bars: columns must be full height for the % bar heights
+   to resolve (they used to collapse to 0 on an auto-height parent). */
+.tap-chart { display: flex; align-items: stretch; gap: 8px; height: 220px; padding: 12px 4px 24px; border-bottom: 1px solid #e2e8f0; overflow-x: auto; }
+.tap-chart-col { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; flex: 1 0 46px; min-width: 46px; height: 100%; }
+.tap-chart-bars { display: flex; align-items: flex-end; justify-content: center; gap: 2px; flex: 1 1 auto; min-height: 0; width: 100%; }
+.tap-bar { width: 12px; border-radius: 3px 3px 0 0; }
+.tap-bar-com { background: #0ea5e9; }
+.tap-bar-fee { background: #22c55e; }
+.tap-bar-sub { background: #8b5cf6; }
+.tap-bar-promo { background: #f59e0b; }
+.tap-chart-label { flex: none; font-size: 10px; color: #64748b; margin-top: 6px; white-space: nowrap; }
+.tap-legend { display: flex; flex-wrap: wrap; gap: 16px; font-size: 12px; color: #334155; margin: 8px 0 4px; }
+.tap-legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; }
+.tap-legend .l-com::before { background: #0ea5e9; }
+.tap-legend .l-fee::before { background: #22c55e; }
+.tap-legend .l-sub::before { background: #8b5cf6; }
+.tap-legend .l-promo::before { background: #f59e0b; }
+
+/* Agency quality badge */
+.tap-quality-badge { display: inline-flex; align-items: center; justify-content: center; min-width: 38px; padding: 2px 10px; border-radius: 999px; font-weight: 700; font-size: 12px; background: #f1f5f9; color: #475569; }
+.tap-quality-badge.is-good { background: #ecfdf5; color: #047857; }
+.tap-quality-badge.is-mid { background: #fffbeb; color: #b45309; }
+.tap-quality-badge.is-low { background: #fef2f2; color: #b91c1c; }

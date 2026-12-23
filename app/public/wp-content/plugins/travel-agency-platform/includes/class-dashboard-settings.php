@@ -125,6 +125,14 @@ class TAP_Dashboard_Settings {
             },
         ]);
         register_setting('tap_settings', 'tap_auto_lead_ack');
+        register_setting('tap_settings', 'tap_admin_digest_enabled');
+        register_setting('tap_settings', 'tap_admin_digest_email', [
+            'type' => 'string',
+            'sanitize_callback' => function ($value) {
+                $email = sanitize_email((string) $value);
+                return is_email($email) ? $email : '';
+            },
+        ]);
 
         foreach (TAP_Booking::service_type_slugs() as $slug) {
             register_setting('tap_settings', 'tap_cancel_policy_' . $slug, [
@@ -261,7 +269,7 @@ class TAP_Dashboard_Settings {
             echo '<td>' . esc_html($s->agency_name ?: ('#' . $s->agency_id)) . '</td>';
             echo '<td>' . esc_html($s->plan_name ?: '—') . '</td>';
             echo '<td>' . esc_html(TAP_Currency::fmt($s->price_monthly)) . '/mes</td>';
-            echo '<td style="color:' . esc_attr($status_color) . ';font-weight:600;">' . esc_html($s->status) . '</td>';
+            echo '<td style="color:' . esc_attr($status_color) . ';font-weight:600;">' . esc_html(TAP_Labels::status('subscription', $s->status)) . '</td>';
             echo '<td>' . esc_html($s->paid_until ?: '—') . '</td>';
             echo '<td>' . esc_html($s->payment_method . ' · ' . $s->payment_status) . '</td>';
             echo '<td>' . esc_html($s->created_at) . '</td>';
@@ -350,12 +358,20 @@ class TAP_Dashboard_Settings {
                 $title = __('Listado borrado', 'travel-agency-platform');
             }
             $status_color = 'active' === $p->status ? '#047857' : ('pending' === $p->status ? '#b45309' : '#94a3b8');
+            $status_labels = [
+                'pending'   => __('Pendiente de pago', 'travel-agency-platform'),
+                'active'    => __('Activa', 'travel-agency-platform'),
+                'expired'   => __('Expirada', 'travel-agency-platform'),
+                'cancelled' => __('Cancelada', 'travel-agency-platform'),
+                'refunded'  => __('Reembolsada', 'travel-agency-platform'),
+            ];
+            $status_label = $status_labels[$p->status] ?? ucfirst((string) $p->status);
             echo '<tr>';
             echo '<td>' . esc_html($p->agency_name ?: ('#' . $p->agency_id)) . '</td>';
             echo '<td>' . esc_html($title) . ' <small>(' . esc_html(str_replace('tap_', '', (string) get_post_type($p->listing_id))) . ')</small></td>';
             echo '<td>' . esc_html($p->months) . '</td>';
             echo '<td>' . esc_html(TAP_Currency::fmt($p->amount)) . '</td>';
-            echo '<td style="color:' . esc_attr($status_color) . ';font-weight:600;">' . esc_html($p->status) . '</td>';
+            echo '<td style="color:' . esc_attr($status_color) . ';font-weight:600;">' . esc_html($status_label) . '</td>';
             echo '<td>' . esc_html($p->paid_until ?: '—') . '</td>';
             echo '<td>' . esc_html($p->created_at) . '</td>';
             echo '<td>';
@@ -383,6 +399,14 @@ class TAP_Dashboard_Settings {
         if (!current_user_can('tap_manage_settings') && !current_user_can('manage_options')) {
             wp_die(esc_html__('Acceso denegado.', 'travel-agency-platform'));
         }
+        // Secret fields always render empty (empty = keep the stored value),
+        // so show whether a value is actually stored to avoid "it did not save".
+        $tap_secret_state = static function ($option) {
+            $set = '' !== (string) get_option($option, '');
+            return '<span class="tap-secret-state' . ($set ? ' is-set' : '') . '">'
+                . ($set ? esc_html__('Configurada', 'travel-agency-platform') : esc_html__('No configurada', 'travel-agency-platform'))
+                . '</span>';
+        };
         ?>
         <div class="wrap">
             <h1><?php esc_html_e('Travel Platform Settings', 'travel-agency-platform'); ?></h1>
@@ -590,6 +614,18 @@ class TAP_Dashboard_Settings {
                             <p class="description"><?php esc_html_e('Send an acknowledgment email to people who use the contact form.', 'travel-agency-platform'); ?></p>
                         </td>
                     </tr>
+                    <tr>
+                        <th><label for="tap_admin_digest_enabled"><?php esc_html_e('Resumen diario por email', 'travel-agency-platform'); ?></label></th>
+                        <td>
+                            <input type="hidden" name="tap_admin_digest_enabled" value="0">
+                            <input type="checkbox" id="tap_admin_digest_enabled" name="tap_admin_digest_enabled" value="1" <?php checked('1', get_option('tap_admin_digest_enabled', '1')); ?>>
+                            <p class="description"><?php esc_html_e('Un correo al día con lo que requiere atención (solo si hay pendientes).', 'travel-agency-platform'); ?></p>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th><label for="tap_admin_digest_email"><?php esc_html_e('Destinatario del resumen', 'travel-agency-platform'); ?></label></th>
+                        <td><input type="email" id="tap_admin_digest_email" name="tap_admin_digest_email" value="<?php echo esc_attr(get_option('tap_admin_digest_email', get_option('admin_email'))); ?>" class="regular-text" placeholder="<?php echo esc_attr(get_option('admin_email')); ?>"></td>
+                    </tr>
                 </table>
                 </div>
 
@@ -616,7 +652,7 @@ class TAP_Dashboard_Settings {
                     </tr>
                     <tr>
                         <th><label for="tap_paypal_secret"><?php esc_html_e('Secret Key', 'travel-agency-platform'); ?></label></th>
-                        <td><input type="password" id="tap_paypal_secret" name="tap_paypal_secret" value="" placeholder="<?php esc_attr_e('Dejar vacío para mantener el valor actual.', 'travel-agency-platform'); ?>" class="regular-text" style="width: 400px;"></td>
+                        <td><input type="password" id="tap_paypal_secret" name="tap_paypal_secret" value="" placeholder="<?php esc_attr_e('Dejar vacío para mantener el valor actual.', 'travel-agency-platform'); ?>" class="regular-text" style="width: 400px;"><?php echo $tap_secret_state('tap_paypal_secret'); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped pill markup. ?></td>
                     </tr>
                     <tr>
                         <th><label for="tap_paypal_webhook_id"><?php esc_html_e('Webhook ID', 'travel-agency-platform'); ?></label></th>
@@ -640,7 +676,7 @@ class TAP_Dashboard_Settings {
                     </tr>
                     <tr>
                         <th><label for="tap_onvo_secret_key"><?php esc_html_e('Secret Key', 'travel-agency-platform'); ?></label></th>
-                        <td><input type="password" id="tap_onvo_secret_key" name="tap_onvo_secret_key" value="" placeholder="<?php esc_attr_e('Dejar vacío para mantener el valor actual.', 'travel-agency-platform'); ?>" class="regular-text" style="width: 400px;"></td>
+                        <td><input type="password" id="tap_onvo_secret_key" name="tap_onvo_secret_key" value="" placeholder="<?php esc_attr_e('Dejar vacío para mantener el valor actual.', 'travel-agency-platform'); ?>" class="regular-text" style="width: 400px;"><?php echo $tap_secret_state('tap_onvo_secret_key'); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped pill markup. ?></td>
                     </tr>
                     <tr>
                         <th><label for="tap_onvo_publishable_key"><?php esc_html_e('Publishable Key', 'travel-agency-platform'); ?></label></th>
@@ -648,7 +684,7 @@ class TAP_Dashboard_Settings {
                     </tr>
                     <tr>
                         <th><label for="tap_onvo_webhook_secret"><?php esc_html_e('Webhook Secret', 'travel-agency-platform'); ?></label></th>
-                        <td><input type="password" id="tap_onvo_webhook_secret" name="tap_onvo_webhook_secret" value="" placeholder="<?php esc_attr_e('Dejar vacío para mantener el valor actual.', 'travel-agency-platform'); ?>" class="regular-text" style="width: 400px;">
+                        <td><input type="password" id="tap_onvo_webhook_secret" name="tap_onvo_webhook_secret" value="" placeholder="<?php esc_attr_e('Dejar vacío para mantener el valor actual.', 'travel-agency-platform'); ?>" class="regular-text" style="width: 400px;"><?php echo $tap_secret_state('tap_onvo_webhook_secret'); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped pill markup. ?>
                         <p class="description"><?php esc_html_e('Webhook URL:', 'travel-agency-platform'); ?> <code><?php echo esc_url(home_url('/wp-json/tap/v1/onvo-webhook')); ?></code></p>
                         </td>
                     </tr>
@@ -691,7 +727,7 @@ class TAP_Dashboard_Settings {
                     </tr>
                     <tr>
                         <th><label for="tap_vapid_private"><?php esc_html_e('VAPID Private Key', 'travel-agency-platform'); ?></label></th>
-                        <td><input type="password" id="tap_vapid_private" name="tap_vapid_private" value="" placeholder="<?php esc_attr_e('Dejar vacío para mantener el valor actual.', 'travel-agency-platform'); ?>" class="regular-text" style="width:400px;">
+                        <td><input type="password" id="tap_vapid_private" name="tap_vapid_private" value="" placeholder="<?php esc_attr_e('Dejar vacío para mantener el valor actual.', 'travel-agency-platform'); ?>" class="regular-text" style="width: 400px;"><?php echo $tap_secret_state('tap_vapid_private'); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped pill markup. ?>
                         <p class="description"><?php esc_html_e('Genera las claves en https://vapidkeys.com/ o con web-push. Sin ellas, las notificaciones caen a email.', 'travel-agency-platform'); ?></p></td>
                     </tr>
                 </table>

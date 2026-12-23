@@ -182,7 +182,7 @@ class TAP_Transport_Admin {
                             <td><?php echo esc_html($v->plate); ?></td>
                             <td><?php echo esc_html($v->model); ?></td>
                             <td><?php echo (int) $v->capacity; ?></td>
-                            <td><?php echo esc_html($v->status); ?></td>
+                            <td><?php echo esc_html(TAP_Labels::status('vehicle', $v->status)); ?></td>
                             <td>
                                 <a href="<?php echo esc_url(add_query_arg(['page' => 'tap-vehicles', 'edit' => $v->id], admin_url('admin.php'))); ?>" class="button button-small"><?php esc_html_e('Editar', 'travel-agency-platform'); ?></a>
                                 <form method="post" style="display:inline;">
@@ -268,7 +268,7 @@ class TAP_Transport_Admin {
                             <td><?php echo esc_html(get_the_title((int) $d->agency_id)); ?></td>
                             <td><?php echo esc_html($d->license_number); ?></td>
                             <td><?php echo esc_html($d->license_type); ?></td>
-                            <td><?php echo esc_html($d->status); ?></td>
+                            <td><?php echo esc_html(TAP_Labels::status('driver', $d->status)); ?></td>
                             <td>
                                 <a href="<?php echo esc_url(add_query_arg(['page' => 'tap-drivers', 'edit' => $d->id], admin_url('admin.php'))); ?>" class="button button-small"><?php esc_html_e('Editar', 'travel-agency-platform'); ?></a>
                                 <form method="post" style="display:inline;">
@@ -397,7 +397,7 @@ class TAP_Transport_Admin {
                             <td><?php echo esc_html(get_the_title((int) $tr->service_id)); ?></td>
                             <td><?php echo esc_html($tr->departure_time); ?></td>
                             <td><?php echo esc_html($tr->arrival_time ?: '—'); ?></td>
-                            <td><span class="tap-status tap-status-<?php echo esc_attr($tr->status); ?>"><?php echo esc_html($tr->status); ?></span></td>
+                            <td><span class="tap-status tap-status-<?php echo esc_attr($tr->status); ?>"><?php echo esc_html(TAP_Labels::status('trip', $tr->status)); ?></span></td>
                             <td><?php echo count(TAP_Transport_Trips::passengers((int) $tr->id)); ?></td>
                             <td>
                                 <?php if ('scheduled' === $tr->status): ?>

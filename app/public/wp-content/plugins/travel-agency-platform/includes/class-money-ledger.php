@@ -214,7 +214,55 @@ class TAP_Money_Ledger {
         return $wpdb->prefix . 'tap_payout_bookings';
     }
 
+    /**
+     * Repair only inconsistencies where the money movement already happened
+     * and the stored state is stale. Anything ambiguous is left untouched for
+     * a human. Every repair is recorded in the immutable ledger.
+     *
+     * @return int[] repaired booking ids
+     */
+    public static function repair_safe_issues() {
+        if ('1' !== (string) get_option('tap_money_auto_repair', '1')) {
+            return [];
+        }
+        global $wpdb;
+        $b = $wpdb->prefix . 'tap_bookings';
+        $p = $wpdb->prefix . 'tap_commission_payments';
+        $l = self::link_table_name();
+        $fixed = [];
+
+        // A completed payout means the transfer already happened: a booking
+        // still 'owed' for it only has a stale state (the mirror invariant).
+        $rows = $wpdb->get_results(
+            "SELECT DISTINCT b.id, b.booking_code FROM {$b} b
+              JOIN {$l} lnk ON lnk.booking_id = b.id
+              JOIN {$p} pay ON pay.id = lnk.payout_id AND pay.status = 'completed'
+             WHERE b.commission_status = 'owed'
+               AND b.commission_amount > 0
+               AND b.payment_status = 'paid'
+             LIMIT 100"
+        );
+        foreach ((array) $rows as $row) {
+            $updated = $wpdb->update(
+                $b,
+                ['commission_status' => 'paid'],
+                ['id' => (int) $row->id, 'commission_status' => 'owed']
+            );
+            if (1 === (int) $updated) {
+                self::record((int) $row->id, 'auto_repair_payout_owed', 0,
+                    __('Payout completado: comisión marcada como pagada', 'travel-agency-platform'));
+                do_action('tap_money_auto_repaired', (int) $row->id, 'payout_owed');
+                $fixed[] = (int) $row->id;
+            }
+        }
+        return $fixed;
+    }
+
     public static function run_reconciliation() {
+        $fixed = self::repair_safe_issues();
+        if ($fixed) {
+            set_transient('tap_money_repaired', $fixed, 2 * DAY_IN_SECONDS);
+        }
         $issues = self::check_invariants();
         $previous = self::stored_issues();
         $known = [];

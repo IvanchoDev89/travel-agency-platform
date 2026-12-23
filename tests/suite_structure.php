@@ -14,6 +14,9 @@ tap_t_assert(class_exists('TAP_Destination_Spots_Seeder') && method_exists('TAP_
 /* --- shared labels ------------------------------------------------------------ */
 tap_t_assert('No show' === TAP_Labels::booking_status('no_show'), 'booking labels are centralized');
 tap_t_assert('Pagada' === TAP_Labels::payment_status('paid'), 'payment labels are centralized');
+tap_t_assert('Emitida' === TAP_Labels::invoice_status('issued'), 'invoice labels are centralized');
+tap_t_assert('En ruta' === TAP_Labels::status('trip', 'in_transit'), 'status vocabularies are centralized');
+tap_t_assert('Custom' === TAP_Labels::status('trip', 'custom'), 'unknown statuses stay readable');
 $email_labels = TAP_Emails_Send::status_labels();
 tap_t_assert(isset($email_labels['no_show']), 'email labels delegate to the shared map');
 $booking_src = (string) file_get_contents($base . 'includes/class-shortcode-booking.php');

@@ -27,23 +27,7 @@ class TAP_Dashboard_Bookings {
         $currency = get_option('tap_currency', 'USD');
 
         // Actionable counters for the "needs attention" panel.
-        $open_disputes   = (int) $wpdb->get_var("SELECT COUNT(*) FROM {$wpdb->prefix}tap_disputes WHERE status = 'open'");
-        $pending_payouts = (int) $wpdb->get_var("SELECT COUNT(*) FROM {$wpdb->prefix}tap_agency_payouts WHERE status = 'pending'");
-        $pending_reviews = (int) $wpdb->get_var("SELECT COUNT(*) FROM {$wpdb->prefix}tap_reviews WHERE is_approved = 0");
-        $pending_agencies = (int) $wpdb->get_var($wpdb->prepare(
-            "SELECT COUNT(*) FROM {$wpdb->posts} p
-             INNER JOIN {$wpdb->postmeta} pm ON pm.post_id = p.ID AND pm.meta_key = %s AND pm.meta_value = %s
-             WHERE p.post_type = %s AND p.post_status = 'publish'",
-            '_tap_agency_status', 'pending', 'tap_agency'
-        ));
-        $attention = array_values(array_filter([
-            ['label' => __('Disputas abiertas', 'travel-agency-platform'), 'count' => $open_disputes, 'url' => admin_url('admin.php?page=tap-disputes')],
-            ['label' => __('Liquidaciones pendientes', 'travel-agency-platform'), 'count' => $pending_payouts, 'url' => admin_url('admin.php?page=tap-agency-payouts')],
-            ['label' => __('Agencias por aprobar', 'travel-agency-platform'), 'count' => $pending_agencies, 'url' => admin_url('admin.php?page=tap-agencies')],
-            ['label' => __('Reseñas por moderar', 'travel-agency-platform'), 'count' => $pending_reviews, 'url' => admin_url('admin.php?page=tap-reviews')],
-        ], static function ($item) {
-            return $item['count'] > 0;
-        }));
+        $attention = TAP_Dashboard::attention_items();
 
         $status_labels = ['pending' => __('Pending', 'travel-agency-platform'), 'request' => __('Solicitudes', 'travel-agency-platform'), 'confirmed' => __('Confirmed', 'travel-agency-platform'), 'completed' => __('Completed', 'travel-agency-platform'), 'cancelled' => __('Cancelled', 'travel-agency-platform'), 'refunded' => __('Refunded', 'travel-agency-platform')];
 
@@ -113,6 +97,20 @@ class TAP_Dashboard_Bookings {
                 <?php else: ?>
                     <p class="tap-dash-attention-ok"><span class="dashicons dashicons-yes-alt" aria-hidden="true"></span><?php esc_html_e('Nada pendiente por ahora.', 'travel-agency-platform'); ?></p>
                 <?php endif; ?>
+            </div>
+
+            <div class="tap-dash-health">
+                <h2><?php esc_html_e('Salud del sistema', 'travel-agency-platform'); ?></h2>
+                <ul class="tap-dash-health-list">
+                    <?php foreach (TAP_Dashboard::health_items() as $health_item): ?>
+                        <li class="tap-dash-health-item is-<?php echo esc_attr($health_item['status']); ?>">
+                            <span class="tap-dash-health-dot" aria-hidden="true"></span>
+                            <span class="tap-dash-health-label"><?php echo esc_html($health_item['label']); ?></span>
+                            <span class="tap-dash-health-detail"><?php echo esc_html($health_item['detail']); ?></span>
+                            <?php if ($health_item['url']): ?><a class="tap-dash-health-link" href="<?php echo esc_url($health_item['url']); ?>"><?php esc_html_e('Revisar', 'travel-agency-platform'); ?></a><?php endif; ?>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
             </div>
 
             <div class="tap-dash-cards">

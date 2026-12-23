@@ -151,6 +151,10 @@ tap_t_assert(2 === (int) sanitize_option('tap_payment_hold_minutes', '2'), 'shor
 tap_t_assert($tap_close(sanitize_option('tap_volume_tier2_discount', '7,5'), 7.5), 'volume discount accepts comma decimals');
 tap_t_assert($tap_close(sanitize_option('tap_volume_tier2_discount', '40'), 25), 'volume discount is capped');
 tap_t_assert($tap_close(sanitize_option('tap_booking_fee_value', '3,25'), 3.25), 'booking fee accepts comma decimals');
+$disc_clean = TAP_Discounts::sanitize_settings(['early_percent' => '12,5', 'last_percent' => '7.5', 'long_tiers' => [['nights' => 7, 'percent' => '10,5']]]);
+tap_t_assert(abs((float) $disc_clean['early_percent'] - 12.5) < 0.001, 'discount early percent accepts comma decimals');
+tap_t_assert(abs((float) $disc_clean['long_tiers'][0]['percent'] - 10.5) < 0.001, 'long stay tiers accept comma decimals');
+
 $settings_src = (string) file_get_contents($plugin . 'includes/class-dashboard-settings.php');
 tap_t_assert(false !== strpos($settings_src, 'id="tap-fee-unit"'), 'booking fee shows its unit');
 tap_t_assert(false !== strpos($settings_src, 'tap_hold = (string) get_option'), 'empty hold value displays the default');

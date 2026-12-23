@@ -564,7 +564,7 @@ return $wpdb->prefix . 'tap_affiliate_conversions'; }
         ?>
         <div class="tap-aff-portal">
             <h2><?php esc_html_e('Portal de afiliado', 'travel-agency-platform'); ?></h2>
-            <p class="tap-aff-meta"><?php echo esc_html($affiliate->name); ?> · <code><?php echo esc_html($affiliate->code); ?></code> · <?php echo esc_html($affiliate->status); ?></p>
+            <p class="tap-aff-meta"><?php echo esc_html($affiliate->name); ?> · <code><?php echo esc_html($affiliate->code); ?></code> · <?php echo esc_html(TAP_Labels::status('affiliate', $affiliate->status)); ?></p>
             <?php if (isset($_GET['aff_ok'])): ?>
                 <div class="notice notice-success"><p><?php esc_html_e('Solicitud de liquidación enviada.', 'travel-agency-platform'); ?></p></div>
             <?php endif; ?>
@@ -597,7 +597,7 @@ return $wpdb->prefix . 'tap_affiliate_conversions'; }
                     <tr>
                         <td><?php echo esc_html($c->booking_code ?: ('#' . (int) $c->booking_id)); ?></td>
                         <td><?php echo esc_html(TAP_Currency::fmt((float) $c->commission_amount)); ?></td>
-                        <td><?php echo esc_html($c->status); ?></td>
+                        <td><?php echo esc_html(TAP_Labels::status('conversion', $c->status)); ?></td>
                         <td><?php echo esc_html(substr((string) $c->created_at, 0, 10)); ?></td>
                     </tr>
                 <?php endforeach; ?>
@@ -621,7 +621,7 @@ return $wpdb->prefix . 'tap_affiliate_conversions'; }
                 <th><?php esc_html_e('Solicitada', 'travel-agency-platform'); ?></th>
             </tr></thead><tbody>
                 <?php foreach ($payouts as $p): ?>
-                    <tr><td><?php echo esc_html(TAP_Currency::fmt((float) $p->amount)); ?></td><td><?php echo esc_html($p->status); ?></td><td><?php echo esc_html(substr((string) $p->requested_at, 0, 10)); ?></td></tr>
+                    <tr><td><?php echo esc_html(TAP_Currency::fmt((float) $p->amount)); ?></td><td><?php echo esc_html(TAP_Labels::status('payout', $p->status)); ?></td><td><?php echo esc_html(substr((string) $p->requested_at, 0, 10)); ?></td></tr>
                 <?php endforeach; ?>
                 <?php if (!$payouts): ?>
                     <tr><td colspan="3"><?php esc_html_e('Aún no hay liquidaciones.', 'travel-agency-platform'); ?></td></tr>

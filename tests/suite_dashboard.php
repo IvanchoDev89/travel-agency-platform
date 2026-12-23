@@ -180,6 +180,35 @@ tap_t_assert($loaded, 'tap-dashboard CSS enqueued on dashboard page');
 $js = wp_script_is('tap-dashboard', 'registered');
 tap_t_assert($js, 'tap-dashboard JS enqueued on dashboard page');
 
+/* --- system health checks ---------------------------------------------------- */
+global $wpdb;
+$health_labels = array_column(TAP_Dashboard::health_items(), 'label');
+tap_t_assert(in_array('Emails', $health_labels, true), 'health panel checks email delivery');
+tap_t_assert(in_array('Conciliación financiera', $health_labels, true), 'health panel checks reconciliation freshness');
+
+$prev_reconciled = get_option('tap_money_reconciled_at', null);
+update_option('tap_money_reconciled_at', date('Y-m-d H:i:s', current_time('timestamp') - 3 * DAY_IN_SECONDS), false);
+$health = [];
+foreach (TAP_Dashboard::health_items() as $h) { $health[$h['label']] = $h; }
+tap_t_assert('warn' === $health['Conciliación financiera']['status'], 'stale reconciliation is flagged');
+if (null === $prev_reconciled) { delete_option('tap_money_reconciled_at'); } else { update_option('tap_money_reconciled_at', $prev_reconciled, false); }
+
+$wpdb->insert($wpdb->prefix . 'tap_email_log', ['template_key' => 'e2e_health', 'recipient' => 'health@example.test', 'subject' => 'E2E', 'status' => 'failed', 'sent_at' => current_time('mysql')]);
+$health_email_id = (int) $wpdb->insert_id;
+$health = [];
+foreach (TAP_Dashboard::health_items() as $h) { $health[$h['label']] = $h; }
+tap_t_assert('ok' !== $health['Emails']['status'], 'failed emails raise the health warning');
+$wpdb->delete($wpdb->prefix . 'tap_email_log', ['id' => $health_email_id]);
+
+$health_out = TAP_Event_Outbox::enqueue('health_probe', ['x' => 1], 'health-' . wp_generate_password(8, false));
+if ($health_out) {
+    $wpdb->update(TAP_Event_Outbox::table(), ['created_at' => date('Y-m-d H:i:s', current_time('timestamp') - 2 * HOUR_IN_SECONDS)], ['id' => (int) $health_out]);
+    $health = [];
+    foreach (TAP_Dashboard::health_items() as $h) { $health[$h['label']] = $h; }
+    tap_t_assert('warn' === $health['Cola de eventos']['status'], 'stuck outbox events are flagged');
+    $wpdb->delete(TAP_Event_Outbox::table(), ['id' => (int) $health_out]);
+}
+
 // restore user
 wp_set_current_user($old);
 

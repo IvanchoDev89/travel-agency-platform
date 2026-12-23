@@ -87,6 +87,35 @@ tap_t_assert('done' === $status, 'dispatched event is marked done');
 $bootstrap_src = (string) file_get_contents($base . 'travel-agency-platform.php');
 tap_t_assert(false !== strpos($bootstrap_src, 'tap_outbox_process_hook'), 'outbox cron is scheduled');
 
+/* --- 6) safe auto-repair ------------------------------------------------------- */
+$repair_booking = tap_t_seed_booking([
+    'booking_code'   => 'REPAIR-' . $sfx,
+    'service_type'   => 'tap_tour', 'service_id' => 75,
+    'total_amount'   => 80, 'amount_paid' => 80,
+    'payment_status' => 'paid', 'status' => 'confirmed',
+]);
+$wpdb->update($wpdb->prefix . 'tap_bookings', ['commission_status' => 'owed', 'commission_amount' => 8], ['id' => $repair_booking]);
+$wpdb->insert($wpdb->prefix . 'tap_commission_payments', [
+    'agency_id' => 0, 'amount' => 8, 'status' => 'completed', 'source' => 'admin',
+    'created_at' => current_time('mysql'),
+]);
+$repair_payout = (int) $wpdb->insert_id;
+$wpdb->insert($wpdb->prefix . 'tap_payout_bookings', ['payout_id' => $repair_payout, 'booking_id' => $repair_booking]);
+$repaired = TAP_Money_Ledger::repair_safe_issues();
+tap_t_assert(in_array($repair_booking, $repaired, true), 'completed payout with owed commission is auto-repaired');
+tap_t_assert('paid' === $wpdb->get_var($wpdb->prepare("SELECT commission_status FROM {$wpdb->prefix}tap_bookings WHERE id=%d", $repair_booking)), 'repaired commission is marked paid');
+$repair_events = (int) $wpdb->get_var($wpdb->prepare('SELECT COUNT(*) FROM ' . TAP_Money_Ledger::table() . " WHERE booking_id=%d AND event='auto_repair_payout_owed'", $repair_booking));
+tap_t_assert($repair_events >= 1, 'repair is recorded in the immutable ledger');
+update_option('tap_money_auto_repair', '0');
+$wpdb->update($wpdb->prefix . 'tap_bookings', ['commission_status' => 'owed'], ['id' => $repair_booking]);
+tap_t_assert([] === TAP_Money_Ledger::repair_safe_issues(), 'auto-repair can be disabled');
+delete_option('tap_money_auto_repair');
+$wpdb->update($wpdb->prefix . 'tap_bookings', ['commission_status' => 'paid'], ['id' => $repair_booking]);
+$wpdb->delete($wpdb->prefix . 'tap_payout_bookings', ['payout_id' => $repair_payout]);
+$wpdb->delete($wpdb->prefix . 'tap_commission_payments', ['id' => $repair_payout]);
+$wpdb->delete(TAP_Money_Ledger::table(), ['booking_id' => $repair_booking]);
+$wpdb->delete($wpdb->prefix . 'tap_bookings', ['id' => $repair_booking]);
+
 /* --- cleanup ------------------------------------------------------------------ */
 $wpdb->delete(TAP_Money_Ledger::table(), ['booking_id' => $bid]);
 $wpdb->delete($wpdb->prefix . 'tap_bookings', ['id' => $bid]);

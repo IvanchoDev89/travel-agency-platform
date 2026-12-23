@@ -6,6 +6,51 @@ The format follows [Keep a Changelog](https://keepachangelog.com/) and the proje
 
 ---
 
+## [1.39.27] — 2026-12-22
+
+### Admin
+- Secret fields (PayPal/Onvo/webhook/VAPID) show a "Configurada / No
+  configurada" pill: they always render empty by design, which looked like
+  the form was not saving.
+- Decimal inputs across the admin accept comma decimals ("12,5" → "12.5"),
+  including the discounts screen; the discounts sanitizer accepts commas too.
+- Analytics: the monthly revenue bar chart rendered empty (percentage bar
+  heights inside an auto-height column); the chart CSS moved to admin.css.
+- Admin stat cards (Analytics, Promotions) had no styles, gluing value and
+  label together; they now render as proper cards.
+- Promotions: the status column shows translated labels instead of raw
+  machine values ("pending" → "Pendiente de pago").
+- Invoices: translated status labels (Emitida, Anulada, Reembolsada…) in the
+  list, the filter and the detail view; the agency view no longer reuses the
+  booking labels. `TAP_Labels::invoice_status()` is covered by tests.
+- Invoices: "Ver" now opens a dedicated detail view (it used to render below
+  the 50-row list, so it looked like nothing happened) with a back link; the
+  booking links to its admin page or shows "(reserva eliminada)" using the
+  stored snapshot.
+- Status vocabularies centralized in `TAP_Labels::status()` and applied to
+  subscriptions, affiliates (affiliate/conversion/payout), vehicles, drivers
+  and trips: machine values like `in_transit` render as "En ruta".
+
+### Automations
+- `tap_admin_alerts_hook` was scheduled daily but had no handler: it now
+  sends a daily admin digest (one email per 20h, only when something is
+  pending) with open disputes, pending payouts, agencies to approve, reviews
+  to moderate, financial issues and pending refunds. Recipient and on/off
+  switch live in Settings → Automations.
+- `TAP_Dashboard::attention_items()` is the single source for the dashboard
+  panel and the digest.
+- Daily reconciliation now safely auto-repairs one provable case: a completed
+  payout whose paid bookings still say "owed" are flipped to "paid" (recorded
+  in the immutable ledger, disable with the `tap_money_auto_repair` option).
+  Ambiguous inconsistencies are still only reported.
+- System health panel on the dashboard (cron backlog, email failures in 7
+  days, reconciliation freshness, stuck outbox events); warnings are also
+  included in the daily admin digest.
+- Agency quality score (0-100) recomputed daily: rating (40), reliability
+  from agency cancellations (30) and responsiveness for stale requests (30).
+  Stored per agency and shown as a colored badge in the Agencies table;
+  covered by `suite_agency_quality`.
+
 ## [1.39.26] — 2026-12-22
 
 ### Admin

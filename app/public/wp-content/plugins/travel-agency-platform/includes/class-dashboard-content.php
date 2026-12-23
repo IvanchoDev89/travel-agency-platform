@@ -354,6 +354,7 @@ class TAP_Dashboard_Content {
                         <th><?php esc_html_e('Reservas', 'travel-agency-platform'); ?></th>
                         <th><?php esc_html_e('Comisión', 'travel-agency-platform'); ?></th>
                         <th><?php esc_html_e('Estado', 'travel-agency-platform'); ?></th>
+                        <th><?php esc_html_e('Calidad', 'travel-agency-platform'); ?></th>
                         <th><?php esc_html_e('Acciones', 'travel-agency-platform'); ?></th>
                     </tr>
                 </thead>
@@ -434,6 +435,25 @@ endif;
                             <?php else: ?><span style="color:#dc2626;"><?php esc_html_e('No verificada', 'travel-agency-platform'); ?></span><?php endif; ?>
                             <br>
                             <?php if ($is_active): ?><span style="color:#16a34a;"><?php esc_html_e('Activa', 'travel-agency-platform'); ?></span><?php else: ?><span style="color:#64748b;"><?php esc_html_e('Desactivada', 'travel-agency-platform'); ?></span><?php endif; ?>
+                        </td>
+                        <td>
+                            <?php
+                            $quality = class_exists('TAP_Agency_Quality') ? TAP_Agency_Quality::get($a->ID) : null;
+                            $score   = $quality['score'] ?? null;
+                            $q_class = null === $score ? 'is-none' : ($score >= 80 ? 'is-good' : ($score >= 60 ? 'is-mid' : 'is-low'));
+                            $q_title = null === $score
+                                ? __('Aún no calculado', 'travel-agency-platform')
+                                : sprintf(
+                                    /* translators: 1: rating points, 2: reliability points, 3: responsiveness points */
+                                    __('Rating %1$d/40 · Fiabilidad %2$d/30 · Respuesta %3$d/30', 'travel-agency-platform'),
+                                    (int) round((float) ($quality['rating'] ?? 0)),
+                                    (int) round((float) ($quality['reliability'] ?? 0)),
+                                    (int) round((float) ($quality['responsiveness'] ?? 0))
+                                );
+                            ?>
+                            <span class="tap-quality-badge <?php echo esc_attr($q_class); ?>" title="<?php echo esc_attr($q_title); ?>">
+                                <?php echo null === $score ? '—' : (int) $score; ?>
+                            </span>
                         </td>
                         <td>
                             <a class="button button-small button-primary" href="<?php echo esc_url(admin_url('admin.php?page=tap-agencies&view=' . (int) $a->ID)); ?>"><?php esc_html_e('Gestionar', 'travel-agency-platform'); ?></a>

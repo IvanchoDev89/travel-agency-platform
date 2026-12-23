@@ -23479,3 +23479,147 @@ msgstr "Reviews to moderate"
 #: includes/class-dashboard-bookings.php
 msgid "Servicios activos"
 msgstr "Active services"
+
+#: includes/class-dashboard-settings.php
+msgid "Configurada"
+msgstr "Configured"
+
+#: includes/class-dashboard-settings.php
+msgid "No configurada"
+msgstr "Not configured"
+
+#: includes/class-dashboard-settings.php
+msgid "Expirada"
+msgstr "Expired"
+
+#: includes/class-labels.php
+msgid "Anulada"
+msgstr "Void"
+
+#: includes/class-labels.php
+msgid "Emitida"
+msgstr "Issued"
+
+#: includes/class-invoices.php
+msgid "(reserva eliminada)"
+msgstr "(deleted booking)"
+
+#: includes/class-invoices.php
+msgid "Volver a facturas"
+msgstr "Back to invoices"
+
+#: includes/class-labels.php
+msgid "Abordando"
+msgstr "Boarding"
+
+#: includes/class-labels.php
+msgid "Cancelado"
+msgstr "Cancelled"
+
+#: includes/class-labels.php
+msgid "Desconectado"
+msgstr "Offline"
+
+#: includes/class-labels.php
+msgid "En mantenimiento"
+msgstr "Under maintenance"
+
+#: includes/class-labels.php
+msgid "En proceso"
+msgstr "Processing"
+
+#: includes/class-labels.php
+msgid "En ruta"
+msgstr "In transit"
+
+#: includes/class-labels.php
+msgid "Programado"
+msgstr "Scheduled"
+
+#: includes/class-automations.php includes/class-dashboard.php
+msgid "Destinatario del resumen"
+msgstr "Digest recipient"
+
+#: includes/class-automations.php includes/class-dashboard.php
+msgid "Este resumen se envía una vez al día y solo cuando hay pendientes."
+msgstr "This digest is sent once a day and only when something is pending."
+
+#: includes/class-automations.php includes/class-dashboard.php
+msgid "Esto requiere tu atención en la plataforma:"
+msgstr "This needs your attention on the platform:"
+
+#: includes/class-automations.php includes/class-dashboard.php
+msgid "Incidencias financieras"
+msgstr "Financial issues"
+
+#: includes/class-automations.php includes/class-dashboard.php
+msgid "Resumen diario: %d pendientes"
+msgstr "Daily digest: %d pending"
+
+#: includes/class-automations.php includes/class-dashboard.php
+msgid "Resumen diario por email"
+msgstr "Daily email digest"
+
+#: includes/class-automations.php includes/class-dashboard.php
+msgid "Un correo al día con lo que requiere atención (solo si hay pendientes)."
+msgstr "One email a day with what needs attention (only when something is pending)."
+
+#: includes/class-money-ledger.php
+msgid "Payout completado: comisión marcada como pagada"
+msgstr "Completed payout: commission marked as paid"
+
+#: includes/class-dashboard.php includes/class-automations.php
+msgid "%1$d fallidos de %2$d en 7 días"
+msgstr "%1$d failed of %2$d in 7 days"
+
+#: includes/class-dashboard.php includes/class-automations.php
+msgid "%1$d pendientes (%2$d atascados)"
+msgstr "%1$d pending (%2$d stuck)"
+
+#: includes/class-dashboard.php includes/class-automations.php
+msgid "al día"
+msgstr "up to date"
+
+#: includes/class-dashboard.php includes/class-automations.php
+msgid "Cola de eventos"
+msgstr "Event queue"
+
+#: includes/class-dashboard.php includes/class-automations.php
+msgid "Conciliación financiera"
+msgstr "Financial reconciliation"
+
+#: includes/class-dashboard.php includes/class-automations.php
+msgid "%d tareas atrasadas"
+msgstr "%d overdue tasks"
+
+#: includes/class-dashboard.php includes/class-automations.php
+msgid "Emails"
+msgstr "Emails"
+
+#: includes/class-dashboard.php includes/class-automations.php
+msgid "nunca ejecutada"
+msgstr "never run"
+
+#: includes/class-dashboard.php includes/class-automations.php
+msgid "Salud del sistema"
+msgstr "System health"
+
+#: includes/class-dashboard.php includes/class-automations.php
+msgid "Tareas programadas"
+msgstr "Scheduled tasks"
+
+#: includes/class-dashboard.php includes/class-automations.php
+msgid "última hace %s"
+msgstr "last run %s ago"
+
+#: includes/class-dashboard-content.php
+msgid "Aún no calculado"
+msgstr "Not computed yet"
+
+#: includes/class-dashboard-content.php
+msgid "Calidad"
+msgstr "Quality"
+
+#: includes/class-dashboard-content.php
+msgid "Rating %1$d/40 · Fiabilidad %2$d/30 · Respuesta %3$d/30"
+msgstr "Rating %1$d/40 · Reliability %2$d/30 · Response %3$d/30"
