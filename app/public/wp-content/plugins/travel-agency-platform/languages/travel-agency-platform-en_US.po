@@ -23623,3 +23623,59 @@ msgstr "Quality"
 #: includes/class-dashboard-content.php
 msgid "Rating %1$d/40 · Fiabilidad %2$d/30 · Respuesta %3$d/30"
 msgstr "Rating %1$d/40 · Reliability %2$d/30 · Response %3$d/30"
+
+#: includes/class-admin-tools.php
+msgid "Agencias recalculadas: %d."
+msgstr "Agencies recomputed: %d."
+
+#: includes/class-admin-tools.php
+msgid "Caché del catálogo vaciada."
+msgstr "Catalog cache cleared."
+
+#: includes/class-admin-tools.php
+msgid "Conciliación ejecutada: %d incidencias."
+msgstr "Reconciliation run: %d issues."
+
+#: includes/class-admin-tools.php
+msgid "Control rápido"
+msgstr "Quick controls"
+
+#: includes/class-admin-tools.php
+msgid "Ejecutar conciliación"
+msgstr "Run reconciliation"
+
+#: includes/class-admin-tools.php
+msgid "Entrega ahora los eventos pendientes (hasta 50)."
+msgstr "Deliver pending events now (up to 50)."
+
+#: includes/class-admin-tools.php
+msgid "Eventos procesados: %d."
+msgstr "Events processed: %d."
+
+#: includes/class-admin-tools.php
+msgid "Fuerza a releer listados y datos del catálogo en la próxima visita."
+msgstr "Force listings and catalog data to be re-read on the next visit."
+
+#: includes/class-admin-tools.php
+msgid "Herramienta desconocida."
+msgstr "Unknown tool."
+
+#: includes/class-admin-tools.php
+msgid "Limpiar caché del catálogo"
+msgstr "Clear catalog cache"
+
+#: includes/class-admin-tools.php
+msgid "Procesar cola de eventos"
+msgstr "Process event queue"
+
+#: includes/class-admin-tools.php
+msgid "Recalcular calidad de agencias"
+msgstr "Recompute agency quality"
+
+#: includes/class-admin-tools.php
+msgid "Revisa los invariantes de dinero, repara lo seguro y guarda el resultado."
+msgstr "Checks money invariants, repairs what is safe and stores the result."
+
+#: includes/class-admin-tools.php
+msgid "Vuelve a calcular el score de todas las agencias."
+msgstr "Recomputes the score of every agency."

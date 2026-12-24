@@ -89,6 +89,7 @@ final class TravelAgencyPlatform {
         TAP_Finance_Exceptions::init();
         TAP_Money_Ledger::init();
         TAP_Agency_Quality::init();
+        TAP_Admin_Tools::init();
         TAP_Event_Outbox::init();
         TAP_Perf_Budget::init();
         TAP_Test_Data::init();

@@ -209,6 +209,22 @@ if ($health_out) {
     $wpdb->delete(TAP_Event_Outbox::table(), ['id' => (int) $health_out]);
 }
 
+/* --- admin tools -------------------------------------------------------------- */
+tap_t_assert(false !== has_action('admin_post_tap_admin_tool', ['TAP_Admin_Tools', 'handle']), 'admin tools handler is registered');
+$tools = TAP_Admin_Tools::actions();
+foreach (['reconcile', 'outbox', 'quality', 'catalog'] as $tool_key) {
+    tap_t_assert(isset($tools[$tool_key]) && is_callable($tools[$tool_key]['run']), 'admin tool available: ' . $tool_key);
+}
+$tools_admin = get_users(['role' => 'administrator', 'number' => 1, 'fields' => 'ids']);
+$tools_prev = get_current_user_id();
+if ($tools_admin) { wp_set_current_user((int) $tools_admin[0]); }
+ob_start();
+TAP_Admin_Tools::render_panel();
+$tools_html = ob_get_clean();
+wp_set_current_user($tools_prev);
+tap_t_assert(substr_count($tools_html, 'name="tool"') === count($tools), 'each admin tool renders its own form field');
+tap_t_assert(false !== strpos($tools_html, '_wpnonce'), 'admin tools carry a nonce');
+
 // restore user
 wp_set_current_user($old);
 

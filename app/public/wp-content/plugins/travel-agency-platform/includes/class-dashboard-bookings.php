@@ -113,6 +113,8 @@ class TAP_Dashboard_Bookings {
                 </ul>
             </div>
 
+            <?php TAP_Admin_Tools::render_panel(); ?>
+
             <div class="tap-dash-cards">
                 <div class="tap-dash-card tap-accent-teal">
                     <span class="tap-dash-card-label"><?php esc_html_e('Ingresos', 'travel-agency-platform'); ?></span>

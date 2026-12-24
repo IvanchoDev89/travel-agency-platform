@@ -50,6 +50,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/) and the proje
   from agency cancellations (30) and responsiveness for stale requests (30).
   Stored per agency and shown as a colored badge in the Agencies table;
   covered by `suite_agency_quality`.
+- The platform submenu is grouped by workflow (operations, money, setup,
+  catalog) by reordering only: slugs, capabilities and URLs are untouched.
+- "Quick controls" panel on the dashboard: run the money reconciliation,
+  process the event queue, recompute agency quality and flush the catalog
+  cache on demand, each behind a per-action nonce and `manage_options`.
 
 ## [1.39.26] — 2026-12-22
 

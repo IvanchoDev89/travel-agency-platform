@@ -154,6 +154,8 @@ class TAP_Dashboard {
 
     public static function init() {
         add_action('admin_menu', [__CLASS__, 'add_admin_menu'], 30);
+        // Runs after every submenu registration: pure reordering, no URL/permission changes.
+        add_action('admin_menu', [__CLASS__, 'reorder_admin_menu'], 99);
         add_action('admin_init', [TAP_Dashboard_Settings::class, 'register_settings']);
         // options.php hardcodes manage_options; align it with the page caps.
         add_filter('option_page_capability_tap_settings', static function () {
@@ -241,6 +243,42 @@ class TAP_Dashboard {
                 $done
             ))
             . '</p></div>';
+    }
+
+    /**
+     * Group the platform submenu by workflow (operations, money, setup,
+     * catalog). Every entry keeps its page slug, capability and callback:
+     * only the sidebar order changes, so nothing can break by moving.
+     */
+    public static function reorder_admin_menu() {
+        global $submenu;
+        if (empty($submenu['travel-platform']) || !is_array($submenu['travel-platform'])) {
+            return;
+        }
+        $order = [
+            'travel-platform',
+            // Operaciones
+            'tap-bookings', 'tap-disputes', 'tap-agencies', 'tap-reviews', 'tap-moderation',
+            // Dinero
+            'tap-commissions', 'tap-agency-payouts', 'tap-finance-exceptions', 'tap-invoices',
+            'tap-subscriptions', 'tap-plans', 'tap-promotions',
+            // Configuración y seguridad
+            'tap-settings', 'tap-security-headers', 'tap-launch-check', 'tap-users',
+            // Catálogo, contenido y mercado
+            'tap-destinations', 'tap-landing', 'tap-market', 'tap-coupons', 'tap-affiliates',
+            'tap-reports', 'tap-analytics', 'tap-logs', 'tap-legal', 'tap-privacy',
+            'tap-email-campaigns', 'tap-email-templates', 'tap-test-data',
+            'tap-vehicles', 'tap-drivers', 'tap-routes', 'tap-trips',
+            'tap-endpoint-inventory', 'tap-pii-inventory',
+        ];
+        $position = array_flip($order);
+        $items = $submenu['travel-platform'];
+        usort($items, static function ($a, $b) use ($position) {
+            $pa = $position[$a[2]] ?? 999;
+            $pb = $position[$b[2]] ?? 999;
+            return $pa <=> $pb;
+        });
+        $submenu['travel-platform'] = $items;
     }
 
     public static function add_admin_menu() {
