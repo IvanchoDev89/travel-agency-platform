@@ -1,7 +1,7 @@
 <?php
 defined('ABSPATH') || exit;
 
-define('TAT_VERSION', '2.0.58');
+define('TAT_VERSION', '2.0.59');
 
 /**
  * Read a landing-builder section setting with a safe fallback.
@@ -113,6 +113,15 @@ function travel_agency_theme_assets() {
         'nonce'         => wp_create_nonce('tap_nonce'),
         'filters_label' => __('Filtros', 'travel-agency-platform'),
     ]);
+
+    // Reviews widget (external file, was inline in templates/partials/service-reviews.php).
+    if (is_singular(['tap_tour', 'tap_accommodation', 'tap_transport', 'tap_car_rental', 'tap_boat', 'tap_package', 'tap_equipment'])) {
+        wp_enqueue_script('travel-agency-service-reviews', $theme_uri . '/assets/js/service-reviews.js', ['jquery'], TAT_VERSION, true);
+    }
+    // Tour detail (lazy Leaflet map, date/slot sync, quote and booking submit).
+    if (is_singular('tap_tour')) {
+        wp_enqueue_script('travel-agency-tour-detail', $theme_uri . '/assets/js/tour-detail.js', ['jquery'], TAT_VERSION, true);
+    }
 
     // Enhanced date picker on the landing hero search.
     if (is_front_page()) {
@@ -369,7 +378,8 @@ function tap_fav_button($post_id = 0, $class = '') {
     }
     $active = class_exists('TAP_API') && TAP_API::is_favorite($post_id);
     $active_class = $active ? ' active' : '';
-    return '<button type="button" class="tap-fav-btn ' . esc_attr($class . $active_class) . '" data-post-id="' . (int) $post_id . '" aria-label="' . esc_attr__('Guardar en favoritos', 'travel-agency-platform') . '" aria-pressed="' . ($active ? 'true' : 'false') . '"><span class="tap-fav-heart">♥</span></button>';
+    $heart = '<span class="tap-fav-heart" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg></span>';
+    return '<button type="button" class="tap-fav-btn ' . esc_attr($class . $active_class) . '" data-post-id="' . (int) $post_id . '" aria-label="' . esc_attr__('Guardar en favoritos', 'travel-agency-platform') . '" aria-pressed="' . ($active ? 'true' : 'false') . '">' . $heart . '</button>';
 }
 
 function tap_rating_stars($avg = 0, $count = 0) {

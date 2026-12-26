@@ -425,7 +425,7 @@ while (have_posts()): the_post();
             <div class="tap-bw-actions tap-bw-consent">
               <label class="tap-check-label tap-privacy-consent">
                 <input type="checkbox" name="tap_privacy_consent" value="1" required>
-                <?php printf(__('Acepto el <a href="%s" target="_blank" rel="noopener">Aviso de Privacidad</a> y consiento el tratamiento de mis datos personales para gestionar esta solicitud.', 'travel-agency-platform'), esc_url(TAP_Privacy::policy_url())); ?>
+                <span class="tap-privacy-consent-text"><?php printf(__('Acepto el <a href="%s" target="_blank" rel="noopener">Aviso de Privacidad</a> y consiento el tratamiento de mis datos personales para gestionar esta solicitud.', 'travel-agency-platform'), esc_url(TAP_Privacy::policy_url())); ?></span>
               </label>
             </div>
 

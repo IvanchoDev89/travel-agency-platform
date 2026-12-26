@@ -268,6 +268,24 @@ class TAP_Ajax_Public {
     }
 
 
+    /**
+     * One month of the tour availability calendar (AJAX, no page reload).
+     * Mirrors TAP_Tour_Availability::calendar_month() used by the template.
+     */
+    public static function get_tour_calendar() {
+        check_ajax_referer('tap_nonce', 'nonce');
+        self::throttle('search', 120);
+        $service_id = intval($_POST['service_id'] ?? 0);
+        $month      = sanitize_text_field(wp_unslash($_POST['month'] ?? ''));
+        if (!$service_id || !preg_match('/^\d{4}-\d{2}$/', $month)
+            || !self::is_public_service($service_id, 'tap_tour')
+            || !class_exists('TAP_Tour_Availability')) {
+            wp_send_json_error(['message' => __('Solicitud inválida.', 'travel-agency-platform')]);
+        }
+        list($year, $month_num) = array_map('intval', explode('-', $month));
+        wp_send_json_success(TAP_Tour_Availability::calendar_month($service_id, $year, $month_num));
+    }
+
     public static function get_tour_slots() {
         check_ajax_referer('tap_nonce', 'nonce');
         self::throttle('search', 120);

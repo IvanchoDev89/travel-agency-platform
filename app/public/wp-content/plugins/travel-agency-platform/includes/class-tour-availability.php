@@ -714,4 +714,138 @@ $formats[] = '%s'; }
         }
         return $min;
     }
+
+    /**
+     * Render one month of the public availability calendar for a tour.
+     * Shared by single-tap_tour.php and the AJAX month navigation.
+     *
+     * @return array{label:string,prev:string,next:string,month:string,html:string}
+     */
+    public static function calendar_month($tour_id, $year, $month) {
+        $tour_id = (int) $tour_id;
+        $year    = (int) $year;
+        $month   = (int) $month;
+        if ($month < 1 || $month > 12) {
+            $month = (int) current_time('n');
+        }
+        if ($year < 2000 || $year > 2100) {
+            $year = (int) current_time('Y');
+        }
+        $first_day    = mktime(0, 0, 0, $month, 1, $year);
+        $days_in_month = (int) wp_date('t', $first_day);
+        $start_dow    = (int) wp_date('w', $first_day);
+        $prev_month   = wp_date('Y-m', strtotime('-1 month', $first_day));
+        $next_month   = wp_date('Y-m', strtotime('+1 month', $first_day));
+        $month_label  = date_i18n('F Y', $first_day);
+
+        $from = sprintf('%04d-%02d-01', $year, $month);
+        $to   = sprintf('%04d-%02d-%02d', $year, $month, $days_in_month);
+        $tour_has_slots = self::has_slots('tap_tour', $tour_id);
+        $month_slots = $tour_has_slots ? self::slots_for('tap_tour', $tour_id, $from, $to) : [];
+        $slots_by_date = [];
+        foreach ($month_slots as $sl) {
+            $slots_by_date[$sl->date][] = $sl;
+        }
+        $base_price = (float) get_post_meta($tour_id, '_tap_tour_price_adult', true);
+        $cal_today  = current_time('Y-m-d');
+
+        ob_start();
+        for ($p = 0; $p < 7; $p++) {
+            echo '<div class="tap-avcal-weekday">' . esc_html(date_i18n('D', strtotime('sunday +' . $p . ' days'))) . '</div>';
+        }
+        for ($p = 0; $p < $start_dow; $p++) {
+            echo '<div class="tap-avcal-day disabled"></div>';
+        }
+        for ($d = 1; $d <= $days_in_month; $d++) {
+            $date = sprintf('%04d-%02d-%02d', $year, $month, $d);
+            $day_slots = isset($slots_by_date[$date]) ? $slots_by_date[$date] : [];
+            $is_blocked = false;
+            $has_avail = false;
+            $total_cap = 0;
+            $total_booked = 0;
+            $min_price = 0;
+            $is_past = $date < $cal_today;
+            if ($is_past) {
+                // Past days are never bookable, even if slots were generated
+                // retrospectively. Hide their departure rows too.
+                $day_slots = [];
+            } elseif (!$tour_has_slots) {
+                // Legacy tour: no slot rows, so every future date is
+                // bookable until the date pool reaches its capacity.
+                $legacy = TAP_Booking::tour_slots($tour_id, $date);
+                $has_avail    = $legacy['capacity'] > 0;
+                $total_cap    = (int) $legacy['capacity'];
+                $total_booked = (int) $legacy['booked'];
+                if ($base_price > 0) {
+                    $min_price = $base_price;
+                }
+            } else {
+                foreach ($day_slots as $sl) {
+                    if (self::is_in_past($sl)) {
+                        continue;
+                    }
+                    if ($sl->is_blocked) {
+                        $is_blocked = true;
+                    } else {
+                        $has_avail = true;
+                        $total_cap += self::get_effective_capacity($sl);
+                        $total_booked += (int) $sl->booked;
+                    }
+                }
+                foreach ($day_slots as $sl) {
+                    if ($sl->is_blocked || self::is_in_past($sl)) {
+                        continue;
+                    }
+                    $p = ($sl->price !== null) ? (float) $sl->price : $base_price;
+                    if ($p > 0 && ($min_price === 0 || $p < $min_price)) {
+                        $min_price = $p;
+                    }
+                }
+            }
+            $cls = 'tap-avcal-day';
+            if ($is_past) {
+                $cls .= ' disabled';
+            } elseif ($is_blocked && !$has_avail) {
+                $cls .= ' blocked';
+            } elseif ($has_avail && $total_booked >= $total_cap) {
+                $cls .= ' full';
+            } elseif ($has_avail) {
+                $cls .= ' available';
+            } else {
+                $cls .= ' disabled';
+            }
+            if ($date === $cal_today) {
+                $cls .= ' today';
+            }
+            ?>
+            <div class="<?php echo esc_attr($cls); ?>" data-date="<?php echo esc_attr($date); ?>"<?php if (false !== strpos($cls, ' available')): ?> tabindex="0" role="button" aria-label="<?php echo esc_attr(sprintf(__('Ver salidas del %s', 'travel-agency-platform'), $date)); ?>"<?php endif; ?>>
+                <span class="tap-avcal-num"><?php echo (int) $d; ?></span>
+                <?php if ($day_slots): ?>
+                    <?php foreach ($day_slots as $sl): ?>
+                        <?php $slot_cap = self::get_effective_capacity($sl); ?>
+                        <div class="tap-avcal-slot">
+                            <?php if ($sl->time_slot): ?><span class="tap-avcal-time"><?php echo esc_html(substr($sl->time_slot, 0, 5)); ?></span><?php endif; ?>
+                            <?php if ($sl->label): ?><span class="tap-avcal-slotlabel"><?php echo esc_html($sl->label); ?></span><?php endif; ?>
+                            <?php if (!$sl->is_blocked): ?>
+                                <span class="tap-avcal-cap"><?php echo (int) $sl->booked; ?>/<?php echo (int) $slot_cap; ?></span>
+                            <?php else: ?>
+                                <span class="tap-avcal-blocked">🚫</span>
+                            <?php endif; ?>
+                        </div>
+                    <?php endforeach; ?>
+                <?php endif; ?>
+                <?php if ($min_price > 0): ?>
+                    <span class="tap-avcal-price"><?php echo esc_html(TAP_Currency::fmt0($min_price)); ?></span>
+                <?php endif; ?>
+            </div>
+            <?php
+        }
+        return [
+            'label' => $month_label,
+            'prev'  => $prev_month,
+            'next'  => $next_month,
+            'month' => sprintf('%04d-%02d', $year, $month),
+            'html'  => ob_get_clean(),
+        ];
+    }
 }

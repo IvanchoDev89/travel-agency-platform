@@ -120,22 +120,21 @@ class TAP_Travel_Insurance {
         $booking_id = (int) $booking_id;
         ob_start();
         ?>
-        <div class="tap-insurance-options" style="margin:16px 0;padding:16px;border:1px solid var(--tap-border);border-radius:var(--tap-radius-lg);background:var(--tap-surface-muted);">
-            <h4 style="margin:0 0 8px;"><?php esc_html_e('Seguro de viaje', 'travel-agency-platform'); ?></h4>
-            <p style="margin:0 0 12px;font-size:var(--tap-text-sm);color:var(--tap-neutral-500);"><?php esc_html_e('Protege tu viaje con un seguro. Selecciona un plan:', 'travel-agency-platform'); ?></p>
+        <div class="tap-insurance-options">
+            <h4><?php esc_html_e('Seguro de viaje', 'travel-agency-platform'); ?></h4>
+            <p class="tap-insurance-lead"><?php esc_html_e('Protege tu viaje con un seguro. Selecciona un plan:', 'travel-agency-platform'); ?></p>
             <?php foreach (self::plans() as $key => $plan): ?>
-                <label style="display:flex;align-items:flex-start;gap:8px;margin-bottom:8px;cursor:pointer;">
+                <label class="tap-insurance-option">
                     <input type="radio" name="insurance_plan" value="<?php echo esc_attr($key); ?>">
-                    <span>
-                        <strong><?php echo esc_html($plan['label']); ?></strong>
-                        — <?php echo esc_html($plan['coverage']); ?>
-                        <br><small style="color:var(--tap-primary-dark);font-weight:600;"><?php echo esc_html(TAP_Currency::fmt(self::quote($key, 100))); ?> por cada 100 de monto</small>
+                    <span class="tap-insurance-option-text">
+                        <strong><?php echo esc_html($plan['label']); ?></strong> — <?php echo esc_html($plan['coverage']); ?>
+                        <small><?php echo esc_html(TAP_Currency::fmt(self::quote($key, 100))); ?> <?php esc_html_e('por cada 100 de monto', 'travel-agency-platform'); ?></small>
                     </span>
                 </label>
             <?php endforeach; ?>
-            <label style="display:flex;align-items:center;gap:8px;margin-top:8px;">
+            <label class="tap-insurance-option tap-insurance-option--none">
                 <input type="radio" name="insurance_plan" value="" checked>
-                <span><?php esc_html_e('Sin seguro', 'travel-agency-platform'); ?></span>
+                <span class="tap-insurance-option-text"><?php esc_html_e('Sin seguro', 'travel-agency-platform'); ?></span>
             </label>
         </div>
         <?php

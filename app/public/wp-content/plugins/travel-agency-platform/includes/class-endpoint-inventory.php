@@ -52,6 +52,7 @@ class TAP_Endpoint_Inventory {
         'tap_capture_paypal_order'     => ['tap_nonce', 'public', 'booking-owner'],
         'tap_calculate_booking_total'  => ['tap_nonce', 'public', 'n/a'],
         'tap_get_tour_slots'           => ['tap_nonce', 'public', 'n/a'],
+        'tap_tour_calendar'             => ['tap_nonce', 'public', 'n/a'],
         'tap_get_rooms'                => ['tap_nonce', 'public', 'n/a'],
         'tap_get_public_pricing'       => ['tap_nonce', 'public', 'n/a'],
         'tap_search_services'          => ['tap_nonce', 'public', 'n/a'],

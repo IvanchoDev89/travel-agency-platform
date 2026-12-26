@@ -6,6 +6,43 @@ The format follows [Keep a Changelog](https://keepachangelog.com/) and the proje
 
 ---
 
+## [1.39.28] — 2026-12-24
+
+### Tours
+- The tour availability calendar no longer reloads the page when changing
+  months: `TAP_Tour_Availability::calendar_month()` renders a month and the
+  new `tap_tour_calendar` AJAX endpoint + `assets/js/tour-calendar.js` swap
+  the grid, update the URL with `history.replaceState` and keep day selection
+  working (delegated events). The inline day script was removed.
+- Calendar/availability markup moved from `single-tap_tour.php` to the shared
+  `TAP_Tour_Availability::calendar_month()` (the theme template was still
+  calling the old inline renderer).
+- Tour page polish: eco badges rendered as pills (were glued together),
+  privacy consent checkbox text no longer squeezes into columns, required
+  fields only turn red after user interaction (`:user-invalid` instead of
+  `:invalid`), sticky booking widget scrolls internally when taller than the
+  viewport.
+- Regenerated the `tap-cover-*.jpg` placeholder covers with wrapped, fitted
+  titles (`tools/regenerate-covers.php`); long titles were clipped.
+- Tests: `suite_tour_ops` covers `calendar_month()` and the AJAX endpoint.
+- Faster tour page: the map Leaflet bundle (~180 KB JS + CSS) is now loaded
+  only when the meeting-point map becomes visible (it used to load eagerly on
+  every tour), and the tour booking, quote, mobile CTA and reviews scripts
+  moved from inline `<script>` blocks to `tour-detail.js` and
+  `service-reviews.js` (cacheable; tour HTML 116 KB → 96 KB).
+- Modern tour detail UI: rounded hero with pill meta, accent bars on section
+  titles, fact chips, check-mark highlights, timeline itinerary cards,
+  inclusion cards, restyled booking widget header, insurance plans as cards
+  (they were forced uppercase by the generic widget label rule), SVG heart
+  favourite button, consistent dark mode and mobile paddings.
+- Tour hero gallery actually works now: the thumbnails and counter/arrows
+  were inert (no JS ever bound them). Thumbs switch the main image, arrows
+  cycle, a counter shows the position and clicking the image (or the zoom
+  button) opens a lightbox with keyboard support; tours with a single image
+  show no controls.
+- Insurance selector markup no longer uses inline styles.
+- Theme version 2.0.59.
+
 ## [1.39.27] — 2026-12-22
 
 ### Admin

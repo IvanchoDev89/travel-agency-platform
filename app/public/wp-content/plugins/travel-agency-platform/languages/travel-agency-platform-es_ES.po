@@ -23975,3 +23975,11 @@ msgstr "Revisa los invariantes de dinero, repara lo seguro y guarda el resultado
 #: includes/class-admin-tools.php
 msgid "Vuelve a calcular el score de todas las agencias."
 msgstr "Vuelve a calcular el score de todas las agencias."
+
+#: includes/class-tour-availability.php
+msgid "Ver salidas del %s"
+msgstr "Ver salidas del %s"
+
+#: includes/class-travel-insurance.php
+msgid "por cada 100 de monto"
+msgstr "por cada 100 de monto"

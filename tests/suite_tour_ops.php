@@ -186,6 +186,32 @@ foreach (TAP_Service_Extras::for_service('tap_tour', $extra_tour, false) as $ex)
     TAP_Service_Extras::delete($ex->id);
 }
 
+// ---- 10b) Tour availability calendar months render server-side ----
+$cal_tour = wp_insert_post(['post_type' => 'tap_tour', 'post_status' => 'publish', 'post_title' => 'Cal tour ' . wp_generate_password(5, false)]);
+$created_posts[] = (int) $cal_tour;
+$cal_now = TAP_Tour_Availability::calendar_month((int) $cal_tour, (int) current_time('Y'), (int) current_time('n'));
+tap_t_assert(is_array($cal_now) && isset($cal_now['html'], $cal_now['label'], $cal_now['prev'], $cal_now['next']), 'calendar_month returns label, prev/next and html');
+tap_t_assert(false !== strpos($cal_now['html'], 'tap-avcal-day'), 'calendar_month renders day cells');
+$cal_next = TAP_Tour_Availability::calendar_month((int) $cal_tour, (int) substr($cal_now['next'], 0, 4), (int) substr($cal_now['next'], 5, 2));
+tap_t_assert($cal_now['next'] === $cal_next['month'], 'next month matches the navigation link');
+tap_t_assert(false !== has_action('wp_ajax_nopriv_tap_tour_calendar', ['TAP_Ajax_Public', 'get_tour_calendar']), 'tour calendar AJAX endpoint is registered');
+
+// ---- 10c) Tour detail assets: external JS, lazy Leaflet, no inline scripts ----
+$tour_tpl = (string) file_get_contents(dirname(__DIR__) . '/app/public/wp-content/themes/travel-agency-theme/single-tap_tour.php');
+$tour_detail_js = (string) file_get_contents(dirname(__DIR__) . '/app/public/wp-content/themes/travel-agency-theme/assets/js/tour-detail.js');
+$theme_fns = (string) file_get_contents(dirname(__DIR__) . '/app/public/wp-content/themes/travel-agency-theme/functions.php');
+$reviews_partial = (string) file_get_contents(dirname(__DIR__) . '/app/public/wp-content/themes/travel-agency-theme/templates/partials/service-reviews.php');
+tap_t_assert(false === strpos($tour_tpl, 'leaflet/leaflet.js'), 'tour template no longer loads Leaflet eagerly');
+tap_t_assert(false !== strpos($tour_detail_js, "assets/leaflet/leaflet.js"), 'tour-detail.js lazy-loads Leaflet');
+tap_t_assert(false !== strpos($tour_tpl, 'id="tap-tour-config"'), 'tour template ships its JSON config');
+tap_t_assert(false === strpos($tour_tpl, 'var tapLastTotal = null;') && false === strpos($tour_tpl, 'var slotsData ='), 'tour template has no inline booking script');
+tap_t_assert(false === strpos($reviews_partial, '<script'), 'reviews partial has no inline script');
+tap_t_assert(false !== strpos($theme_fns, "'travel-agency-tour-detail'") && false !== strpos($theme_fns, "'travel-agency-service-reviews'"), 'theme enqueues the external tour and reviews scripts');
+tap_t_assert(false !== strpos($tour_tpl, "'id' => 'tap-tour-hero-img'") && false !== strpos($tour_tpl, 'data-tap-gallery-index'), 'tour hero renders a working gallery (main image + thumbs)');
+tap_t_assert(false !== strpos($tour_tpl, 'tap-tour-hero-nav') && false !== strpos($tour_tpl, 'tap-tour-hero-counter'), 'tour hero renders gallery arrows and counter');
+tap_t_assert(false !== strpos($tour_tpl, "'gallery'     =>"), 'tour template passes the gallery to the JS config');
+tap_t_assert(false !== strpos($tour_detail_js, 'tap-tour-gallery-modal') && false !== strpos($tour_detail_js, 'data-tap-gallery-index'), 'tour-detail.js drives the gallery and lightbox');
+
 // ---- 11) Cleanup ----
 foreach ($created_posts as $pid) {
     wp_delete_post($pid, true);

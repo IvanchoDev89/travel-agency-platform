@@ -23,7 +23,7 @@ require_once __DIR__ . '/includes/support-email.php';
 require_once __DIR__ . '/includes/class-llms.php';
 require_once __DIR__ . '/includes/class-simple-pdf.php';
 
-define('TAP_VERSION', '1.39.27');
+define('TAP_VERSION', '1.39.28');
 define('TAP_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('TAP_PLUGIN_URL', plugin_dir_url(__FILE__));
 
@@ -286,6 +286,8 @@ final class TravelAgencyPlatform {
         add_action('wp_ajax_nopriv_tap_calculate_booking_total', ['TAP_Ajax_Public', 'calculate_booking_total']);
         add_action('wp_ajax_tap_get_tour_slots', ['TAP_Ajax_Public', 'get_tour_slots']);
         add_action('wp_ajax_nopriv_tap_get_tour_slots', ['TAP_Ajax_Public', 'get_tour_slots']);
+        add_action('wp_ajax_tap_tour_calendar', ['TAP_Ajax_Public', 'get_tour_calendar']);
+        add_action('wp_ajax_nopriv_tap_tour_calendar', ['TAP_Ajax_Public', 'get_tour_calendar']);
         add_action('wp_ajax_tap_set_currency', ['TAP_Ajax_Public', 'set_currency']);
         add_action('wp_ajax_nopriv_tap_set_currency', ['TAP_Ajax_Public', 'set_currency']);
         add_action('wp_ajax_tap_push_subscribe_client', ['TAP_Ajax_Public', 'push_subscribe_client']);
@@ -485,6 +487,9 @@ final class TravelAgencyPlatform {
         }
         if (is_singular('tap_accommodation')) {
             wp_enqueue_script('tap-calendar', TAP_PLUGIN_URL . 'assets/js/public-calendar.js', ['jquery'], TAP_VERSION, true);
+        }
+        if (is_singular('tap_tour')) {
+            wp_enqueue_script('tap-tour-calendar', TAP_PLUGIN_URL . 'assets/js/tour-calendar.js', [], TAP_VERSION, true);
         }
         // The destinations map used to enqueue its CSS inside the shortcode,
         // i.e. after wp_head() had already printed: register it early instead.

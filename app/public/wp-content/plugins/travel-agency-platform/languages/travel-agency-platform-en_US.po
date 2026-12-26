@@ -23679,3 +23679,11 @@ msgstr "Checks money invariants, repairs what is safe and stores the result."
 #: includes/class-admin-tools.php
 msgid "Vuelve a calcular el score de todas las agencias."
 msgstr "Recomputes the score of every agency."
+
+#: includes/class-tour-availability.php
+msgid "Ver salidas del %s"
+msgstr "View departures for %s"
+
+#: includes/class-travel-insurance.php
+msgid "por cada 100 de monto"
+msgstr "per 100 of amount"

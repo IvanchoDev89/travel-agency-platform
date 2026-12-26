@@ -27,6 +27,7 @@ $type_label = $type_info[$pt] ?? ucfirst(str_replace('tap_', '', $pt));
 if (!TAP_Approval::is_service_visible($id, $pt)) {
     get_sidebar();
     echo '<div class="tap-agency-pending"><p>' . esc_html__('Este servicio aún no está disponible públicamente.', 'travel-agency-platform') . '</p></div>';
+
     get_footer();
     return;
 }
@@ -96,16 +97,46 @@ $rating_avg = (float) get_post_meta($id, '_tap_rating_avg', true);
 $rating_count = (int) get_post_meta($id, '_tap_rating_count', true);
 $difficulty = (string) get_post_meta($id, '_tap_tour_difficulty', true);
 $difficulty_labels = ['easy' => __('Fácil', 'travel-agency-platform'), 'moderate' => __('Moderado', 'travel-agency-platform'), 'hard' => __('Difícil', 'travel-agency-platform'), 'extreme' => __('Extremo', 'travel-agency-platform')];
+
+// Hero gallery: the featured image first (or the first gallery image when the
+// tour has no featured image), then the rest of the gallery, without duplicates.
+$hero_gallery_ids = [];
+$main_thumb_id = has_post_thumbnail() ? (int) get_post_thumbnail_id($id) : 0;
+if ($main_thumb_id) {
+    $hero_gallery_ids[] = $main_thumb_id;
+}
+foreach ($gallery_ids as $gimg) {
+    $gimg = (int) $gimg;
+    if ($gimg && !in_array($gimg, $hero_gallery_ids, true) && wp_get_attachment_image_src($gimg, 'medium')) {
+        $hero_gallery_ids[] = $gimg;
+    }
+}
+$hero_main_id = !empty($hero_gallery_ids) ? (int) $hero_gallery_ids[0] : 0;
+$hero_gallery_count = count($hero_gallery_ids);
 ?>
 
 <div class="tap-tour-hero">
     <div class="tap-tour-hero-media">
-        <?php if (has_post_thumbnail()): ?>
-            <?php the_post_thumbnail('large', ['class' => 'tap-tour-hero-img']); ?>
+        <?php if ($hero_main_id): ?>
+            <?php echo wp_get_attachment_image($hero_main_id, 'large', false, ['class' => 'tap-tour-hero-img', 'id' => 'tap-tour-hero-img', 'alt' => get_post_meta($hero_main_id, '_wp_attachment_image_alt', true) ?: get_the_title($id), 'fetchpriority' => 'high']); ?>
         <?php else: ?>
             <div class="tap-tour-hero-img tap-tour-hero-placeholder"></div>
         <?php endif; ?>
         <div class="tap-tour-hero-overlay"></div>
+        <?php if ($hero_gallery_count > 1): ?>
+        <div class="tap-tour-hero-nav">
+            <button type="button" class="tap-tour-hero-nav-btn" data-dir="-1" aria-label="<?php esc_attr_e('Imagen anterior', 'travel-agency-platform'); ?>">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
+            </button>
+            <span class="tap-tour-hero-counter" id="tap-tour-hero-counter">1 / <?php echo (int) $hero_gallery_count; ?></span>
+            <button type="button" class="tap-tour-hero-nav-btn" data-dir="1" aria-label="<?php esc_attr_e('Imagen siguiente', 'travel-agency-platform'); ?>">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
+        </div>
+        <button type="button" class="tap-tour-hero-zoom" aria-label="<?php esc_attr_e('Ver galería', 'travel-agency-platform'); ?>">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+        </button>
+        <?php endif; ?>
         <div class="tap-tour-hero-content">
             <div class="tap-tour-hero-badges">
                 <span class="tap-badge tap-badge-primary"><?php esc_html_e('Tour', 'travel-agency-platform'); ?></span>
@@ -147,18 +178,17 @@ $difficulty_labels = ['easy' => __('Fácil', 'travel-agency-platform'), 'moderat
         <span class="tap-tour-mobile-price"><?php echo esc_html(TAP_Currency::fmt0($price)); ?> <small><?php esc_html_e('por adulto', 'travel-agency-platform'); ?></small></span>
         <button type="button" class="tap-btn tap-btn-primary tap-tour-mobile-book-btn" data-tap-scroll-to="#tap-booking-widget"><?php esc_html_e('Reservar', 'travel-agency-platform'); ?></button>
     </div>
-    <?php if (!empty($gallery_ids)): ?>
-    <div class="tap-tour-hero-thumbs">
-        <?php foreach (array_slice($gallery_ids, 0, 5) as $gimg): ?>
-            <?php if (!wp_get_attachment_image_src($gimg, 'medium')) continue; ?>
-            <div class="tap-tour-hero-thumb">
+    <?php if ($hero_gallery_count > 1): ?>
+    <div class="tap-tour-hero-thumbs" role="tablist" aria-label="<?php esc_attr_e('Galería de imágenes', 'travel-agency-platform'); ?>">
+        <?php foreach (array_slice($hero_gallery_ids, 0, 5) as $gi => $gimg): ?>
+            <button type="button" class="tap-tour-hero-thumb<?php echo 0 === $gi ? ' is-active' : ''; ?>" data-tap-gallery-index="<?php echo (int) $gi; ?>" aria-label="<?php echo esc_attr(sprintf(__('Ver imagen %d', 'travel-agency-platform'), $gi + 1)); ?>" aria-pressed="<?php echo 0 === $gi ? 'true' : 'false'; ?>">
                 <?php echo wp_get_attachment_image($gimg, 'medium', false, ['loading' => 'lazy', 'decoding' => 'async', 'alt' => '']); ?>
-            </div>
+            </button>
         <?php endforeach; ?>
-        <?php if (count($gallery_ids) > 5): ?>
-            <div class="tap-tour-hero-thumb tap-tour-hero-thumb-more">
-                <span>+<?php echo count($gallery_ids) - 5; ?></span>
-            </div>
+        <?php if ($hero_gallery_count > 5): ?>
+            <button type="button" class="tap-tour-hero-thumb tap-tour-hero-thumb-more" data-tap-gallery-more aria-label="<?php echo esc_attr(sprintf(__('Ver las %d imágenes', 'travel-agency-platform'), $hero_gallery_count)); ?>">
+                <span>+<?php echo (int) ($hero_gallery_count - 5); ?></span>
+            </button>
         <?php endif; ?>
     </div>
     <?php endif; ?>
@@ -324,37 +354,6 @@ $difficulty_labels = ['easy' => __('Fácil', 'travel-agency-platform'), 'moderat
             </div>
             <div id="tap-tour-map" style="height:320px;border-radius:8px;overflow:hidden;margin-top:12px;display:none;"></div>
           </div>
-          <link rel="stylesheet" href="<?php echo esc_url(TAP_PLUGIN_URL . 'assets/leaflet/leaflet.css'); ?>">
-          <script src="<?php echo esc_url(TAP_PLUGIN_URL . 'assets/leaflet/leaflet.js'); ?>"></script>
-          <script>
-          (function(){
-            var placeholder = document.getElementById('tap-tour-map-placeholder');
-            var mapEl = document.getElementById('tap-tour-map');
-            if (!placeholder || !mapEl) return;
-            var loaded = false;
-            function loadMap() {
-                if (loaded) return;
-                loaded = true;
-                placeholder.style.display = 'none';
-                mapEl.style.display = 'block';
-                var lat = parseFloat(placeholder.dataset.lat);
-                var lng = parseFloat(placeholder.dataset.lng);
-                var popup = placeholder.dataset.popup;
-                var map = L.map('tap-tour-map').setView([lat, lng], 14);
-                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {attribution:'© OpenStreetMap'}).addTo(map);
-                L.marker([lat, lng]).addTo(map).bindPopup(popup);
-            }
-            placeholder.addEventListener('click', loadMap);
-            if ('IntersectionObserver' in window) {
-                var obs = new IntersectionObserver(function(entries) {
-                    entries.forEach(function(e) {
-                        if (e.isIntersecting) { loadMap(); obs.disconnect(); }
-                    });
-                }, { rootMargin: '200px' });
-                obs.observe(placeholder);
-            }
-          })();
-          </script>
           <?php endif; ?>
           </div>
         </details>
@@ -466,31 +465,15 @@ $difficulty_labels = ['easy' => __('Fácil', 'travel-agency-platform'), 'moderat
         <?php endif; ?>
 
         <?php if ('tap_tour' === $pt): ?>
-        <!-- Availability calendar (same design as accommodations) -->
+        <!-- Availability calendar (shared renderer: TAP_Tour_Availability::calendar_month) -->
         <?php
         $cal_month = isset($_GET['cal_month']) ? sanitize_text_field(wp_unslash($_GET['cal_month'])) : current_time('Y-m');
         if (!preg_match('/^\d{4}-\d{2}$/', $cal_month)) $cal_month = current_time('Y-m');
-        list($cal_y, $cal_m) = explode('-', $cal_month);
-        $cal_y = (int) $cal_y; $cal_m = (int) $cal_m;
-        $first_day = mktime(0, 0, 0, $cal_m, 1, $cal_y);
-        $days_in_month = (int) date('t', $first_day);
-        $start_dow = (int) date('w', $first_day);
-        $prev_month = date('Y-m', strtotime('-1 month', $first_day));
-        $next_month = date('Y-m', strtotime('+1 month', $first_day));
-        $month_label = date_i18n('F Y', $first_day);
-
-        $from = sprintf('%04d-%02d-01', $cal_y, $cal_m);
-        $to = sprintf('%04d-%02d-%02d', $cal_y, $cal_m, $days_in_month);
+        list($cal_y, $cal_m) = array_map('intval', explode('-', $cal_month));
         $tour_has_slots = class_exists('TAP_Tour_Availability') && TAP_Tour_Availability::has_slots('tap_tour', $id);
-        $month_slots = $tour_has_slots ? TAP_Tour_Availability::slots_for('tap_tour', $id, $from, $to) : [];
-        $slots_by_date = [];
-        foreach ($month_slots as $sl) {
-            $slots_by_date[$sl->date][] = $sl;
-        }
-        $base_price = (float) get_post_meta($id, '_tap_tour_price_adult', true);
-        $cal_today = current_time('Y-m-d');
+        $cal = TAP_Tour_Availability::calendar_month($id, $cal_y, $cal_m);
         ?>
-        <details class="tap-acc-section tap-avcal-wrap tap-collapse" data-tour="<?php echo esc_attr($id); ?>" open>
+        <details class="tap-acc-section tap-avcal-wrap tap-collapse" data-tour="<?php echo esc_attr($id); ?>" data-month="<?php echo esc_attr($cal['month']); ?>" open>
           <summary class="tap-collapse-summary">
             <span class="tap-collapse-icon" aria-hidden="true">▶</span>
             <h2><?php _e('Availability & Prices', 'travel-agency-platform'); ?></h2>
@@ -499,9 +482,9 @@ $difficulty_labels = ['easy' => __('Fácil', 'travel-agency-platform'), 'moderat
           <p class="tap-avcal-help"><?php esc_html_e('Los días en verde tienen salidas disponibles. Haz clic en un día para seleccionarlo en el widget de reserva.', 'travel-agency-platform'); ?></p>
           <div class="tap-avcal-header">
             <div class="tap-avcal-nav">
-              <a href="<?php echo esc_url(add_query_arg('cal_month', $prev_month)); ?>" class="tap-avcal-nav-btn" data-dir="-1" aria-label="<?php esc_attr_e('Mes anterior', 'travel-agency-platform'); ?>">&larr;</a>
-              <span class="tap-avcal-label"><?php echo esc_html($month_label); ?></span>
-              <a href="<?php echo esc_url(add_query_arg('cal_month', $next_month)); ?>" class="tap-avcal-nav-btn" data-dir="1" aria-label="<?php esc_attr_e('Mes siguiente', 'travel-agency-platform'); ?>">&rarr;</a>
+              <a href="<?php echo esc_url(add_query_arg('cal_month', $cal['prev'])); ?>" class="tap-avcal-nav-btn" data-dir="-1" data-month="<?php echo esc_attr($cal['prev']); ?>" aria-label="<?php esc_attr_e('Mes anterior', 'travel-agency-platform'); ?>">&larr;</a>
+              <span class="tap-avcal-label"><?php echo esc_html($cal['label']); ?></span>
+              <a href="<?php echo esc_url(add_query_arg('cal_month', $cal['next'])); ?>" class="tap-avcal-nav-btn" data-dir="1" data-month="<?php echo esc_attr($cal['next']); ?>" aria-label="<?php esc_attr_e('Mes siguiente', 'travel-agency-platform'); ?>">&rarr;</a>
             </div>
             <div class="tap-avcal-legend">
               <span><span class="tap-avcal-swatch available"></span> <?php echo esc_html__('Disponible', 'travel-agency-platform'); ?></span>
@@ -510,106 +493,10 @@ $difficulty_labels = ['easy' => __('Fácil', 'travel-agency-platform'), 'moderat
             </div>
           </div>
           <div class="tap-avcal-grid">
-            <?php
-            $weekdays = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
-            foreach ($weekdays as $wd) echo '<div class="tap-avcal-weekday">' . esc_html($wd) . '</div>';
-            for ($p = 0; $p < $start_dow; $p++) echo '<div class="tap-avcal-day disabled"></div>';
-            for ($d = 1; $d <= $days_in_month; $d++) {
-                $date = sprintf('%04d-%02d-%02d', $cal_y, $cal_m, $d);
-                $day_slots = isset($slots_by_date[$date]) ? $slots_by_date[$date] : [];
-                $is_blocked = false; $has_avail = false; $total_cap = 0; $total_booked = 0; $min_price = 0;
-                $is_past = $date < $cal_today;
-                if ($is_past) {
-                    // Past days are never bookable, even if slots were generated
-                    // retrospectively. Hide their departure rows too.
-                    $day_slots = [];
-                } elseif (!$tour_has_slots) {
-                    // Legacy tour: no slot rows, so every future date is
-                    // bookable until the date pool reaches its capacity.
-                    if ($date >= $cal_today) {
-                        $legacy = TAP_Booking::tour_slots($id, $date);
-                        $has_avail    = $legacy['capacity'] > 0;
-                        $total_cap    = (int) $legacy['capacity'];
-                        $total_booked = (int) $legacy['booked'];
-                        if ($base_price > 0) { $min_price = $base_price; }
-                    }
-                } else {
-                    foreach ($day_slots as $sl) {
-                        if (TAP_Tour_Availability::is_in_past($sl)) continue;
-                        if ($sl->is_blocked) {
-                            $is_blocked = true;
-                        } else {
-                            $has_avail = true;
-                            $total_cap += TAP_Tour_Availability::get_effective_capacity($sl);
-                            $total_booked += (int) $sl->booked;
-                        }
-                    }
-                    foreach ($day_slots as $sl) {
-                        if ($sl->is_blocked || TAP_Tour_Availability::is_in_past($sl)) continue;
-                        $p = ($sl->price !== null) ? (float) $sl->price : $base_price;
-                        if ($p > 0 && ($min_price === 0 || $p < $min_price)) $min_price = $p;
-                    }
-                }
-                $cls = 'tap-avcal-day';
-                if ($is_past) $cls .= ' disabled';
-                elseif ($is_blocked && !$has_avail) $cls .= ' blocked';
-                elseif ($has_avail && $total_booked >= $total_cap) $cls .= ' full';
-                elseif ($has_avail) $cls .= ' available';
-                else $cls .= ' disabled';
-                if ($date === $cal_today) $cls .= ' today';
-                ?>
-                <div class="<?php echo esc_attr($cls); ?>" data-date="<?php echo esc_attr($date); ?>" <?php if (strpos($cls, ' available') !== false): ?>tabindex="0" role="button" aria-label="<?php echo esc_attr(sprintf(__('Ver salidas del %s', 'travel-agency-platform'), $date)); ?>"<?php endif; ?>>
-                    <span class="tap-avcal-num"><?php echo (int) $d; ?></span>
-                    <?php if ($day_slots): ?>
-                        <?php foreach ($day_slots as $sl): ?>
-                            <?php $slot_cap = TAP_Tour_Availability::get_effective_capacity($sl); ?>
-                            <div class="tap-avcal-slot">
-                                <?php if ($sl->time_slot): ?><span class="tap-avcal-time"><?php echo esc_html(substr($sl->time_slot,0,5)); ?></span><?php endif; ?>
-                                <?php if ($sl->label): ?><span class="tap-avcal-slotlabel"><?php echo esc_html($sl->label); ?></span><?php endif; ?>
-                                <?php if (!$sl->is_blocked): ?>
-                                    <span class="tap-avcal-cap"><?php echo (int) $sl->booked; ?>/<?php echo (int) $slot_cap; ?></span>
-                                <?php else: ?>
-                                    <span class="tap-avcal-blocked">🚫</span>
-                                <?php endif; ?>
-                            </div>
-                        <?php endforeach; ?>
-                    <?php endif; ?>
-                    <?php if ($min_price > 0): ?>
-                        <span class="tap-avcal-price"><?php echo esc_html(TAP_Currency::fmt0($min_price)); ?></span>
-                    <?php endif; ?>
-                </div>
-            <?php } ?>
+            <?php echo $cal['html']; // phpcs:ignore WordPress.Security.EscapeOutput -- escaped in calendar_month(). ?>
           </div>
         </div>
         </details>
-        <script>
-        (function(){
-            var days = document.querySelectorAll('.tap-avcal-day.available');
-            function selectDay(day) {
-                var date = day.getAttribute('data-date');
-                if (!date) return;
-                days.forEach(function(d){ d.classList.remove('is-selected'); });
-                day.classList.add('is-selected');
-                var sel = document.getElementById('bw-tour-date');
-                if (sel) {
-                    sel.value = date;
-                    sel.dispatchEvent(new Event('change'));
-                    var widget = document.getElementById('tap-booking-widget');
-                    if (widget) widget.scrollIntoView({behavior:'smooth', block:'start'});
-                }
-            }
-            days.forEach(function(day){
-                day.style.cursor = 'pointer';
-                day.addEventListener('click', function(){ selectDay(day); });
-                day.addEventListener('keydown', function(e){
-                    if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        selectDay(day);
-                    }
-                });
-            });
-        })();
-        </script>
         <?php endif; // tap_tour ?>
 
         <?php if ('tap_tour' === $pt): ?>
@@ -623,150 +510,6 @@ $difficulty_labels = ['easy' => __('Fácil', 'travel-agency-platform'), 'moderat
             $_by_date[$_tsl->date][] = TAP_Tour_Availability::slot_payload($_tsl);
         }
         ?>
-        <script>
-        document.addEventListener('DOMContentLoaded', function() {
-        (function(){
-            var hasSlots = <?php echo $tour_has_slots ? 'true' : 'false'; ?>;
-            var slotsData = <?php echo wp_json_encode($_by_date, JSON_UNESCAPED_UNICODE); ?>;
-            var dateSel = document.getElementById('bw-tour-date');
-            var slotSel = document.getElementById('bw-tour-slot');
-            var slotId = document.getElementById('bw-slot-id');
-            var checkIn = document.getElementById('bw-check-in');
-            var checkOut = document.getElementById('bw-check-out');
-            if (!dateSel) return;
-
-            function syncDate(d) {
-                if (slotId) slotId.value = '';
-                if (checkIn) checkIn.value = d;
-                if (checkOut) checkOut.value = d;
-                // The shared pricing/validation handler listens on check-in.
-                if (checkIn) checkIn.dispatchEvent(new Event('change', { bubbles: true }));
-            }
-
-            function requiredSeats() {
-                var a = document.getElementById('bw-adults');
-                var c = document.getElementById('bw-children');
-                return Math.max(1, parseInt(a ? a.value : 1, 10) || 1)
-                    + Math.max(0, parseInt(c ? c.value : 0, 10) || 0);
-            }
-
-            // Disable departures that cannot seat the whole party instead of
-            // letting the traveller hit a server error after submitting.
-            function refreshSlotAvailability() {
-                if (!hasSlots || !slotSel) return;
-                var seats = requiredSeats();
-                var anyBookable = false;
-                var hasSlotOptions = false;
-                Array.prototype.forEach.call(slotSel.options, function(opt){
-                    if (!opt.value) return;
-                    hasSlotOptions = true;
-                    var avail = Number(opt.dataset.avail || 0);
-                    opt.disabled = avail < seats;
-                    if (!opt.disabled) anyBookable = true;
-                });
-                if (slotSel.value && slotSel.options[slotSel.selectedIndex] && slotSel.options[slotSel.selectedIndex].disabled) {
-                    slotSel.value = '';
-                    if (slotId) slotId.value = '';
-                }
-                if (hasSlotOptions && slotSel.options[0]) {
-                    slotSel.options[0].textContent = anyBookable
-                        ? '<?php echo esc_js(__('— Selecciona horario —', 'travel-agency-platform')); ?>'
-                        : '<?php echo esc_js(__('No hay horarios con cupo para %d personas', 'travel-agency-platform')); ?>'.replace('%d', seats);
-                }
-            }
-
-            dateSel.addEventListener('change', function(){
-                var d = dateSel.value;
-                if (!hasSlots || !slotSel) {
-                    syncDate(d);
-                    return;
-                }
-                slotSel.innerHTML = '<option value=""><?php echo esc_js(__('— Selecciona horario —', 'travel-agency-platform')); ?></option>';
-                slotSel.disabled = true;
-                if (slotsData[d] && slotsData[d].length > 0) {
-                    slotsData[d].forEach(function(sl){
-                        var opt = document.createElement('option');
-                        opt.value = sl.id;
-                        var time = sl.time_slot ? sl.time_slot.substring(0,5) : '';
-                        var cap = Number(sl.effective_capacity || sl.capacity || 0);
-                        var avail = cap > 0 ? Math.max(0, cap - (sl.booked || 0)) : '∞';
-                        var label = (time || '<?php echo esc_js(__('Todo el día', 'travel-agency-platform')); ?>') + (sl.label ? ' · ' + sl.label : '') + ' — ' + avail + ' ' + (avail === 1 ? '<?php echo esc_js(__('plaza', 'travel-agency-platform')); ?>' : '<?php echo esc_js(__('plazas', 'travel-agency-platform')); ?>');
-                        opt.textContent = label;
-                        opt.disabled = !!sl.is_blocked || (cap > 0 && (sl.booked || 0) >= cap);
-                        opt.dataset.price = sl.price || 0;
-                        opt.dataset.avail = avail;
-                        slotSel.appendChild(opt);
-                    });
-                    // Mostrar mensaje si no hay disponibilidad de slots (agregar opción al final)
-                    var availableSlots = slotsData[d].filter(function(sl) { return !sl.is_blocked && (sl.effective_capacity || sl.capacity || 0) > (sl.booked || 0); }).length;
-                    if (availableSlots === 0) {
-                        var dispOpt = document.createElement('option');
-                        dispOpt.value = '';
-                        dispOpt.disabled = true;
-                        dispOpt.className = 'disabled-option';
-                        dispOpt.textContent = '<?php echo esc_js(__('No hay disponibilidad para esta fecha', 'travel-agency-platform')); ?>';
-                        slotSel.appendChild(dispOpt);
-                    }
-                } else {
-                    // No hay datos de slots configurados para esta fecha (tour legacy)
-                    var dispOpt = document.createElement('option');
-                    dispOpt.value = '';
-                    dispOpt.disabled = true;
-                    dispOpt.className = 'disabled-option';
-                    dispOpt.textContent = '<?php echo esc_js(__('No hay horarios disponibles para esta fecha', 'travel-agency-platform')); ?>';
-                    slotSel.appendChild(dispOpt);
-                }
-                slotSel.disabled = false;
-                refreshSlotAvailability();
-                syncDate(d);
-            });
-
-            if (slotSel) {
-                slotSel.addEventListener('change', function(){
-                    if (slotId) slotId.value = slotSel.value;
-                    if (checkIn) {
-                        checkIn.value = dateSel.value;
-                        checkIn.dispatchEvent(new Event('change', { bubbles: true }));
-                    }
-                    if (checkOut) checkOut.value = dateSel.value;
-                });
-            }
-
-            ['bw-adults', 'bw-children'].forEach(function(inputId){
-                var input = document.getElementById(inputId);
-                if (input) input.addEventListener('change', refreshSlotAvailability);
-            });
-
-            // The authoritative total comes from tap_calculate_booking_total
-            // (fee, coupons, referral, extras and private upgrade included).
-            // Keep this no-op so older listeners stay harmless.
-            function updatePriceSummary() { return; }
-            var adultsInput = document.getElementById('bw-adults');
-            var childrenInput = document.getElementById('bw-children');
-            if (adultsInput) adultsInput.addEventListener('change', updatePriceSummary);
-            if (childrenInput) childrenInput.addEventListener('change', updatePriceSummary);
-            if (adultsInput) adultsInput.addEventListener('input', updatePriceSummary);
-            if (childrenInput) childrenInput.addEventListener('input', updatePriceSummary);
-            document.querySelectorAll('#tap-booking-form input[name="extras[]"]').forEach(function(cb){
-                cb.addEventListener('change', updatePriceSummary);
-            });
-            var privateCb = document.getElementById('bw-private-upgrade');
-            if (privateCb) privateCb.addEventListener('change', updatePriceSummary);
-
-            // Prefill from "Volver a reservar": select the date, build the
-            // departure options and pick the same slot when it still exists.
-            var presetDate = '<?php echo esc_js($prefill_date); ?>';
-            var presetSlot = <?php echo (int) $prefill_slot; ?>;
-            if (presetDate && dateSel.value === presetDate) {
-                dateSel.dispatchEvent(new Event('change'));
-                if (presetSlot && slotSel) {
-                    slotSel.value = String(presetSlot);
-                    if (slotSel.value) slotSel.dispatchEvent(new Event('change'));
-                }
-            }
-        })();
-        });
-        </script>
         <?php endif; ?>
 
                 <?php if (class_exists('TAP_SEO')):
@@ -937,7 +680,7 @@ $difficulty_labels = ['easy' => __('Fácil', 'travel-agency-platform'), 'moderat
             <div class="tap-bw-actions tap-bw-consent">
               <label class="tap-check-label tap-privacy-consent">
                 <input type="checkbox" name="tap_privacy_consent" value="1" required>
-                <?php printf(__('Acepto el <a href="%s" target="_blank" rel="noopener">Aviso de Privacidad</a> y consiento el tratamiento de mis datos personales para gestionar esta solicitud.', 'travel-agency-platform'), esc_url(TAP_Privacy::policy_url())); ?>
+                <span class="tap-privacy-consent-text"><?php printf(__('Acepto el <a href="%s" target="_blank" rel="noopener">Aviso de Privacidad</a> y consiento el tratamiento de mis datos personales para gestionar esta solicitud.', 'travel-agency-platform'), esc_url(TAP_Privacy::policy_url())); ?></span>
               </label>
             </div>
 
@@ -998,172 +741,6 @@ $difficulty_labels = ['easy' => __('Fácil', 'travel-agency-platform'), 'moderat
 </div>
 </div>
 
-<script>
-jQuery(document).ready(function($) {
-  // Last authoritative quote: never book a $0 service with no published price.
-  var tapLastTotal = null;
-  var tapQuoteReady = false;
-  var tapI18n = window.tapI18n || {};
-  var tapSym = tap_ajax.currency_symbol + ' ';
-  var tapDecimals = parseInt(tap_ajax.currency_decimals || '2', 10);
-  var tapFull = false;
-  var debounce = null;
-
-  function showFormError(message) {
-    var $msg = $('#bw-form-message');
-    if (!$msg.length) return;
-    $msg.removeClass('tap-success').addClass('tap-error').empty().append($('<p>').text(message));
-    $msg[0].scrollIntoView({ behavior: 'smooth', block: 'center' });
-    $msg.focus();
-  }
-
-  function checkFormReady() {
-    var ready = true;
-    var needsDate = <?php echo $needs_date ? 'true' : 'false'; ?>;
-    var tourHasSlots = <?php echo !empty($tour_has_slots) ? 'true' : 'false'; ?>;
-    if (needsDate && !$('#bw-check-in').val()) ready = false;
-    if (needsDate && tourHasSlots && !$('#bw-slot-id').val()) ready = false;
-    if (tapFull) ready = false;
-    $('#bw-submit').prop('disabled', !ready);
-  }
-
-  function calculateTotal() {
-    var checkIn = $('#bw-check-in').val() || '';
-    var checkOut = $('#bw-check-out').val() || '';
-    var slotId = $('#bw-slot-id').val() || 0;
-    tapQuoteReady = false;
-    $.post(tap_ajax.ajax_url, {
-      action: 'tap_calculate_booking_total',
-      nonce: tap_ajax.nonce,
-      service_type: '<?php echo esc_js($pt); ?>',
-      service_id: <?php echo (int) $id; ?>,
-      check_in: checkIn,
-      check_out: checkOut,
-      adults: parseInt($('#bw-adults').val() || '1', 10),
-      children: parseInt($('#bw-children').val() || '0', 10),
-      slot_id: slotId,
-      private_upgrade: $('#bw-private-upgrade').is(':checked') ? 1 : 0,
-      referral_code: $('input[name="referral_code"]').val() || '',
-      coupon_code: $('#bw-coupon-code').val() || '',
-      insurance_plan: $('input[name="insurance_plan"]:checked').val() || ''
-    }).done(function(res) {
-      if (res && res.success) {
-        tapQuoteReady = true;
-        tapLastTotal = Number(res.data.total || 0);
-        $('#bw-total').show();
-        var referralDiscount = Number(res.data.referral_discount || 0);
-        if (referralDiscount > 0) {
-          $('#bw-referral-amount').text('-' + tapSym + referralDiscount.toFixed(tapDecimals));
-          $('#bw-referral').show();
-        } else {
-          $('#bw-referral').hide();
-        }
-        var couponDiscount = Number(res.data.coupon_discount || 0);
-        if (couponDiscount > 0) {
-          $('#bw-coupon-amount').text('-' + tapSym + couponDiscount.toFixed(tapDecimals));
-          $('#bw-coupon').show();
-          $('#bw-coupon-status').text('<?php echo esc_js(__('Cupón aplicado.', 'travel-agency-platform')); ?>').css('color', '#0f766e');
-        } else if (res.data.coupon_code) {
-          $('#bw-coupon').hide();
-          $('#bw-coupon-status').text('<?php echo esc_js(__('Cupón inválido o expirado.', 'travel-agency-platform')); ?>').css('color', '#dc2626');
-        } else {
-          $('#bw-coupon').hide();
-          $('#bw-coupon-status').text('').css('color', '');
-        }
-        $('#bw-total-amount').text(tapSym + res.data.total.toFixed(tapDecimals));
-        tapFull = false;
-        $('#bw-capacity').hide().empty();
-        if (res.data.capacity) {
-          var cap = res.data.capacity;
-          if (cap.remaining > 0) {
-            $('#bw-capacity').show().removeClass('tap-full').text((tapI18n.capacityAvailable || 'Cupos disponibles: %s de %s').replace('%s', cap.remaining).replace('%s', cap.capacity));
-          } else {
-            tapFull = true;
-            $('#bw-capacity').show().addClass('tap-full').text((tapI18n.capacityFull || 'Cupo completo para esta fecha (%s/%s). Elige otra fecha.').replace('%s', cap.capacity).replace('%s', cap.capacity));
-          }
-        }
-        checkFormReady();
-      }
-    });
-  }
-
-  $('#bw-check-in, #bw-check-out, #bw-adults, #bw-children').on('change', function() {
-    checkFormReady();
-    if (debounce) clearTimeout(debounce);
-    debounce = setTimeout(calculateTotal, 300);
-  });
-
-  // Apply coupon (and re-quote in place) without reloading the page.
-  $('#bw-apply-coupon').on('click', function() {
-    calculateTotal();
-    $('#bw-coupon-code').trigger('blur');
-  });
-  $('#bw-coupon-code').on('keydown', function(e) {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      calculateTotal();
-    }
-  });
-
-    $('input[name="insurance_plan"]').on('change', function(){ if (typeof calculateTotal === 'function') calculateTotal(); });
-  $('#tap-booking-form').on('submit', function(e) {
-    e.preventDefault();
-    var $btn = $('#bw-submit');
-    var $form = $('#tap-booking-form');
-    if (tapFull) {
-      showFormError('<?php echo esc_js(__('El tour está completo para esta fecha.', 'travel-agency-platform')); ?>');
-      return;
-    }
-    if (!$form.find('input[name="tap_privacy_consent"]').is(':checked')) {
-      showFormError('<?php echo esc_js(__('Debes aceptar el Aviso de Privacidad para continuar.', 'travel-agency-platform')); ?>');
-      return;
-    }
-    var slotId = $('#bw-slot-id').val();
-    var tourHasSlots = <?php echo !empty($tour_has_slots) ? 'true' : 'false'; ?>;
-    if (tapQuoteReady && tapLastTotal <= 0) {
-      showFormError('<?php echo esc_js(__('Este servicio no tiene precio publicado. Consulta con la agencia antes de reservar.', 'travel-agency-platform')); ?>');
-      return;
-    }
-    if (tourHasSlots && !slotId) {
-      showFormError('<?php echo esc_js(__('Selecciona una fecha y horario para el tour.', 'travel-agency-platform')); ?>');
-      return;
-    }
-    $('#bw-form-message').removeClass('tap-error tap-success').empty();
-    $btn.prop('disabled', true).text('...');
-    $.post(tap_ajax.ajax_url, {
-      action: 'tap_booking_create',
-      nonce: '<?php echo esc_js(wp_create_nonce('tap_booking_nonce')); ?>',
-      idempotency_key: '<?php echo esc_js(wp_generate_uuid4()); ?>',
-      service_type: '<?php echo esc_js($pt); ?>',
-      service_id: <?php echo (int) $id; ?>,
-      slot_id: $('#bw-slot-id').val() || 0,
-      check_in: $('#bw-check-in').val() || '',
-      check_out: $('#bw-check-out').val() || '',
-      adults: parseInt($('#bw-adults').val() || '1', 10),
-      children: parseInt($('#bw-children').val() || '0', 10),
-      guest_name: $('#bw-guest-name').val() || '',
-      guest_email: $('#bw-guest-email').val() || '',
-      guest_phone: $('#bw-guest-phone').val() || '',
-      private_upgrade: $('#bw-private-upgrade').is(':checked') ? 1 : 0,
-      coupon_code: $('#bw-coupon-code').val() || '',
-      referral_code: $('input[name="referral_code"]').val() || '',
-      extras: $form.find('input[name="extras[]"]:checked').map(function(){ return this.value; }).get(),
-      tap_privacy_consent: $form.find('input[name="tap_privacy_consent"]').is(':checked') ? '1' : '',
-      insurance_plan: $form.find('input[name="insurance_plan"]:checked').val() || ''
-    }).done(function(res) {
-      if (res && res.success && res.data.booking_code) {
-        window.location.href = (res.data.redirect || '<?php echo esc_url(home_url('/checkout')); ?>?code=' + res.data.booking_code);
-      } else {
-        $btn.prop('disabled', false).text('<?php echo TAP_Booking::booking_mode($pt, $id) === 'request' ? esc_js(__('Solicitar reserva', 'travel-agency-platform')) : esc_js(__('Book Now', 'travel-agency-platform')); ?>');
-        showFormError(res && res.data && res.data.message ? res.data.message : '<?php echo esc_js(__('Error', 'travel-agency-platform')); ?>');
-      }
-    }).fail(function() {
-      $btn.prop('disabled', false).text('<?php echo TAP_Booking::booking_mode($pt, $id) === 'request' ? esc_js(__('Solicitar reserva', 'travel-agency-platform')) : esc_js(__('Book Now', 'travel-agency-platform')); ?>');
-      showFormError('<?php echo esc_js(__('No pudimos crear tu reserva. Revisa tu conexión e inténtalo de nuevo.', 'travel-agency-platform')); ?>');
-    });
-  });
-});
-</script>
 <?php if ('tap_tour' === $pt): ?>
 <script type="application/ld+json"><?php
 $eco = [];
@@ -1197,27 +774,52 @@ echo wp_json_encode($ld, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
     </div>
     <button type="button" class="tap-btn tap-btn-primary tap-bw-mobile-cta" id="tap-bw-mobile-cta"><?php esc_html_e('Reservar', 'travel-agency-platform'); ?></button>
 </div>
-<script>
-(function(){
-    var cta = document.getElementById('tap-bw-mobile-cta');
-    var widget = document.getElementById('tap-booking-widget');
-    if (cta && widget) {
-        cta.addEventListener('click', function(){
-            widget.classList.add('is-open');
-            var toggle = widget.querySelector('.tap-bw-toggle-btn');
-            if (toggle) toggle.setAttribute('aria-expanded', 'true');
-            widget.scrollIntoView({behavior:'smooth', block:'start'});
-            var first = widget.querySelector('select, input');
-            if (first) first.focus();
-        });
-    }
-    var toggle = document.getElementById('tap-bw-toggle');
-    if (toggle && widget) {
-        toggle.addEventListener('click', function(){
-            var isOpen = widget.classList.toggle('is-open');
-            toggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
-        });
-    }
-})();
-</script>
+<?php
+// Tour detail config for assets/js/tour-detail.js (JSON, never executed inline).
+$tour_detail_config = [
+    'serviceType' => $pt,
+    'serviceId'   => (int) $id,
+    'needsDate'   => (bool) $needs_date,
+    'hasSlots'    => !empty($tour_has_slots),
+    'slotsData'   => ('tap_tour' === $pt && isset($_by_date)) ? $_by_date : [],
+    'prefillDate' => $prefill_date,
+    'prefillSlot' => (int) $prefill_slot,
+    'isRequest'   => TAP_Booking::booking_mode($pt, $id) === 'request',
+    'createNonce' => wp_create_nonce('tap_booking_nonce'),
+    'checkoutUrl' => home_url('/checkout'),
+    'pluginUrl'   => TAP_PLUGIN_URL,
+    'gallery'     => array_map(static function ($img_id) use ($id) {
+        $src = wp_get_attachment_image_src((int) $img_id, 'large');
+        return [
+            'src'    => $src ? (string) $src[0] : '',
+            'srcset' => (string) wp_get_attachment_image_srcset((int) $img_id, 'large'),
+            'alt'    => (string) (get_post_meta((int) $img_id, '_wp_attachment_image_alt', true) ?: get_the_title($id)),
+        ];
+    }, $hero_gallery_ids),
+    'i18n'        => [
+        'selectSlot'          => __('— Selecciona horario —', 'travel-agency-platform'),
+        'noSlotsForPeople'    => __('No hay horarios con cupo para %d personas', 'travel-agency-platform'),
+        'allDay'              => __('Todo el día', 'travel-agency-platform'),
+        'seat1'               => __('plaza', 'travel-agency-platform'),
+        'seats'               => __('plazas', 'travel-agency-platform'),
+        'noAvailabilityDate'  => __('No hay disponibilidad para esta fecha', 'travel-agency-platform'),
+        'noSlotsDate'         => __('No hay horarios disponibles para esta fecha', 'travel-agency-platform'),
+        'couponApplied'       => __('Cupón aplicado.', 'travel-agency-platform'),
+        'couponInvalid'       => __('Cupón inválido o expirado.', 'travel-agency-platform'),
+        'tourFull'            => __('El tour está completo para esta fecha.', 'travel-agency-platform'),
+        'consentRequired'     => __('Debes aceptar el Aviso de Privacidad para continuar.', 'travel-agency-platform'),
+        'noPrice'             => __('Este servicio no tiene precio publicado. Consulta con la agencia antes de reservar.', 'travel-agency-platform'),
+        'selectDateSlot'      => __('Selecciona una fecha y horario para el tour.', 'travel-agency-platform'),
+        'requestBooking'      => __('Solicitar reserva', 'travel-agency-platform'),
+        'bookNow'             => __('Book Now', 'travel-agency-platform'),
+        'genericError'        => __('Error', 'travel-agency-platform'),
+        'bookingFailed'       => __('No pudimos crear tu reserva. Revisa tu conexión e inténtalo de nuevo.', 'travel-agency-platform'),
+        'galleryLabel'        => __('Galería de imágenes', 'travel-agency-platform'),
+        'prevImage'           => __('Imagen anterior', 'travel-agency-platform'),
+        'nextImage'           => __('Imagen siguiente', 'travel-agency-platform'),
+        'closeGallery'        => __('Cerrar galería', 'travel-agency-platform'),
+    ],
+];
+?>
+<script type="application/json" id="tap-tour-config"><?php echo wp_json_encode($tour_detail_config, JSON_HEX_TAG | JSON_UNESCAPED_UNICODE); // phpcs:ignore WordPress.Security.EscapeOutput -- JSON_HEX_TAG escapes HTML delimiters. ?></script>
 <?php get_footer(); ?>
