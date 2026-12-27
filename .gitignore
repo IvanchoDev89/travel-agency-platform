@@ -38,6 +38,7 @@ tests/*
 tools/*
 !tools/*.sh
 !tools/*.php
+!tools/*.py
 !tools/*.xml
 !tools/*.yml
 
