@@ -1,7 +1,7 @@
 <?php
 defined('ABSPATH') || exit;
 
-define('TAT_VERSION', '2.0.59');
+define('TAT_VERSION', '2.0.60');
 
 /**
  * Read a landing-builder section setting with a safe fallback.

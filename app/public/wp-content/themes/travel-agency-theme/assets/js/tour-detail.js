@@ -189,22 +189,6 @@
                     if (input) input.addEventListener('change', refreshSlotAvailability);
                 });
 
-                // The authoritative total comes from tap_calculate_booking_total
-                // (fee, coupons, referral, extras and private upgrade included).
-                // Keep this no-op so older listeners stay harmless.
-                function updatePriceSummary() { return; }
-                var adultsInput = document.getElementById('bw-adults');
-                var childrenInput = document.getElementById('bw-children');
-                if (adultsInput) adultsInput.addEventListener('change', updatePriceSummary);
-                if (childrenInput) childrenInput.addEventListener('change', updatePriceSummary);
-                if (adultsInput) adultsInput.addEventListener('input', updatePriceSummary);
-                if (childrenInput) childrenInput.addEventListener('input', updatePriceSummary);
-                document.querySelectorAll('#tap-booking-form input[name="extras[]"]').forEach(function(cb){
-                    cb.addEventListener('change', updatePriceSummary);
-                });
-                var privateCb = document.getElementById('bw-private-upgrade');
-                if (privateCb) privateCb.addEventListener('change', updatePriceSummary);
-
                 // Prefill from "Volver a reservar": select the date, build the
                 // departure options and pick the same slot when it still exists.
                 var presetDate = cfg.prefillDate || '';
@@ -264,6 +248,7 @@
           adults: parseInt($('#bw-adults').val() || '1', 10),
           children: parseInt($('#bw-children').val() || '0', 10),
           slot_id: slotId,
+          extras: $('#tap-booking-form').find('input[name="extras[]"]:checked').map(function(){ return this.value; }).get(),
           private_upgrade: $('#bw-private-upgrade').is(':checked') ? 1 : 0,
           referral_code: $('input[name="referral_code"]').val() || '',
           coupon_code: $('#bw-coupon-code').val() || '',
@@ -313,6 +298,13 @@
         checkFormReady();
         if (debounce) clearTimeout(debounce);
         debounce = setTimeout(calculateTotal, 300);
+      });
+
+      // Extras and private upgrade also change the subtotal: re-quote in place
+      // instead of showing a total that disagrees with the final charge.
+      $('#tap-booking-form').on('change', 'input[name="extras[]"], #bw-private-upgrade', function() {
+        if (debounce) clearTimeout(debounce);
+        debounce = setTimeout(calculateTotal, 150);
       });
 
       // Apply coupon (and re-quote in place) without reloading the page.
@@ -517,6 +509,14 @@
             if (e.key === 'Escape') { e.preventDefault(); closeModal(); }
             else if (e.key === 'ArrowLeft') { e.preventDefault(); show(current - 1); }
             else if (e.key === 'ArrowRight') { e.preventDefault(); show(current + 1); }
+            else if (e.key === 'Tab') {
+                var focusables = modal.querySelectorAll('button');
+                if (!focusables.length) return;
+                var first = focusables[0];
+                var last = focusables[focusables.length - 1];
+                if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+                else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+            }
         });
     })();
 })();

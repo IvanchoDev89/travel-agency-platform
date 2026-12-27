@@ -211,6 +211,14 @@ tap_t_assert(false !== strpos($tour_tpl, "'id' => 'tap-tour-hero-img'") && false
 tap_t_assert(false !== strpos($tour_tpl, 'tap-tour-hero-nav') && false !== strpos($tour_tpl, 'tap-tour-hero-counter'), 'tour hero renders gallery arrows and counter');
 tap_t_assert(false !== strpos($tour_tpl, "'gallery'     =>"), 'tour template passes the gallery to the JS config');
 tap_t_assert(false !== strpos($tour_detail_js, 'tap-tour-gallery-modal') && false !== strpos($tour_detail_js, 'data-tap-gallery-index'), 'tour-detail.js drives the gallery and lightbox');
+$public_css = (string) file_get_contents(dirname(__DIR__) . '/app/public/wp-content/plugins/travel-agency-platform/assets/css/public.css');
+tap_t_assert(1 === substr_count($tour_tpl, "render_selector('tap_tour', \$id)"), 'tour extras selector renders once, inside the booking form');
+tap_t_assert(false === strpos($tour_tpl, 'tap-tour-mobile-cta'), 'tour hero no longer duplicates the fixed mobile booking bar');
+tap_t_assert(false !== strpos($tour_tpl, 'tap-tour-hero-thumbs" role="group"'), 'gallery thumbs use a button group, not a tablist');
+tap_t_assert(false !== strpos($public_css, '.tap-extras-selector {') && false !== strpos($public_css, '.tap-extra-item {'), 'extras selector has frontend styles');
+tap_t_assert(false !== strpos($tour_detail_js, "input[name=\"extras[]\"]:checked"), 'live quote sends the selected extras');
+tap_t_assert(false !== strpos($tour_detail_js, "input[name=\"extras[]\"], #bw-private-upgrade"), 'extras and private upgrade re-quote the total');
+tap_t_assert(false === strpos($tour_tpl, 'style="font-size:12px;color:#6b7280;"'), 'waiver hint no longer uses an inline low-contrast style');
 
 // ---- 11) Cleanup ----
 foreach ($created_posts as $pid) {

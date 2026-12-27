@@ -3,7 +3,7 @@ Theme Name: Travel Agency Theme
 Theme URI: https://ivanchodev.com
 Author: IvanchoDev
 Description: Modern travel multi-agency B2B & B2C theme. Designed for Travel Agency Platform plugin.
-Version: 2.0.59
+Version: 2.0.60
 License: GPL v2 or later
 Text Domain: travel-agency-theme
 */
@@ -2859,8 +2859,7 @@ html.dark .tap-support-article-list-excerpt { color: var(--tap-neutral-600, #94a
   .tap-bw-header { padding: 16px 18px; }
   .tap-bw-body { padding: 16px 18px 18px; }
   .tap-bw-field label { font-size: 0.68rem; }
-  .tap-bw-actions .tap-btn,
-  .tap-bw-form .tap-btn { width: 100%; }
+  .tap-bw-actions .tap-btn { width: 100%; }
   .tap-room-card-img { height: 170px; }
   .tap-acc-amenities { grid-template-columns: 1fr 1fr; gap: 8px; }
   .tap-acc-amenity { padding: 8px 10px; font-size: 0.78rem; }

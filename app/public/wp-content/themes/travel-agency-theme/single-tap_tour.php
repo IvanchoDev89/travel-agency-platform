@@ -174,12 +174,8 @@ $hero_gallery_count = count($hero_gallery_ids);
             </div>
         </div>
     </div>
-    <div class="tap-tour-mobile-cta">
-        <span class="tap-tour-mobile-price"><?php echo esc_html(TAP_Currency::fmt0($price)); ?> <small><?php esc_html_e('por adulto', 'travel-agency-platform'); ?></small></span>
-        <button type="button" class="tap-btn tap-btn-primary tap-tour-mobile-book-btn" data-tap-scroll-to="#tap-booking-widget"><?php esc_html_e('Reservar', 'travel-agency-platform'); ?></button>
-    </div>
     <?php if ($hero_gallery_count > 1): ?>
-    <div class="tap-tour-hero-thumbs" role="tablist" aria-label="<?php esc_attr_e('Galería de imágenes', 'travel-agency-platform'); ?>">
+    <div class="tap-tour-hero-thumbs" role="group" aria-label="<?php esc_attr_e('Galería de imágenes', 'travel-agency-platform'); ?>">
         <?php foreach (array_slice($hero_gallery_ids, 0, 5) as $gi => $gimg): ?>
             <button type="button" class="tap-tour-hero-thumb<?php echo 0 === $gi ? ' is-active' : ''; ?>" data-tap-gallery-index="<?php echo (int) $gi; ?>" aria-label="<?php echo esc_attr(sprintf(__('Ver imagen %d', 'travel-agency-platform'), $gi + 1)); ?>" aria-pressed="<?php echo 0 === $gi ? 'true' : 'false'; ?>">
                 <?php echo wp_get_attachment_image($gimg, 'medium', false, ['loading' => 'lazy', 'decoding' => 'async', 'alt' => '']); ?>
@@ -352,7 +348,7 @@ $hero_gallery_count = count($hero_gallery_ids);
                 <?php esc_html_e('Ver mapa', 'travel-agency-platform'); ?>
               </span>
             </div>
-            <div id="tap-tour-map" style="height:320px;border-radius:8px;overflow:hidden;margin-top:12px;display:none;"></div>
+            <div id="tap-tour-map"></div>
           </div>
           <?php endif; ?>
           </div>
@@ -419,22 +415,6 @@ $hero_gallery_count = count($hero_gallery_ids);
         </div>
         </details>
         <?php endif; ?>
-        <?php endif; ?>
-
-        <!-- Extras -->
-        <?php
-        $extras_html = TAP_Service_Extras::render_selector('tap_tour', $id);
-        if ($extras_html):
-        ?>
-        <details class="tap-acc-section tap-tour-extras tap-collapse">
-          <summary class="tap-collapse-summary">
-            <span class="tap-collapse-icon" aria-hidden="true">▶</span>
-            <h2><?php _e('Servicios extra', 'travel-agency-platform'); ?></h2>
-          </summary>
-          <div class="tap-collapse-body">
-          <?php echo $extras_html; ?>
-        </div>
-        </details>
         <?php endif; ?>
 
         <!-- Legals (collapsible) -->
@@ -559,7 +539,7 @@ $hero_gallery_count = count($hero_gallery_ids);
 
         <div class="tap-bw-body">
           <form id="tap-booking-form" class="tap-bw-form">
-            <div style="position:absolute;left:-9999px;top:-9999px;" aria-hidden="true">
+            <div class="tap-hp-field" aria-hidden="true">
               <input type="text" name="tap_hp" tabindex="-1" autocomplete="off" value="">
             </div>
             <input type="hidden" name="service_type" value="<?php echo esc_attr($pt); ?>">
@@ -567,7 +547,7 @@ $hero_gallery_count = count($hero_gallery_ids);
             <input type="hidden" name="referral_code" value="<?php echo esc_attr(class_exists('TAP_Customer_Referrals') ? TAP_Customer_Referrals::active_code() : ''); ?>">
             <div class="tap-bw-field tap-bw-field-full" style="margin-bottom:8px;">
                 <label><?php esc_html_e('Código de cupón', 'travel-agency-platform'); ?></label>
-                <div style="display:flex;gap:6px;">
+                <div class="tap-bw-coupon-input-row">
                     <input type="text" name="coupon_code" id="bw-coupon-code" class="tap-input" placeholder="<?php esc_attr_e('Ingresa tu cupón', 'travel-agency-platform'); ?>">
                     <button type="button" class="tap-btn tap-btn-sm" id="bw-apply-coupon"><?php esc_html_e('Aplicar', 'travel-agency-platform'); ?></button>
                 </div>
@@ -658,6 +638,29 @@ $hero_gallery_count = count($hero_gallery_ids);
               </div>
             </div>
 
+            <?php if ('tap_tour' === $pt && class_exists('TAP_Service_Extras')): ?>
+            <div class="tap-bw-field tap-bw-field-full">
+                <?php echo TAP_Service_Extras::render_selector('tap_tour', $id); ?>
+            </div>
+            <?php endif; ?>
+            <?php
+            $private_price = (float) get_post_meta($id, '_tap_tour_private_price', true);
+            $private_enabled = get_post_meta($id, '_tap_tour_private', true);
+            if ('tap_tour' === $pt && $private_enabled && $private_price > 0):
+            ?>
+            <div class="tap-bw-field tap-bw-field-full">
+                <label class="tap-check-label">
+                    <input type="checkbox" name="private_upgrade" value="1" id="bw-private-upgrade" data-price="<?php echo esc_attr($private_price); ?>">
+                    <?php printf(esc_html__('Convertir a tour privado (%s)', 'travel-agency-platform'), esc_html(TAP_Currency::fmt($private_price))); ?>
+                </label>
+                <span class="tap-field-hint"><?php esc_html_e('Precio total del grupo, no por persona.', 'travel-agency-platform'); ?></span>
+            </div>
+            <?php endif; ?>
+
+            <?php if (class_exists('TAP_Travel_Insurance')): ?>
+                <div class="tap-bw-field tap-bw-field-full"><?php echo TAP_Travel_Insurance::render_options(0); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in renderer ?></div>
+            <?php endif; ?>
+
             <div class="tap-bw-total" id="bw-total" style="display:none;">
               <div class="tap-bw-total-row tap-bw-referral-row" id="bw-referral" style="display:none;">
                 <span><?php esc_html_e('Descuento referido', 'travel-agency-platform'); ?></span>
@@ -674,9 +677,6 @@ $hero_gallery_count = count($hero_gallery_ids);
               <div class="tap-capacity-note" id="bw-capacity" style="display:none;"></div>
             </div>
 
-            <?php if (class_exists('TAP_Travel_Insurance')): ?>
-                <div class="tap-bw-field tap-bw-field-full"><?php echo TAP_Travel_Insurance::render_options(0); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in renderer ?></div>
-            <?php endif; ?>
             <div class="tap-bw-actions tap-bw-consent">
               <label class="tap-check-label tap-privacy-consent">
                 <input type="checkbox" name="tap_privacy_consent" value="1" required>
@@ -685,27 +685,9 @@ $hero_gallery_count = count($hero_gallery_ids);
             </div>
 
             <div class="tap-bw-actions">
-            <?php if ('tap_tour' === $pt && class_exists('TAP_Service_Extras')): ?>
-            <div class="tap-bw-field tap-bw-field-full" style="margin-bottom:8px;">
-                <?php echo TAP_Service_Extras::render_selector('tap_tour', $id); ?>
-            </div>
-            <?php endif; ?>
-            <?php
-            $private_price = (float) get_post_meta($id, '_tap_tour_private_price', true);
-            $private_enabled = get_post_meta($id, '_tap_tour_private', true);
-            if ('tap_tour' === $pt && $private_enabled && $private_price > 0):
-            ?>
-            <div class="tap-bw-field tap-bw-field-full" style="margin-bottom:8px;">
-                <label class="tap-check-label">
-                    <input type="checkbox" name="private_upgrade" value="1" id="bw-private-upgrade" data-price="<?php echo esc_attr($private_price); ?>">
-                    <?php printf(esc_html__('Convertir a tour privado (%s)', 'travel-agency-platform'), esc_html(TAP_Currency::fmt($private_price))); ?>
-                </label>
-                <span class="tap-field-hint"><?php esc_html_e('Precio total del grupo, no por persona.', 'travel-agency-platform'); ?></span>
-            </div>
-            <?php endif; ?>
             <?php if ('tap_tour' === $pt && class_exists('TAP_Waiver') && TAP_Waiver::is_required('tap_tour', $id)): ?>
-            <div class="tap-bw-field tap-bw-field-full" style="margin-bottom:8px;">
-                <p style="font-size:12px;color:#6b7280;"><?php esc_html_e('Esta actividad requiere firmar un waiver. Se pedirá después de la reserva.', 'travel-agency-platform'); ?></p>
+            <div class="tap-bw-field tap-bw-field-full">
+                <p class="tap-bw-hint"><?php esc_html_e('Esta actividad requiere firmar un waiver. Se pedirá después de la reserva.', 'travel-agency-platform'); ?></p>
             </div>
             <?php endif; ?>
               <div class="tap-booking-message" id="bw-form-message" role="alert" aria-live="assertive" tabindex="-1"></div>
