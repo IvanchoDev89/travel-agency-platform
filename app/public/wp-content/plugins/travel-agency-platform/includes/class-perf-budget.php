@@ -72,6 +72,13 @@ class TAP_Perf_Budget {
             set_transient('tap_dash_perf', $snapshot, DAY_IN_SECONDS);
             return;
         }
+        // Public snapshots cost a DB write on every page view and are not
+        // displayed anywhere in production, so they are opt-in (constant or
+        // filter). The dashboard transient above stays always on.
+        $record_public = defined('TAP_PERF_PUBLIC') && TAP_PERF_PUBLIC;
+        if (!apply_filters('tap_perf_record_public', $record_public)) {
+            return;
+        }
         // Keep a small ring of public snapshots (bounded, on one option).
         $ring = get_option('tap_public_perf', []);
         if (!is_array($ring)) { $ring = []; }

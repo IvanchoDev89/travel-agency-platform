@@ -398,6 +398,7 @@ foreach ($cleanup_users as $uid) { wp_delete_user($uid); }
 $perf_src = (string) file_get_contents(WP_PLUGIN_DIR . '/travel-agency-platform/includes/class-perf-budget.php');
 tap_t_assert(false !== strpos($perf_src, 'public_snapshots'), 'performance profiler supports public pages');
 tap_t_assert(false !== strpos($perf_src, 'tap_public_perf'), 'public snapshots are persisted');
+tap_t_assert(false !== strpos($perf_src, "apply_filters('tap_perf_record_public'"), 'public snapshots are opt-in (no DB write on every public request)');
 $snaps = TAP_Perf_Budget::public_snapshots();
 tap_t_assert(is_array($snaps), 'public snapshots are readable');
 

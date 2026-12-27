@@ -99,8 +99,9 @@ function tap_login_render_media() {
     ?>
     <div class="tap-login-media" style="<?php echo esc_attr($style); ?>" aria-hidden="true">
         <?php if ('' !== $media['url']) : ?>
-            <video class="tap-login-video" autoplay muted loop playsinline preload="metadata"
+            <video class="tap-login-video" muted loop playsinline preload="none"
                 <?php if ('' !== $media['poster']) : ?>poster="<?php echo esc_url($media['poster']); ?>"<?php endif; ?>>
+                <?php /* No autoplay attribute: login.js calls play() only on desktop; on mobile this avoids downloading the video at all. */ ?>
                 <source src="<?php echo esc_url($media['url']); ?>" type="video/mp4">
             </video>
         <?php endif; ?>

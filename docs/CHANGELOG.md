@@ -6,6 +6,45 @@ The format follows [Keep a Changelog](https://keepachangelog.com/) and the proje
 
 ---
 
+## [1.39.33] — 2026-12-27
+
+### Rendimiento
+- JavaScript compression on nginx: `.js` files are served as
+  `application/x-javascript`, which was missing from `gzip_types`, so every JS
+  file went uncompressed. Added it to the LocalWP config and the reference
+  `infra/nginx/nginx.conf.hbs` (`public.js` 38 KB → 8,8 KB, `jquery.min.js`
+  87 KB → 30,6 KB, `main.js` 22 KB → 5,5 KB).
+- Login background video: removed `autoplay` from the HTML and set
+  `preload="none"`. `login.js` still calls `play()` on desktop, but mobile no
+  longer downloads the 12 MB MP4 (measured 20,8 MB median → 0,7 MB total page
+  transfer, only the poster).
+- Blog hero video: same pattern (`preload="none"`, no `autoplay`; `main.js`
+  plays it on desktop only and respects reduced motion/Save-Data). Mobile gets
+  the poster (measured video bytes 1,1 MB → 23 KB).
+- Tour detail mobile CLS (0,18–0,36): `.tap-acc-sidebar` is now printed
+  before `.tap-acc-main` and the desktop grid places main on column 1/sidebar
+  on column 2. Measured CLS 0,000 (was 0,181–0,358).
+- Destinations list uses the `thumbnail` size for the 48px list cards instead
+  of `medium_large`/`medium` (measured image bytes 2,22 MB → 192 KB; page
+  transfer 2,73 MB → 450 KB).
+- `TAP_Perf_Budget` no longer writes the `tap_public_perf` option on every
+  public page view (measured ~6 ms/request); public snapshots are opt-in via
+  `TAP_PERF_PUBLIC` or the `tap_perf_record_public` filter.
+- Local hero video pool trimmed to the 3,1 MB and 1,0 MB clips (the 11,6 MB
+  and 13,8 MB files were dropped from rotation).
+
+### Seguridad
+- Public registration now has a honeypot field + per-IP throttle
+  (5 registrations/hour via `registration_errors` → 6th attempt blocked) in
+  `TAP_Login_Guard::limit_registration()`; theme register template renders the
+  hidden `tap_hp_register` field.
+
+### Tests
+- `suite_login_ui`, `suite_tour_ops`, `suite_performance`,
+  `suite_map_services` and `suite_security_hardening` cover the new behavior
+  (non-autoplay videos, sidebar DOM order, opt-in perf snapshots, thumbnail
+  payloads, registration throttle/honeypot and gzip mime type).
+
 ## [1.39.32] — 2026-12-26
 
 ### Comunidad de viajeros (Fase 1: perfil público + seguir)

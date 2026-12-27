@@ -24203,3 +24203,11 @@ msgstr "Viajeros seguidos"
 #: templates/social/traveler-profile.php
 msgid "Volver al inicio"
 msgstr "Volver al inicio"
+
+#: includes/class-login-guard.php
+msgid "No se pudo completar el registro. Intenta de nuevo."
+msgstr "No se pudo completar el registro. Intenta de nuevo."
+
+#: includes/class-login-guard.php
+msgid "Demasiados intentos de registro. Espera unos minutos e inténtalo de nuevo."
+msgstr "Demasiados intentos de registro. Espera unos minutos e inténtalo de nuevo."

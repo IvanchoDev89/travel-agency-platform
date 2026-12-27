@@ -224,6 +224,16 @@ foreach (TAP_Destination_Spots::map_data() as $point) {
     if (false !== strpos($point['title'], 'Arenal')) { $arenal_raw = $point; break; }
 }
 tap_t_assert(null !== $arenal_raw, 'map_data contains the Arenal');
+$map_has_thumb = true;
+foreach (TAP_Destination_Spots::map_data() as $point) {
+    if (!array_key_exists('thumb', $point)) { $map_has_thumb = false; break; }
+}
+tap_t_assert($map_has_thumb, 'map_data exposes a thumbnail size for list cards');
+$svc_has_thumb = true;
+foreach (TAP_Destination_Spots::services_map_data() as $svc) {
+    if (!array_key_exists('thumb', $svc)) { $svc_has_thumb = false; break; }
+}
+tap_t_assert($svc_has_thumb, 'services_map_data exposes a thumbnail size for list cards');
 if ($arenal_raw) {
     foreach (['region', 'ecosystem', 'altitude', 'bestSeason', 'biodiversity', 'activities', 'tips', 'conservation'] as $key) {
         tap_t_assert(array_key_exists($key, $arenal_raw), "map data exposes {$key}");

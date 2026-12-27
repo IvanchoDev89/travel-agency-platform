@@ -45,6 +45,7 @@ class TAP_Login_Guard {
         add_filter('authenticate', [__CLASS__, 'block'], 99, 3);
         add_action('lostpassword_post', [__CLASS__, 'limit_lostpassword'], 10, 2);
         add_filter('lostpassword_errors', [__CLASS__, 'generic_lostpassword_errors'], 10, 2);
+        add_filter('registration_errors', [__CLASS__, 'limit_registration'], 10, 3);
     }
 
     /**
@@ -142,6 +143,23 @@ class TAP_Login_Guard {
             $generic->add($code, $errors->get_error_message($code));
         }
         return $generic;
+    }
+
+    /**
+     * Throttle public registrations per IP and reject the honeypot field
+     * rendered by the theme register template.
+     */
+    public static function limit_registration($errors, $sanitized_user_login = '', $user_email = '') {
+        if (!($errors instanceof WP_Error)) {
+            return $errors;
+        }
+        if (!empty($_POST['tap_hp_register'])) { // phpcs:ignore WordPress.Security.NonceVerification.Missing
+            $errors->add('tap_register_honeypot', __('No se pudo completar el registro. Intenta de nuevo.', 'travel-agency-platform'));
+        }
+        if ('' !== TAP_Rate_Limit::client_ip() && TAP_Rate_Limit::too_many('register', 5, HOUR_IN_SECONDS)) {
+            $errors->add('tap_register_throttled', __('Demasiados intentos de registro. Espera unos minutos e inténtalo de nuevo.', 'travel-agency-platform'));
+        }
+        return $errors;
     }
 
     /**

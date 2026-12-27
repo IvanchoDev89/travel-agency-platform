@@ -59,6 +59,14 @@ tap_t_assert(false !== strpos($js, 'prefers-color-scheme'), 'login falls back to
 tap_t_assert(false !== strpos($js, 'tap-login-theme-toggle'), 'login wires the theme toggle');
 tap_t_assert(false !== strpos($js, 'getModifierState'), 'password field warns about caps lock');
 tap_t_assert(false !== strpos($js, "matchMedia('(max-width: 900px)')"), 'background video is skipped on small screens');
+$login_tpl = (string) file_get_contents($theme . '/inc/login.php');
+tap_t_assert(false === strpos($login_tpl, 'class="tap-login-video" autoplay'), 'login video is not marked autoplay in HTML');
+tap_t_assert(false !== strpos($login_tpl, 'class="tap-login-video" muted loop playsinline preload="none"'), 'login video uses preload="none" so mobile never downloads it');
+$home_tpl = (string) file_get_contents($theme . '/home.php');
+tap_t_assert(false === strpos($home_tpl, 'class="tap-blog-hero-video" autoplay'), 'blog hero video is not marked autoplay in HTML');
+tap_t_assert(false !== strpos($home_tpl, 'class="tap-blog-hero-video" muted loop playsinline preload="none"'), 'blog hero video uses preload="none"');
+$main_js = (string) file_get_contents($theme . '/assets/js/main.js');
+tap_t_assert(false !== strpos($main_js, "querySelector('.tap-blog-hero-video')") && false !== strpos($main_js, 'prefers-reduced-motion: reduce'), 'main.js plays the blog hero video only when allowed');
 tap_t_assert(false !== strpos($css, 'html.dark'), 'login stylesheet ships dark mode');
 tap_t_assert(false !== strpos($css, '100dvh'), 'login uses dynamic viewport units on mobile');
 tap_t_assert(false !== strpos($css, 'font-size: 16px'), 'login inputs use 16px on mobile (no iOS zoom)');

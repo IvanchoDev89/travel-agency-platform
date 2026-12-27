@@ -23907,3 +23907,11 @@ msgstr "Travellers followed"
 #: templates/social/traveler-profile.php
 msgid "Volver al inicio"
 msgstr "Back to home"
+
+#: includes/class-login-guard.php
+msgid "No se pudo completar el registro. Intenta de nuevo."
+msgstr "The registration could not be completed. Try again."
+
+#: includes/class-login-guard.php
+msgid "Demasiados intentos de registro. Espera unos minutos e inténtalo de nuevo."
+msgstr "Too many registration attempts. Wait a few minutes and try again."

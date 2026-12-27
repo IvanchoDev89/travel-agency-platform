@@ -1833,7 +1833,7 @@ endif;
                                     <button type="button" class="tap-destmap-item-btn" aria-expanded="false" aria-controls="tap-destmap-detail">
                                         <span class="tap-destmap-item-thumb">
                                             <?php if ($spot['img']): ?>
-                                                <img src="<?php echo esc_url($spot['img']); ?>" alt="" loading="lazy" decoding="async">
+                                                <img src="<?php echo esc_url(!empty($spot['thumb']) ? $spot['thumb'] : $spot['img']); ?>" alt="" width="48" height="48" loading="lazy" decoding="async">
                                             <?php else: ?>
                                                 <span class="tap-destmap-item-thumb-icon" aria-hidden="true"><?php echo self::spot_type_icon($spot['type']); // phpcs:ignore WordPress.Security.EscapeOutput -- fixed inline SVG. ?></span>
                                             <?php endif; ?>
@@ -1856,7 +1856,7 @@ endif;
                                     <button type="button" class="tap-destmap-item-btn" aria-expanded="false" aria-controls="tap-destmap-detail">
                                         <span class="tap-destmap-item-thumb">
                                             <?php if ($service['img']): ?>
-                                                <img src="<?php echo esc_url($service['img']); ?>" alt="" loading="lazy" decoding="async">
+                                                <img src="<?php echo esc_url(!empty($service['thumb']) ? $service['thumb'] : $service['img']); ?>" alt="" width="48" height="48" loading="lazy" decoding="async">
                                             <?php else: ?>
                                                 <span class="tap-destmap-item-thumb-icon tap-destmap-item-thumb-icon--service" aria-hidden="true"><?php echo self::service_type_icon($service['type']); // phpcs:ignore WordPress.Security.EscapeOutput -- fixed inline SVG. ?></span>
                                             <?php endif; ?>

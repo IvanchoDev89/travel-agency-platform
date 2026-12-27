@@ -200,6 +200,213 @@ $hero_gallery_count = count($hero_gallery_ids);
 
 <div class="tap-container" id="main-content">
     <div class="tap-acc-layout">
+    <div class="tap-acc-sidebar">
+      <div class="tap-acc-booking-widget tap-widget-accordion" id="tap-booking-widget">
+        <div class="tap-bw-header" id="tap-bw-toggle">
+          <button type="button" class="tap-bw-toggle-btn" aria-expanded="false" aria-controls="tap-bw-body">
+            <span><?php esc_html_e('Reservar este tour', 'travel-agency-platform'); ?></span>
+            <span class="tap-bw-toggle-icon" aria-hidden="true">▼</span>
+          </button>
+          <span class="tap-bw-price-amount"><?php echo esc_html(TAP_Currency::fmt0($price)); ?></span>
+          <span class="tap-bw-price-label"><?php echo esc_html($unit_label[$pt] ?? ''); ?></span>
+          <?php if ('tap_tour' === $pt): ?>
+            <?php $tour_deposit = (int) get_post_meta($id, '_tap_tour_deposit_pct', true); ?>
+            <?php if ($tour_deposit > 0 && $tour_deposit <= 100): ?>
+              <p class="tap-bw-deposit"><?php printf(esc_html__('Reserva hoy con un %s%% de depósito; el resto se paga después.', 'travel-agency-platform'), number_format_i18n($tour_deposit)); ?></p>
+            <?php endif; ?>
+            <?php
+            $tour_policy = TAP_Refunds::cancellation_policy('tap_tour', $id);
+            $tour_policies = TAP_Refunds::cancellation_policies();
+            if (isset($tour_policies[$tour_policy])):
+            ?>
+              <p class="tap-bw-policy"><?php echo esc_html__('Cancelación:', 'travel-agency-platform') . ' ' . esc_html($tour_policies[$tour_policy]); ?></p>
+            <?php endif; ?>
+          <?php endif; ?>
+        </div>
+
+        <div class="tap-bw-body">
+          <form id="tap-booking-form" class="tap-bw-form">
+            <div class="tap-hp-field" aria-hidden="true">
+              <input type="text" name="tap_hp" tabindex="-1" autocomplete="off" value="">
+            </div>
+            <input type="hidden" name="service_type" value="<?php echo esc_attr($pt); ?>">
+            <input type="hidden" name="service_id" value="<?php echo esc_attr($id); ?>">
+            <input type="hidden" name="referral_code" value="<?php echo esc_attr(class_exists('TAP_Customer_Referrals') ? TAP_Customer_Referrals::active_code() : ''); ?>">
+            <div class="tap-bw-field tap-bw-field-full" style="margin-bottom:8px;">
+                <label><?php esc_html_e('Código de cupón', 'travel-agency-platform'); ?></label>
+                <div class="tap-bw-coupon-input-row">
+                    <input type="text" name="coupon_code" id="bw-coupon-code" class="tap-input" placeholder="<?php esc_attr_e('Ingresa tu cupón', 'travel-agency-platform'); ?>">
+                    <button type="button" class="tap-btn tap-btn-sm" id="bw-apply-coupon"><?php esc_html_e('Aplicar', 'travel-agency-platform'); ?></button>
+                </div>
+                <span id="bw-coupon-status" class="tap-field-hint"></span>
+            </div>
+
+            <?php if ($needs_date): ?>
+            <?php if ('tap_tour' === $pt): ?>
+            <input type="hidden" name="slot_id" id="bw-slot-id" value="">
+            <div class="tap-bw-field">
+              <label><?php esc_html_e('Fecha del tour', 'travel-agency-platform'); ?></label>
+              <?php if ($tour_has_slots): ?>
+              <select name="bw_tour_date" id="bw-tour-date" class="tap-input" required>
+                <option value=""><?php esc_html_e('— Selecciona fecha —', 'travel-agency-platform'); ?></option>
+                <?php
+                $tour_slots_list = class_exists('TAP_Tour_Availability') ? TAP_Tour_Availability::slots_for('tap_tour', $id, current_time('Y-m-d')) : [];
+                $by_date = [];
+                foreach ($tour_slots_list as $tsl) {
+                    if ($tsl->is_blocked || TAP_Tour_Availability::is_in_past($tsl) || !TAP_Tour_Availability::has_free_seat($tsl)) continue;
+                    $by_date[$tsl->date][] = $tsl;
+                }
+                foreach (array_keys($by_date) as $dt): ?>
+                    <?php
+                    $slot_count = count($by_date[$dt]);
+                    $avail = 0;
+                    foreach ($by_date[$dt] as $_s) { if (!$_s->is_blocked) $avail++; }
+                    ?>
+                    <option value="<?php echo esc_attr($dt); ?>" <?php selected($prefill_date, $dt); ?>>
+                        <?php echo esc_html(date_i18n('D d M Y', strtotime($dt))); ?> · <?php echo (int) $avail; ?> <?php echo esc_html(_n('horario', 'horarios', $avail, 'travel-agency-platform')); ?>
+                    </option>
+                <?php endforeach; ?>
+              </select>
+              <?php else: ?>
+              <input type="date" name="bw_tour_date" id="bw-tour-date" class="tap-input" min="<?php echo esc_attr(current_time('Y-m-d')); ?>" value="<?php echo esc_attr($prefill_date); ?>" required>
+              <?php endif; ?>
+            </div>
+            <?php if ($tour_has_slots): ?>
+            <div class="tap-bw-field">
+              <label><?php esc_html_e('Horario', 'travel-agency-platform'); ?></label>
+              <select name="bw_tour_slot" id="bw-tour-slot" class="tap-input" required disabled>
+                <option value=""><?php esc_html_e('— Selecciona fecha primero —', 'travel-agency-platform'); ?></option>
+              </select>
+            </div>
+            <?php endif; ?>
+            <input type="hidden" name="check_in" id="bw-check-in" value="">
+            <input type="hidden" name="check_out" id="bw-check-out" value="">
+            <?php else: ?>
+            <div class="tap-bw-dates <?php echo $needs_out ? '' : 'tap-bw-single'; ?>">
+              <div class="tap-bw-field">
+                <label><?php echo 'tap_car_rental' === $pt ? __('Recogida', 'travel-agency-platform') : __('Fecha', 'travel-agency-platform'); ?></label>
+                <input type="date" name="check_in" id="bw-check-in" class="tap-input" min="<?php echo esc_attr(date('Y-m-d')); ?>">
+              </div>
+              <?php if ($needs_out): ?>
+              <div class="tap-bw-field">
+                <label><?php esc_html_e('Devolución', 'travel-agency-platform'); ?></label>
+                <input type="date" name="check_out" id="bw-check-out" class="tap-input" min="<?php echo esc_attr(date('Y-m-d', strtotime('+1 day'))); ?>">
+              </div>
+              <?php endif; ?>
+            </div>
+            <?php endif; ?>
+            <?php endif; ?>
+
+            <?php if ($needs_guests): ?>
+            <div class="tap-bw-guests">
+              <div class="tap-bw-field">
+                <label><?php esc_html_e('Adults', 'travel-agency-platform'); ?></label>
+                <input type="number" name="adults" id="bw-adults" class="tap-input" value="<?php echo esc_attr($prefill_adults); ?>" min="1" max="20">
+              </div>
+              <div class="tap-bw-field">
+                <label><?php esc_html_e('Children', 'travel-agency-platform'); ?></label>
+                <input type="number" name="children" id="bw-children" class="tap-input" value="<?php echo esc_attr($prefill_children); ?>" min="0" max="10">
+              </div>
+            </div>
+            <?php endif; ?>
+
+            <div class="tap-bw-guests tap-bw-guest-data">
+              <div class="tap-bw-field tap-bw-field-full">
+                <label><?php esc_html_e('Nombre del huésped principal', 'travel-agency-platform'); ?></label>
+                <input type="text" name="guest_name" id="bw-guest-name" class="tap-input" autocomplete="name" placeholder="<?php esc_attr_e('Tu nombre', 'travel-agency-platform'); ?>" value="<?php echo esc_attr(wp_get_current_user()->display_name ?? ''); ?>" <?php if (!is_user_logged_in()): ?>required<?php endif; ?>>
+              </div>
+              <div class="tap-bw-field">
+                <label><?php esc_html_e('Email de contacto', 'travel-agency-platform'); ?></label>
+                <input type="email" name="guest_email" id="bw-guest-email" class="tap-input" autocomplete="email" value="<?php echo esc_attr(wp_get_current_user()->user_email ?? ''); ?>" <?php if (!is_user_logged_in()): ?>required<?php endif; ?>>
+              </div>
+              <div class="tap-bw-field">
+                <label><?php esc_html_e('Teléfono', 'travel-agency-platform'); ?></label>
+                <input type="tel" name="guest_phone" id="bw-guest-phone" class="tap-input" autocomplete="tel" placeholder="<?php esc_attr_e('Opcional', 'travel-agency-platform'); ?>">
+              </div>
+            </div>
+
+            <?php if ('tap_tour' === $pt && class_exists('TAP_Service_Extras')): ?>
+            <div class="tap-bw-field tap-bw-field-full">
+                <?php echo TAP_Service_Extras::render_selector('tap_tour', $id); ?>
+            </div>
+            <?php endif; ?>
+            <?php
+            $private_price = (float) get_post_meta($id, '_tap_tour_private_price', true);
+            $private_enabled = get_post_meta($id, '_tap_tour_private', true);
+            if ('tap_tour' === $pt && $private_enabled && $private_price > 0):
+            ?>
+            <div class="tap-bw-field tap-bw-field-full">
+                <label class="tap-check-label">
+                    <input type="checkbox" name="private_upgrade" value="1" id="bw-private-upgrade" data-price="<?php echo esc_attr($private_price); ?>">
+                    <?php printf(esc_html__('Convertir a tour privado (%s)', 'travel-agency-platform'), esc_html(TAP_Currency::fmt($private_price))); ?>
+                </label>
+                <span class="tap-field-hint"><?php esc_html_e('Precio total del grupo, no por persona.', 'travel-agency-platform'); ?></span>
+            </div>
+            <?php endif; ?>
+
+            <?php if (class_exists('TAP_Travel_Insurance')): ?>
+                <div class="tap-bw-field tap-bw-field-full"><?php echo TAP_Travel_Insurance::render_options(0); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in renderer ?></div>
+            <?php endif; ?>
+
+            <div class="tap-bw-total" id="bw-total" style="display:none;">
+              <div class="tap-bw-total-row tap-bw-referral-row" id="bw-referral" style="display:none;">
+                <span><?php esc_html_e('Descuento referido', 'travel-agency-platform'); ?></span>
+                <span id="bw-referral-amount">$0</span>
+              </div>
+              <div class="tap-bw-total-row tap-bw-coupon-row" id="bw-coupon" style="display:none;">
+                <span><?php esc_html_e('Descuento cupón', 'travel-agency-platform'); ?></span>
+                <span id="bw-coupon-amount">$0</span>
+              </div>
+              <div class="tap-bw-total-row tap-bw-total-final">
+                <span><?php esc_html_e('Total', 'travel-agency-platform'); ?></span>
+                <span id="bw-total-amount">$0</span>
+              </div>
+              <div class="tap-capacity-note" id="bw-capacity" style="display:none;"></div>
+            </div>
+
+            <div class="tap-bw-actions tap-bw-consent">
+              <label class="tap-check-label tap-privacy-consent">
+                <input type="checkbox" name="tap_privacy_consent" value="1" required>
+                <span class="tap-privacy-consent-text"><?php printf(__('Acepto el <a href="%s" target="_blank" rel="noopener">Aviso de Privacidad</a> y consiento el tratamiento de mis datos personales para gestionar esta solicitud.', 'travel-agency-platform'), esc_url(TAP_Privacy::policy_url())); ?></span>
+              </label>
+            </div>
+
+            <div class="tap-bw-actions">
+            <?php if ('tap_tour' === $pt && class_exists('TAP_Waiver') && TAP_Waiver::is_required('tap_tour', $id)): ?>
+            <div class="tap-bw-field tap-bw-field-full">
+                <p class="tap-bw-hint"><?php esc_html_e('Esta actividad requiere firmar un waiver. Se pedirá después de la reserva.', 'travel-agency-platform'); ?></p>
+            </div>
+            <?php endif; ?>
+              <div class="tap-booking-message" id="bw-form-message" role="alert" aria-live="assertive" tabindex="-1"></div>
+              <button type="submit" class="tap-btn tap-btn-primary tap-btn-block" id="bw-submit" disabled>
+                <?php echo TAP_Booking::booking_mode($pt, $id) === 'request' ? esc_html__('Solicitar reserva', 'travel-agency-platform') : esc_html__('Book Now', 'travel-agency-platform'); ?>
+              </button>
+            </div>
+          </form>
+
+          <div class="tap-bw-footer">
+            <?php if (TAP_Booking::booking_mode($pt, $id) === 'request'): ?>
+              <p><?php esc_html_e('You won\'t be charged yet', 'travel-agency-platform'); ?></p>
+            <?php else: ?>
+              <?php
+              $tap_gateways = [];
+              if (class_exists('TAP_Onvo') && TAP_Onvo::is_ready()) $tap_gateways[] = 'Onvo Pay';
+              if (class_exists('TAP_PayPal') && TAP_PayPal::is_ready()) $tap_gateways[] = 'PayPal';
+              ?>
+              <?php if ($tap_gateways): ?>
+                <p><?php printf(esc_html__('Pago seguro con %s.', 'travel-agency-platform'), esc_html(implode(' / ', $tap_gateways))); ?></p>
+              <?php else: ?>
+                <p><?php esc_html_e('Completa el pago en el siguiente paso.', 'travel-agency-platform'); ?></p>
+              <?php endif; ?>
+            <?php endif; ?>
+          </div>
+        </div>
+        <?php if ($agency): ?>
+          <?php echo do_shortcode('[tap_lead_form agency="' . (int) $agency->ID . '" service="' . (int) $id . '"]'); ?>
+        <?php endif; ?>
+      </div>
+    </div>
+
     <div class="tap-acc-main">
       <div class="tap-acc-content">
         <h2><?php esc_html_e('Sobre esta experiencia', 'travel-agency-platform'); ?></h2>
@@ -510,213 +717,6 @@ $hero_gallery_count = count($hero_gallery_ids);
         <?php endif; endif; ?>
 
 <?php get_template_part('templates/partials/service-reviews'); ?>
-      </div>
-    </div>
-
-    <div class="tap-acc-sidebar">
-      <div class="tap-acc-booking-widget tap-widget-accordion" id="tap-booking-widget">
-        <div class="tap-bw-header" id="tap-bw-toggle">
-          <button type="button" class="tap-bw-toggle-btn" aria-expanded="false" aria-controls="tap-bw-body">
-            <span><?php esc_html_e('Reservar este tour', 'travel-agency-platform'); ?></span>
-            <span class="tap-bw-toggle-icon" aria-hidden="true">▼</span>
-          </button>
-          <span class="tap-bw-price-amount"><?php echo esc_html(TAP_Currency::fmt0($price)); ?></span>
-          <span class="tap-bw-price-label"><?php echo esc_html($unit_label[$pt] ?? ''); ?></span>
-          <?php if ('tap_tour' === $pt): ?>
-            <?php $tour_deposit = (int) get_post_meta($id, '_tap_tour_deposit_pct', true); ?>
-            <?php if ($tour_deposit > 0 && $tour_deposit <= 100): ?>
-              <p class="tap-bw-deposit"><?php printf(esc_html__('Reserva hoy con un %s%% de depósito; el resto se paga después.', 'travel-agency-platform'), number_format_i18n($tour_deposit)); ?></p>
-            <?php endif; ?>
-            <?php
-            $tour_policy = TAP_Refunds::cancellation_policy('tap_tour', $id);
-            $tour_policies = TAP_Refunds::cancellation_policies();
-            if (isset($tour_policies[$tour_policy])):
-            ?>
-              <p class="tap-bw-policy"><?php echo esc_html__('Cancelación:', 'travel-agency-platform') . ' ' . esc_html($tour_policies[$tour_policy]); ?></p>
-            <?php endif; ?>
-          <?php endif; ?>
-        </div>
-
-        <div class="tap-bw-body">
-          <form id="tap-booking-form" class="tap-bw-form">
-            <div class="tap-hp-field" aria-hidden="true">
-              <input type="text" name="tap_hp" tabindex="-1" autocomplete="off" value="">
-            </div>
-            <input type="hidden" name="service_type" value="<?php echo esc_attr($pt); ?>">
-            <input type="hidden" name="service_id" value="<?php echo esc_attr($id); ?>">
-            <input type="hidden" name="referral_code" value="<?php echo esc_attr(class_exists('TAP_Customer_Referrals') ? TAP_Customer_Referrals::active_code() : ''); ?>">
-            <div class="tap-bw-field tap-bw-field-full" style="margin-bottom:8px;">
-                <label><?php esc_html_e('Código de cupón', 'travel-agency-platform'); ?></label>
-                <div class="tap-bw-coupon-input-row">
-                    <input type="text" name="coupon_code" id="bw-coupon-code" class="tap-input" placeholder="<?php esc_attr_e('Ingresa tu cupón', 'travel-agency-platform'); ?>">
-                    <button type="button" class="tap-btn tap-btn-sm" id="bw-apply-coupon"><?php esc_html_e('Aplicar', 'travel-agency-platform'); ?></button>
-                </div>
-                <span id="bw-coupon-status" class="tap-field-hint"></span>
-            </div>
-
-            <?php if ($needs_date): ?>
-            <?php if ('tap_tour' === $pt): ?>
-            <input type="hidden" name="slot_id" id="bw-slot-id" value="">
-            <div class="tap-bw-field">
-              <label><?php esc_html_e('Fecha del tour', 'travel-agency-platform'); ?></label>
-              <?php if ($tour_has_slots): ?>
-              <select name="bw_tour_date" id="bw-tour-date" class="tap-input" required>
-                <option value=""><?php esc_html_e('— Selecciona fecha —', 'travel-agency-platform'); ?></option>
-                <?php
-                $tour_slots_list = class_exists('TAP_Tour_Availability') ? TAP_Tour_Availability::slots_for('tap_tour', $id, current_time('Y-m-d')) : [];
-                $by_date = [];
-                foreach ($tour_slots_list as $tsl) {
-                    if ($tsl->is_blocked || TAP_Tour_Availability::is_in_past($tsl) || !TAP_Tour_Availability::has_free_seat($tsl)) continue;
-                    $by_date[$tsl->date][] = $tsl;
-                }
-                foreach (array_keys($by_date) as $dt): ?>
-                    <?php
-                    $slot_count = count($by_date[$dt]);
-                    $avail = 0;
-                    foreach ($by_date[$dt] as $_s) { if (!$_s->is_blocked) $avail++; }
-                    ?>
-                    <option value="<?php echo esc_attr($dt); ?>" <?php selected($prefill_date, $dt); ?>>
-                        <?php echo esc_html(date_i18n('D d M Y', strtotime($dt))); ?> · <?php echo (int) $avail; ?> <?php echo esc_html(_n('horario', 'horarios', $avail, 'travel-agency-platform')); ?>
-                    </option>
-                <?php endforeach; ?>
-              </select>
-              <?php else: ?>
-              <input type="date" name="bw_tour_date" id="bw-tour-date" class="tap-input" min="<?php echo esc_attr(current_time('Y-m-d')); ?>" value="<?php echo esc_attr($prefill_date); ?>" required>
-              <?php endif; ?>
-            </div>
-            <?php if ($tour_has_slots): ?>
-            <div class="tap-bw-field">
-              <label><?php esc_html_e('Horario', 'travel-agency-platform'); ?></label>
-              <select name="bw_tour_slot" id="bw-tour-slot" class="tap-input" required disabled>
-                <option value=""><?php esc_html_e('— Selecciona fecha primero —', 'travel-agency-platform'); ?></option>
-              </select>
-            </div>
-            <?php endif; ?>
-            <input type="hidden" name="check_in" id="bw-check-in" value="">
-            <input type="hidden" name="check_out" id="bw-check-out" value="">
-            <?php else: ?>
-            <div class="tap-bw-dates <?php echo $needs_out ? '' : 'tap-bw-single'; ?>">
-              <div class="tap-bw-field">
-                <label><?php echo 'tap_car_rental' === $pt ? __('Recogida', 'travel-agency-platform') : __('Fecha', 'travel-agency-platform'); ?></label>
-                <input type="date" name="check_in" id="bw-check-in" class="tap-input" min="<?php echo esc_attr(date('Y-m-d')); ?>">
-              </div>
-              <?php if ($needs_out): ?>
-              <div class="tap-bw-field">
-                <label><?php esc_html_e('Devolución', 'travel-agency-platform'); ?></label>
-                <input type="date" name="check_out" id="bw-check-out" class="tap-input" min="<?php echo esc_attr(date('Y-m-d', strtotime('+1 day'))); ?>">
-              </div>
-              <?php endif; ?>
-            </div>
-            <?php endif; ?>
-            <?php endif; ?>
-
-            <?php if ($needs_guests): ?>
-            <div class="tap-bw-guests">
-              <div class="tap-bw-field">
-                <label><?php esc_html_e('Adults', 'travel-agency-platform'); ?></label>
-                <input type="number" name="adults" id="bw-adults" class="tap-input" value="<?php echo esc_attr($prefill_adults); ?>" min="1" max="20">
-              </div>
-              <div class="tap-bw-field">
-                <label><?php esc_html_e('Children', 'travel-agency-platform'); ?></label>
-                <input type="number" name="children" id="bw-children" class="tap-input" value="<?php echo esc_attr($prefill_children); ?>" min="0" max="10">
-              </div>
-            </div>
-            <?php endif; ?>
-
-            <div class="tap-bw-guests tap-bw-guest-data">
-              <div class="tap-bw-field tap-bw-field-full">
-                <label><?php esc_html_e('Nombre del huésped principal', 'travel-agency-platform'); ?></label>
-                <input type="text" name="guest_name" id="bw-guest-name" class="tap-input" autocomplete="name" placeholder="<?php esc_attr_e('Tu nombre', 'travel-agency-platform'); ?>" value="<?php echo esc_attr(wp_get_current_user()->display_name ?? ''); ?>" <?php if (!is_user_logged_in()): ?>required<?php endif; ?>>
-              </div>
-              <div class="tap-bw-field">
-                <label><?php esc_html_e('Email de contacto', 'travel-agency-platform'); ?></label>
-                <input type="email" name="guest_email" id="bw-guest-email" class="tap-input" autocomplete="email" value="<?php echo esc_attr(wp_get_current_user()->user_email ?? ''); ?>" <?php if (!is_user_logged_in()): ?>required<?php endif; ?>>
-              </div>
-              <div class="tap-bw-field">
-                <label><?php esc_html_e('Teléfono', 'travel-agency-platform'); ?></label>
-                <input type="tel" name="guest_phone" id="bw-guest-phone" class="tap-input" autocomplete="tel" placeholder="<?php esc_attr_e('Opcional', 'travel-agency-platform'); ?>">
-              </div>
-            </div>
-
-            <?php if ('tap_tour' === $pt && class_exists('TAP_Service_Extras')): ?>
-            <div class="tap-bw-field tap-bw-field-full">
-                <?php echo TAP_Service_Extras::render_selector('tap_tour', $id); ?>
-            </div>
-            <?php endif; ?>
-            <?php
-            $private_price = (float) get_post_meta($id, '_tap_tour_private_price', true);
-            $private_enabled = get_post_meta($id, '_tap_tour_private', true);
-            if ('tap_tour' === $pt && $private_enabled && $private_price > 0):
-            ?>
-            <div class="tap-bw-field tap-bw-field-full">
-                <label class="tap-check-label">
-                    <input type="checkbox" name="private_upgrade" value="1" id="bw-private-upgrade" data-price="<?php echo esc_attr($private_price); ?>">
-                    <?php printf(esc_html__('Convertir a tour privado (%s)', 'travel-agency-platform'), esc_html(TAP_Currency::fmt($private_price))); ?>
-                </label>
-                <span class="tap-field-hint"><?php esc_html_e('Precio total del grupo, no por persona.', 'travel-agency-platform'); ?></span>
-            </div>
-            <?php endif; ?>
-
-            <?php if (class_exists('TAP_Travel_Insurance')): ?>
-                <div class="tap-bw-field tap-bw-field-full"><?php echo TAP_Travel_Insurance::render_options(0); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in renderer ?></div>
-            <?php endif; ?>
-
-            <div class="tap-bw-total" id="bw-total" style="display:none;">
-              <div class="tap-bw-total-row tap-bw-referral-row" id="bw-referral" style="display:none;">
-                <span><?php esc_html_e('Descuento referido', 'travel-agency-platform'); ?></span>
-                <span id="bw-referral-amount">$0</span>
-              </div>
-              <div class="tap-bw-total-row tap-bw-coupon-row" id="bw-coupon" style="display:none;">
-                <span><?php esc_html_e('Descuento cupón', 'travel-agency-platform'); ?></span>
-                <span id="bw-coupon-amount">$0</span>
-              </div>
-              <div class="tap-bw-total-row tap-bw-total-final">
-                <span><?php esc_html_e('Total', 'travel-agency-platform'); ?></span>
-                <span id="bw-total-amount">$0</span>
-              </div>
-              <div class="tap-capacity-note" id="bw-capacity" style="display:none;"></div>
-            </div>
-
-            <div class="tap-bw-actions tap-bw-consent">
-              <label class="tap-check-label tap-privacy-consent">
-                <input type="checkbox" name="tap_privacy_consent" value="1" required>
-                <span class="tap-privacy-consent-text"><?php printf(__('Acepto el <a href="%s" target="_blank" rel="noopener">Aviso de Privacidad</a> y consiento el tratamiento de mis datos personales para gestionar esta solicitud.', 'travel-agency-platform'), esc_url(TAP_Privacy::policy_url())); ?></span>
-              </label>
-            </div>
-
-            <div class="tap-bw-actions">
-            <?php if ('tap_tour' === $pt && class_exists('TAP_Waiver') && TAP_Waiver::is_required('tap_tour', $id)): ?>
-            <div class="tap-bw-field tap-bw-field-full">
-                <p class="tap-bw-hint"><?php esc_html_e('Esta actividad requiere firmar un waiver. Se pedirá después de la reserva.', 'travel-agency-platform'); ?></p>
-            </div>
-            <?php endif; ?>
-              <div class="tap-booking-message" id="bw-form-message" role="alert" aria-live="assertive" tabindex="-1"></div>
-              <button type="submit" class="tap-btn tap-btn-primary tap-btn-block" id="bw-submit" disabled>
-                <?php echo TAP_Booking::booking_mode($pt, $id) === 'request' ? esc_html__('Solicitar reserva', 'travel-agency-platform') : esc_html__('Book Now', 'travel-agency-platform'); ?>
-              </button>
-            </div>
-          </form>
-
-          <div class="tap-bw-footer">
-            <?php if (TAP_Booking::booking_mode($pt, $id) === 'request'): ?>
-              <p><?php esc_html_e('You won\'t be charged yet', 'travel-agency-platform'); ?></p>
-            <?php else: ?>
-              <?php
-              $tap_gateways = [];
-              if (class_exists('TAP_Onvo') && TAP_Onvo::is_ready()) $tap_gateways[] = 'Onvo Pay';
-              if (class_exists('TAP_PayPal') && TAP_PayPal::is_ready()) $tap_gateways[] = 'PayPal';
-              ?>
-              <?php if ($tap_gateways): ?>
-                <p><?php printf(esc_html__('Pago seguro con %s.', 'travel-agency-platform'), esc_html(implode(' / ', $tap_gateways))); ?></p>
-              <?php else: ?>
-                <p><?php esc_html_e('Completa el pago en el siguiente paso.', 'travel-agency-platform'); ?></p>
-              <?php endif; ?>
-            <?php endif; ?>
-          </div>
-        </div>
-        <?php if ($agency): ?>
-          <?php echo do_shortcode('[tap_lead_form agency="' . (int) $agency->ID . '" service="' . (int) $id . '"]'); ?>
-        <?php endif; ?>
       </div>
     </div>
   </div>

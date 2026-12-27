@@ -592,3 +592,26 @@ if ('serviceWorker' in navigator) {
     }
     input.addEventListener('input', apply);
 })();
+
+/* Blog hero: play the background video only on desktop, without reduced
+   motion or Save-Data. home.php ships preload="none" + poster so mobile and
+   data-saver visitors never download the MP4. */
+(function () {
+    function initBlogVideo() {
+        var video = document.querySelector('.tap-blog-hero-video');
+        if (!video) { return; }
+        var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        var small  = window.matchMedia && window.matchMedia('(max-width: 768px)').matches;
+        var save   = navigator.connection && navigator.connection.saveData;
+        if (reduce || small || save) { return; }
+        var play = video.play();
+        if (play && typeof play.catch === 'function') {
+            play.catch(function () { /* Poster stays visible if autoplay is blocked. */ });
+        }
+    }
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initBlogVideo);
+    } else {
+        initBlogVideo();
+    }
+})();

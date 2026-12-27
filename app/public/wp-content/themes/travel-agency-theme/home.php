@@ -27,7 +27,7 @@ if ($blog_page) {
 ?>
 <header class="tap-page-header tap-blog-hero tap-blog-hero--video"<?php if ($blog_bg && !$blog_video) : ?> style="background-image:url('<?php echo esc_url($blog_bg); ?>');"<?php endif; ?>>
     <?php if ($blog_video) : ?>
-        <video class="tap-blog-hero-video" autoplay muted loop playsinline preload="metadata" <?php if ($blog_bg) : ?>poster="<?php echo esc_url($blog_bg); ?>"<?php endif; ?>>
+        <video class="tap-blog-hero-video" muted loop playsinline preload="none" <?php if ($blog_bg) : ?>poster="<?php echo esc_url($blog_bg); ?>"<?php endif; ?>>
             <source src="<?php echo esc_url($blog_video); ?>" type="video/mp4">
         </video>
         <div class="tap-blog-hero-overlay"></div>

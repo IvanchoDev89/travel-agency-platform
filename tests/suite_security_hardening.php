@@ -285,6 +285,28 @@ tap_t_assert('provider' === TAP_Site_Hardening::remove_users_sitemap('provider',
 $infra_nginx = (string) file_get_contents(dirname(__DIR__) . '/infra/nginx/site.conf.hbs');
 tap_t_assert(false !== strpos($infra_nginx, 'location ^~ /wp-content/uploads/tap-private/'), 'reference nginx denies the private uploads directory');
 tap_t_assert(false !== strpos($infra_nginx, 'location = /xmlrpc.php'), 'reference nginx denies xmlrpc.php');
+$infra_nginx_conf = (string) file_get_contents(dirname(__DIR__) . '/infra/nginx/nginx.conf.hbs');
+tap_t_assert(false !== strpos($infra_nginx_conf, 'application/x-javascript'), 'reference nginx compresses JS served as application/x-javascript');
+tap_t_assert(false !== has_filter('registration_errors', ['TAP_Login_Guard', 'limit_registration']), 'registration errors filter is hooked');
+$reg_prev_post = $_POST;
+$_POST['tap_hp_register'] = 'http://spam.example';
+$reg_errors = TAP_Login_Guard::limit_registration(new WP_Error(), 'bot', 'bot@example.test');
+$_POST = $reg_prev_post;
+tap_t_assert(in_array('tap_register_honeypot', $reg_errors->get_error_codes(), true), 'registration honeypot is rejected');
+$reg_ip = $_SERVER['REMOTE_ADDR'] ?? null;
+$_SERVER['REMOTE_ADDR'] = '198.51.100.77';
+$reg_key = TAP_Rate_Limit::key('register', '');
+global $wpdb;
+$wpdb->delete($wpdb->options, ['option_name' => '_transient_' . $reg_key]);
+$wpdb->delete($wpdb->options, ['option_name' => '_transient_timeout_' . $reg_key]);
+$reg_last = null;
+for ($reg_i = 1; $reg_i <= 6; $reg_i++) {
+    $reg_last = TAP_Login_Guard::limit_registration(new WP_Error(), 'u' . $reg_i, 'u' . $reg_i . '@example.test');
+}
+tap_t_assert(in_array('tap_register_throttled', $reg_last->get_error_codes(), true), 'public registration is throttled per IP');
+$wpdb->delete($wpdb->options, ['option_name' => '_transient_' . $reg_key]);
+$wpdb->delete($wpdb->options, ['option_name' => '_transient_timeout_' . $reg_key]);
+if (null === $reg_ip) { unset($_SERVER['REMOTE_ADDR']); } else { $_SERVER['REMOTE_ADDR'] = $reg_ip; }
 
 /* --- 13) audit priority-1 fixes (F-02/F-04/F-05/F-06) ---------------------- */
 $search_req = new WP_REST_Request('GET', '/wp/v2/search');

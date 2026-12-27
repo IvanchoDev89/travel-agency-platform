@@ -5125,3 +5125,12 @@ html.dark .tap-extra-price small { color: #94a3b8; }
 
 /* Tour meeting-point map (was inline styles) */
 #tap-tour-map { height: 320px; border-radius: 8px; overflow: hidden; margin-top: 12px; display: none; }
+
+/* Tour detail: sidebar is first in the DOM (prevents the mobile layout shift)
+   and the desktop grid keeps the main content on the left. */
+.tap-acc-layout > .tap-acc-main { grid-column: 1; grid-row: 1; }
+.tap-acc-layout > .tap-acc-sidebar { grid-column: 2; grid-row: 1; }
+@media (max-width: 1024px) {
+  .tap-acc-layout > .tap-acc-main,
+  .tap-acc-layout > .tap-acc-sidebar { grid-column: auto; grid-row: auto; }
+}

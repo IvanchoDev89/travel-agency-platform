@@ -29,6 +29,10 @@ get_header();
             </header>
 
             <form name="registerform" id="registerform" class="tap-form" action="<?php echo esc_url(site_url('wp-login.php?action=register', 'login_post')); ?>" method="post">
+                <div class="tap-hp-field" aria-hidden="true">
+                    <label for="tap-hp-register">Website</label>
+                    <input type="text" id="tap-hp-register" name="tap_hp_register" tabindex="-1" autocomplete="off">
+                </div>
                 <div class="tap-input-group">
                     <label for="user_login"><?php esc_html_e('Nombre de usuario o correo electrónico', 'travel-agency-platform'); ?></label>
                     <input type="text" name="user_login" id="user_login" class="tap-input" autocomplete="username" required value="<?php echo esc_attr(sanitize_email(wp_unslash($_GET['email'] ?? ''))); ?>">

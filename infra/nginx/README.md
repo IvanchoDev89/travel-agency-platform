@@ -22,6 +22,9 @@ on 2026-11-19:
   handlers.
 - `location = /readme.html`, `/license.txt` and `/wp-config-sample.php`
   denied
+- gzip enabled for text assets including `application/x-javascript` (the mime
+  type WordPress/Local assigns to `.js`; without it every JS file is served
+  uncompressed)
 
 To reapply to a LocalWP site, copy them into `<site>/conf/nginx/` (the
 `{{...}}` placeholders are filled by Local when the site starts), then run

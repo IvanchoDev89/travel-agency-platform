@@ -98,3 +98,18 @@ impacto y esfuerzo. No reemplaza a los informes específicos:
 4. ¿Los seguidores de un perfil son visibles para cualquiera o solo el contador?
 5. ¿El perfil público se mantiene opt-in (privado por defecto) como está implementado?
 6. ¿Se permite subir avatar propio o seguimos con Gravatar en el MVP?
+
+---
+
+## Progreso (2026-12-27) — plugin 1.39.33 / tema 2.0.61
+
+Completado y verificado en este bloque:
+- **S1 (parcial):** registro público con honeypot (`tap_hp_register`) y límite de 5 registros/hora por IP (`TAP_Login_Guard::limit_registration()`). Se mantiene `users_can_register=1`.
+- **P1:** gzip de JS en nginx (`application/x-javascript`), Local + referencia `infra/nginx/nginx.conf.hbs`.
+- **P2:** video de login sin `autoplay` en HTML y con `preload="none"`; en móvil no descarga el MP4 (20,8 MB → 0,7 MB de página).
+- **P3:** blog sin autoplay en HTML + `main.js` reproduce solo en escritorio/sin reduced-motion/Save-Data; pool del hero local reducido a los clips de 3,13 MB y 1,05 MB (los de 11,6/13,8 MB se sacaron de rotación).
+- **P4:** orden DOM sidebar→main en `single-tap_tour.php` + grid areas en escritorio; CLS móvil del tour 0,000 (era 0,18–0,36).
+- **P5:** miniaturas `thumbnail` en la lista de Destinos; imágenes 2,22 MB → 192 KB.
+- **P6:** `TAP_Perf_Budget` ya no escribe `tap_public_perf` en cada vista pública (opt-in con `TAP_PERF_PUBLIC` o filtro `tap_perf_record_public`).
+
+Sigue pendiente: S2/S3/S5 (producción), S4 (CSP enforce), P7 (cachear páginas con más consultas), P8 (JS admin), Fases 2 y 3 de comunidad, Sprint 5 (limpieza de fixtures, QR local, script inline de push, docs/ayuda).

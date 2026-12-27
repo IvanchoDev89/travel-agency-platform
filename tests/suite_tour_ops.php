@@ -211,7 +211,9 @@ tap_t_assert(false !== strpos($tour_tpl, "'id' => 'tap-tour-hero-img'") && false
 tap_t_assert(false !== strpos($tour_tpl, 'tap-tour-hero-nav') && false !== strpos($tour_tpl, 'tap-tour-hero-counter'), 'tour hero renders gallery arrows and counter');
 tap_t_assert(false !== strpos($tour_tpl, "'gallery'     =>"), 'tour template passes the gallery to the JS config');
 tap_t_assert(false !== strpos($tour_detail_js, 'tap-tour-gallery-modal') && false !== strpos($tour_detail_js, 'data-tap-gallery-index'), 'tour-detail.js drives the gallery and lightbox');
+tap_t_assert(false !== strpos($tour_tpl, 'class="tap-acc-sidebar"') && false !== strpos($tour_tpl, 'class="tap-acc-main"') && strpos($tour_tpl, 'class="tap-acc-sidebar"') < strpos($tour_tpl, 'class="tap-acc-main"'), 'tour template outputs the booking sidebar before the main content (no mobile layout shift)');
 $public_css = (string) file_get_contents(dirname(__DIR__) . '/app/public/wp-content/plugins/travel-agency-platform/assets/css/public.css');
+tap_t_assert(false !== strpos($public_css, '.tap-acc-layout > .tap-acc-main { grid-column: 1; grid-row: 1; }') && false !== strpos($public_css, '.tap-acc-layout > .tap-acc-sidebar { grid-column: 2; grid-row: 1; }'), 'tour desktop grid keeps main on the left after the DOM swap');
 tap_t_assert(1 === substr_count($tour_tpl, "render_selector('tap_tour', \$id)"), 'tour extras selector renders once, inside the booking form');
 tap_t_assert(false === strpos($tour_tpl, 'tap-tour-mobile-cta'), 'tour hero no longer duplicates the fixed mobile booking bar');
 tap_t_assert(false !== strpos($tour_tpl, 'tap-tour-hero-thumbs" role="group"'), 'gallery thumbs use a button group, not a tablist');

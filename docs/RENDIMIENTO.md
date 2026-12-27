@@ -239,3 +239,31 @@ Centro de soporte) estuvo por debajo de 20 ms.
 8. **Base local**: contiene ~7.000 tours de fixtures de test; eso explica las consultas que
    examinan 10-14k filas. En producción con catálogo real ese costo debería ser menor, pero
    conviene revisarlo con datos reales.
+
+## 9. Segunda medición (2026-12-27): optimizaciones aplicadas
+
+Cambios aplicados en las versiones 1.39.33 (plugin) / 2.0.61 (tema):
+
+| Optimización | Antes (medido) | Después (medido) |
+|---|---|---|
+| Gzip de JS en nginx (`application/x-javascript`) | `public.js` 37,3 KB, `jquery.min.js` 85,5 KB, `main.js` 22,0 KB sin comprimir | 8,8 KB, 30,6 KB, 5,5 KB (cabecera `Content-Encoding: gzip`) |
+| Login móvil (390px, CPU 4x) | 20.873,8 KB de transferencia; video MP4 de 12,1 MB iniciado automáticamente | 701,2 KB totales; 84 KB de video (solo poster); video pausado |
+| Login escritorio | 1.804,5 KB; video autoplay | 705,3 KB en la carga inicial; el video se reproduce al llamar `play()` desde `login.js` (`currentTime` 1,38 s a los 1,5 s) |
+| Blog móvil | 1.093 KB de video autoplay | 23 KB de póster, sin descargar el MP4 |
+| Blog escritorio | 1.093 KB de video autoplay | Video sigue reproduciéndose (1,12 MB) solo en escritorio |
+| CLS móvil detalle de tour (3 corridas) | 0,181 / 0,286 / 0,358 | **0,000** en ambos tours |
+| Detalle de tour escritorio | 530,7 KB | 405,7 KB |
+| Destinos | 47 imágenes = 2.225,4 KB; total 2.729,8 KB | 47 miniaturas `150x150` = 192 KB; total 450,1 KB |
+| Inicio (hero pool) | 4 videos: 1,05 / 3,28 / 11,6 / 13,8 MB (Inicio podía pesar 4–17 MB) | 2 videos: 1,05 / 3,13 MB (máximo ~4 MB) |
+| `TAP_Perf_Budget` en vista pública | Escribe `tap_public_perf` en cada request (~5,98 ms) | No escribe por defecto (opt-in con `TAP_PERF_PUBLIC` o filtro `tap_perf_record_public`) |
+| Registro público | Sin límite ni honeypot | Honeypot + rate limit 5/hora por IP (6.º intento rechazado) |
+
+Nota: los tiempos absolutos de TTFB/FCP varían con la carga de la máquina local
+(load average ~3–5 durante las pruebas). Los tamaños de transferencia, bytes de
+video, CLS y conteos de requests son deterministas y son la base de la tabla.
+
+### Pendientes de rendimiento
+- Comprimir los videos del hero a clips web de ~1 MB (no hay `ffmpeg` en este entorno).
+- Cachear las vistas con más consultas (`/tours/` 97, Inicio 82, Soporte 73).
+- Evaluar desencolar `wp-commands`/block-editor en pantallas admin propias (5,9 MB de JS de WP 7.2 core).
+- Re-medir en producción con red real y throttling (Lighthouse/WebPageTest) para validar LCP.
