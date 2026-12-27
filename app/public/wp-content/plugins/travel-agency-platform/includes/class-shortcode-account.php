@@ -62,6 +62,7 @@ class TAP_Shortcode_Account {
         }
         wp_enqueue_style('tap-agency-profile', TAP_PLUGIN_URL . 'assets/css/agency-profile.css', ['tap-public'], TAP_VERSION);
         wp_enqueue_script('tap-agency-profile', TAP_PLUGIN_URL . 'assets/js/agency-profile.js', [], TAP_VERSION, true);
+        if (class_exists('TAP_Social_Profiles')) { TAP_Social_Profiles::enqueue_assets(); }
 
         $verified    = (bool) get_post_meta($agency_id, '_tap_agency_verified', true);
         // A badge is a trust signal: require real identity documents reviewed
@@ -212,11 +213,15 @@ $rating_count = 0;
                             <?php if ($leads_count > 0): ?>
                                 <span class="tap-agency-badge tap-agency-badge--leads"><?php echo (int) $leads_count; ?> <?php esc_html_e('consultas', 'travel-agency-platform'); ?></span>
                             <?php endif; ?>
+                            <?php if (class_exists('TAP_Follows')): $agency_followers = TAP_Follows::count_followers('agency', (int) $agency_id); ?>
+                                <span class="tap-agency-badge tap-agency-badge--followers">&#9829; <?php echo TAP_Follows::count_html('agency', (int) $agency_id); ?> <?php echo esc_html(_n('seguidor', 'seguidores', (int) $agency_followers, 'travel-agency-platform')); ?></span>
+                            <?php endif; ?>
                         </div>
                         <?php if ($agency->post_content): ?>
                             <p class="tap-agency-hero-desc"><?php echo esc_html($agency->post_content); ?></p>
                         <?php endif; ?>
                         <div class="tap-agency-hero-ctas">
+                            <?php if (class_exists('TAP_Follows')) { echo TAP_Follows::button('agency', (int) $agency_id); } ?>
                             <a href="#contacto" class="tap-btn tap-btn-primary tap-btn-sm"><?php esc_html_e('Solicitar cotización', 'travel-agency-platform'); ?></a>
                             <?php if ($email): ?><a href="mailto:<?php echo esc_attr($email); ?>" class="tap-btn tap-btn-sm"><?php esc_html_e('Email', 'travel-agency-platform'); ?></a><?php endif; ?>
                             <?php if ($phone): ?><a href="tel:<?php echo esc_attr($phone); ?>" class="tap-btn tap-btn-sm"><?php esc_html_e('Llamar', 'travel-agency-platform'); ?></a><?php endif; ?>

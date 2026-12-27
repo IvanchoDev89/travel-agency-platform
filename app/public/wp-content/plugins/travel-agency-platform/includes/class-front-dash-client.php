@@ -73,7 +73,11 @@ class TAP_Front_Dash_Client {
             case 'loyalty':
                 return self::client_loyalty($user);
             case 'contracts':
-                return class_exists('TAP_Legal') ? do_shortcode('[tap_my_contracts]') : '';
+                $contracts_html = class_exists('TAP_Legal') ? do_shortcode('[tap_my_contracts]') : '';
+                return '<div class="tap-dash-header"><div class="tap-dash-header-text"><h1>'
+                    . esc_html__('Mis contratos', 'travel-agency-platform')
+                    . '</h1><p>' . esc_html__('Documentos y términos que has firmado.', 'travel-agency-platform')
+                    . '</p></div></div>' . $contracts_html;
             case 'affiliates':
                 return class_exists('TAP_Affiliates') ? do_shortcode('[tap_affiliate_portal]') : '';
             case 'profile':
@@ -235,7 +239,25 @@ class TAP_Front_Dash_Client {
 
         <?php
         // Quick links
-        $services = get_posts(['post_type' => ['tap_tour', 'tap_accommodation'], 'post_status' => 'publish', 'posts_per_page' => 3, 'orderby' => 'date', 'order' => 'DESC']);
+        $services = get_posts([
+            'post_type'                  => ['tap_tour', 'tap_accommodation'],
+            'post_status'                => 'publish',
+            'posts_per_page'             => 3,
+            'orderby'                    => 'date',
+            'order'                      => 'DESC',
+            'no_found_rows'              => true,
+            'suppress_filters'           => false,
+            'tap_exclude_test_listings'  => 1,
+            'meta_query'                 => [
+                'relation' => 'AND',
+                ['key' => '_thumbnail_id', 'compare' => 'EXISTS'],
+                [
+                    'relation' => 'OR',
+                    ['key' => '_tap_tour_is_active', 'value' => '1'],
+                    ['key' => '_tap_acc_is_active', 'value' => '1'],
+                ],
+            ],
+        ]);
         if ($services) :
 			?>
             <div class="tap-dash-section">
@@ -264,6 +286,74 @@ class TAP_Front_Dash_Client {
 			<?php
         endif;
 
+        // Community (Phase 1): followed agencies/travellers + follower count.
+        if (class_exists('TAP_Follows')):
+            $following_agencies = TAP_Follows::following_ids($user->ID, 'agency', 6);
+            $following_users    = TAP_Follows::following_ids($user->ID, 'user', 6);
+            $followers_count    = TAP_Follows::count_followers('user', $user->ID);
+            $has_follows = false;
+            foreach ($following_agencies as $fa_id) {
+                $fa_post = get_post((int) $fa_id);
+                if ($fa_post && 'publish' === $fa_post->post_status) {
+                    $has_follows = true;
+                    break;
+                }
+            }
+            if (!$has_follows) {
+                foreach ($following_users as $fu_id) {
+                    if (TAP_Social_Profiles::is_public((int) $fu_id)) {
+                        $has_follows = true;
+                        break;
+                    }
+                }
+            }
+        ?>
+            <div class="tap-dash-section tap-social-following">
+                <div class="tap-dash-section-header">
+                    <h2><?php esc_html_e('Siguiendo', 'travel-agency-platform'); ?></h2>
+                    <span class="tap-social-followers-count"><?php echo (int) $followers_count; ?> <?php echo esc_html(_n('seguidor', 'seguidores', (int) $followers_count, 'travel-agency-platform')); ?></span>
+                </div>
+                <?php if (!$has_follows): ?>
+                    <div class="tap-dash-empty tap-dash-empty--compact">
+                        <h3><?php esc_html_e('Aún no sigues a nadie', 'travel-agency-platform'); ?></h3>
+                        <p><?php esc_html_e('Sigue a tus agencias favoritas y a otros viajeros para ver sus recomendaciones.', 'travel-agency-platform'); ?></p>
+                        <a href="<?php echo esc_url(get_post_type_archive_link('tap_agency') ?: home_url('/agency/')); ?>" class="tap-btn tap-btn-primary"><?php esc_html_e('Explorar agencias', 'travel-agency-platform'); ?></a>
+                    </div>
+                <?php else: ?>
+                    <div class="tap-social-follow-grid">
+                        <?php
+                        foreach ($following_agencies as $fa_id):
+                            $fa_post = get_post((int) $fa_id);
+                            if (!$fa_post || 'tap_agency' !== $fa_post->post_type || 'publish' !== $fa_post->post_status) continue;
+                            ?>
+                            <div class="tap-social-follow-card">
+                                <a class="tap-social-follow-link" href="<?php echo esc_url(TAP_Social_Profiles::agency_profile_url((int) $fa_post->ID)); ?>">
+                                    <span class="tap-social-follow-avatar tap-social-follow-avatar--agency"><?php echo esc_html(mb_strtoupper(mb_substr($fa_post->post_title, 0, 2))); ?></span>
+                                    <span class="tap-social-follow-name"><?php echo esc_html($fa_post->post_title); ?></span>
+                                </a>
+                                <?php echo TAP_Follows::button('agency', (int) $fa_post->ID); ?>
+                            </div>
+                        <?php endforeach; ?>
+                        <?php
+                        foreach ($following_users as $fu_id):
+                            if (!TAP_Social_Profiles::is_public((int) $fu_id)) continue;
+                            $fu = get_userdata((int) $fu_id);
+                            if (!$fu) continue;
+                            ?>
+                            <div class="tap-social-follow-card">
+                                <a class="tap-social-follow-link" href="<?php echo esc_url(TAP_Social_Profiles::public_url((int) $fu->ID)); ?>">
+                                    <span class="tap-social-follow-avatar"><?php echo get_avatar($fu->ID, 32); ?></span>
+                                    <span class="tap-social-follow-name"><?php echo esc_html($fu->display_name); ?></span>
+                                </a>
+                                <?php echo TAP_Follows::button('user', (int) $fu->ID); ?>
+                            </div>
+                        <?php endforeach; ?>
+                    </div>
+                <?php endif; ?>
+            </div>
+        <?php endif; ?>
+
+        <?php
         if (class_exists('TAP_Customer_Referrals')) {
             echo '<div style="margin-top:24px;">';
             echo do_shortcode('[tap_referral_dashboard]');
@@ -332,8 +422,10 @@ class TAP_Front_Dash_Client {
         ob_start();
         ?>
         <div class="tap-dash-header">
-            <h1><?php esc_html_e('Mis reservas', 'travel-agency-platform'); ?></h1>
-            <p><?php esc_html_e('Gestiona tus reservas activas, pasadas y pendientes de pago.', 'travel-agency-platform'); ?></p>
+            <div class="tap-dash-header-text">
+                <h1><?php esc_html_e('Mis reservas', 'travel-agency-platform'); ?></h1>
+                <p><?php esc_html_e('Gestiona tus reservas activas, pasadas y pendientes de pago.', 'travel-agency-platform'); ?></p>
+            </div>
         </div>
 
         <?php if (empty($bookings)) : ?>
@@ -451,8 +543,10 @@ class TAP_Front_Dash_Client {
         ob_start();
         ?>
         <div class="tap-dash-header">
-            <h1><?php esc_html_e('Mis viajes', 'travel-agency-platform'); ?></h1>
-            <p><?php esc_html_e('Seguimiento en tiempo real de tus viajes de transporte.', 'travel-agency-platform'); ?></p>
+            <div class="tap-dash-header-text">
+                <h1><?php esc_html_e('Mis viajes', 'travel-agency-platform'); ?></h1>
+                <p><?php esc_html_e('Seguimiento en tiempo real de tus viajes de transporte.', 'travel-agency-platform'); ?></p>
+            </div>
         </div>
 
         <?php if (empty($trip_bookings)) : ?>
@@ -539,8 +633,10 @@ class TAP_Front_Dash_Client {
         ob_start();
         ?>
         <div class="tap-dash-header">
-            <h1><?php esc_html_e('Favoritos', 'travel-agency-platform'); ?></h1>
-            <p><?php esc_html_e('Los servicios que guardaste para tu próximo viaje.', 'travel-agency-platform'); ?></p>
+            <div class="tap-dash-header-text">
+                <h1><?php esc_html_e('Favoritos', 'travel-agency-platform'); ?></h1>
+                <p><?php esc_html_e('Los servicios que guardaste para tu próximo viaje.', 'travel-agency-platform'); ?></p>
+            </div>
         </div>
 
         <?php if (empty($favorites)) : ?>
@@ -600,6 +696,12 @@ class TAP_Front_Dash_Client {
         $hist  = TAP_Loyalty::history($user->ID, 20);
         ob_start();
         ?>
+        <div class="tap-dash-header">
+            <div class="tap-dash-header-text">
+                <h1><?php esc_html_e('Puntos y referidos', 'travel-agency-platform'); ?></h1>
+                <p><?php esc_html_e('Consulta tus puntos, tu nivel y tu programa de referidos.', 'travel-agency-platform'); ?></p>
+            </div>
+        </div>
         <div class="tap-dash-section">
             <div class="tap-dash-section-header">
                 <h2><?php esc_html_e('Mi fidelidad', 'travel-agency-platform'); ?></h2>
@@ -666,8 +768,10 @@ class TAP_Front_Dash_Client {
         ob_start();
         ?>
         <div class="tap-dash-header">
-            <h1><?php esc_html_e('Mis reseñas', 'travel-agency-platform'); ?></h1>
-            <p><?php esc_html_e('Reseñas que publicaste sobre tus experiencias.', 'travel-agency-platform'); ?></p>
+            <div class="tap-dash-header-text">
+                <h1><?php esc_html_e('Mis reseñas', 'travel-agency-platform'); ?></h1>
+                <p><?php esc_html_e('Reseñas que publicaste sobre tus experiencias.', 'travel-agency-platform'); ?></p>
+            </div>
         </div>
 
         <?php if (empty($reviews)) : ?>
@@ -675,6 +779,7 @@ class TAP_Front_Dash_Client {
                 <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
                 <h3><?php esc_html_e('Sin reseñas', 'travel-agency-platform'); ?></h3>
                 <p><?php esc_html_e('Después de completar una reserva, podrás dejar tu reseña para ayudar a otros viajeros.', 'travel-agency-platform'); ?></p>
+                <a href="<?php echo esc_url(home_url('/tours/')); ?>" class="tap-btn tap-btn-primary"><?php esc_html_e('Explorar tours', 'travel-agency-platform'); ?></a>
             </div>
         <?php else : ?>
             <div class="tap-dash-reviews-list">
@@ -720,8 +825,10 @@ class TAP_Front_Dash_Client {
         ob_start();
         ?>
         <div class="tap-dash-header">
-            <h1><?php esc_html_e('Mi perfil', 'travel-agency-platform'); ?></h1>
-            <p><?php esc_html_e('Actualiza tus datos personales y tu contraseña.', 'travel-agency-platform'); ?></p>
+            <div class="tap-dash-header-text">
+                <h1><?php esc_html_e('Mi perfil', 'travel-agency-platform'); ?></h1>
+                <p><?php esc_html_e('Actualiza tus datos personales y tu contraseña.', 'travel-agency-platform'); ?></p>
+            </div>
         </div>
 
         <div class="tap-dash-section">
@@ -757,6 +864,48 @@ class TAP_Front_Dash_Client {
                 </form>
             </div>
         </div>
+
+        <?php
+        $social = class_exists('TAP_Social_Profiles') ? TAP_Social_Profiles::settings($user->ID) : null;
+        $social_url = ($social && $social['enabled'] && class_exists('TAP_Social_Profiles')) ? TAP_Social_Profiles::public_url($user->ID) : '';
+        if ($social):
+        ?>
+        <div class="tap-dash-section">
+            <div class="tap-dash-card tap-card-spaced tap-social-profile-card">
+                <div class="tap-dash-section-header">
+                    <h2><?php esc_html_e('Perfil público', 'travel-agency-platform'); ?></h2>
+                    <a class="tap-btn tap-btn-ghost tap-btn-sm tap-social-view-link" href="<?php echo esc_url($social_url ?: '#'); ?>" target="_blank" rel="noopener"<?php echo $social_url ? '' : ' hidden'; ?>><?php esc_html_e('Ver mi perfil', 'travel-agency-platform'); ?></a>
+                </div>
+                <p class="tap-field-hint"><?php esc_html_e('Activa un perfil público para que otros viajeros y agencias puedan seguirte. Nunca mostramos tu correo.', 'travel-agency-platform'); ?></p>
+                <form class="tap-social-profile-form">
+                    <label class="tap-check-label tap-social-toggle">
+                        <input type="checkbox" name="public_profile" value="1" <?php checked($social['enabled'], true); ?>>
+                        <span><?php esc_html_e('Activar mi perfil público', 'travel-agency-platform'); ?></span>
+                    </label>
+                    <div class="tap-profile-grid">
+                        <div class="tap-profile-field">
+                            <label for="tap-public-slug"><?php esc_html_e('Nombre de usuario público', 'travel-agency-platform'); ?></label>
+                            <input type="text" id="tap-public-slug" name="public_slug" value="<?php echo esc_attr($social['slug']); ?>" maxlength="40" autocomplete="off" pattern="[a-z0-9\-]+">
+                            <span class="tap-field-hint"><?php esc_html_e('Se usa en la URL /viajero/nombre/. Letras minúsculas, números y guiones.', 'travel-agency-platform'); ?></span>
+                        </div>
+                        <div class="tap-profile-field">
+                            <label for="tap-public-city"><?php esc_html_e('Ciudad', 'travel-agency-platform'); ?></label>
+                            <input type="text" id="tap-public-city" name="public_city" value="<?php echo esc_attr($social['city']); ?>" maxlength="80" autocomplete="address-level2">
+                        </div>
+                        <div class="tap-profile-field tap-profile-field--full">
+                            <label for="tap-public-bio"><?php esc_html_e('Sobre ti', 'travel-agency-platform'); ?></label>
+                            <textarea id="tap-public-bio" name="public_bio" rows="3" maxlength="500"><?php echo esc_textarea($social['bio']); ?></textarea>
+                            <span class="tap-field-hint"><?php esc_html_e('Máximo 500 caracteres.', 'travel-agency-platform'); ?></span>
+                        </div>
+                    </div>
+                    <div class="tap-profile-actions">
+                        <button type="submit" class="tap-btn tap-btn-primary"><?php esc_html_e('Guardar perfil público', 'travel-agency-platform'); ?></button>
+                        <span class="tap-form-msg tap-msg-spaced" role="status" aria-live="polite"></span>
+                    </div>
+                </form>
+            </div>
+        </div>
+        <?php endif; ?>
         <?php
         return ob_get_clean();
     }

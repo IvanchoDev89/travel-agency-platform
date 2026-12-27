@@ -26,6 +26,8 @@ class TAP_Endpoint_Inventory {
         'tap_onvo_webhook'             => ['onvo-signature', 'public', 'verified-event'],
         'tap_dash_toggle_favorite'     => ['tap_front_dash_nonce', 'logged-in', 'user'],
         'tap_dash_client_profile_save' => ['tap_front_dash_nonce', 'logged-in', 'user'],
+        'tap_social_profile_save'      => ['tap_social_nonce', 'logged-in', 'user'],
+        'tap_follow_toggle'            => ['tap_social_nonce', 'logged-in', 'user'],
         'tap_dash_delete_review'       => ['tap_front_dash_nonce', 'review-owner', 'review-owner'],
         'tap_dash_client_chat_thread'  => ['tap_front_dash_nonce', 'booking-owner', 'booking-owner'],
         'tap_dash_client_chat_send'    => ['tap_front_dash_nonce', 'booking-owner', 'booking-owner'],

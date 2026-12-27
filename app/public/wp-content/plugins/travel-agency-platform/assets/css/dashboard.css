@@ -1861,3 +1861,40 @@ html.dark .tap-profile-page .tap-legal-accept--dashboard .tap-legal-name label {
 @media (max-width: 640px) {
     .tap-onboarding-tooltip { position: fixed; left: 12px !important; right: 12px; top: auto !important; bottom: 12px; max-width: none; width: auto; }
 }
+
+/* ── Traveller dashboard: sidebar contrast, dark mode and mobile sheet ── */
+.tap-dash-sidebar {
+    background: linear-gradient(195deg, #0f172a 0%, #1e293b 100%);
+    color: #e2e8f0;
+}
+.tap-dash-sidebar .tap-dash-sidebar-user strong { color: #f8fafc; }
+.tap-dash-sidebar .tap-dash-sidebar-role { color: #94a3b8; }
+.tap-dash-sidebar .tap-dash-nav-item { color: #cbd5e1; }
+.tap-dash-sidebar .tap-dash-nav-item:hover { color: #fff; }
+.tap-dash-sidebar .tap-dash-nav-item.tap-dash-nav-active { color: #5eead4 !important; }
+.tap-dash-sidebar .tap-dash-nav-item.tap-dash-nav-active svg { stroke: #5eead4; }
+.tap-dash-header-text { min-width: 0; }
+.tap-dash-more-panel .tap-dash-nav-item.tap-dash-nav-logout { margin: 4px 0 0; border-top: 1px solid rgba(255, 255, 255, .08); padding-top: .6rem; border-radius: 0 0 10px 10px; }
+html.dark .tap-dash-sidebar { background: linear-gradient(195deg, #0f172a 0%, #1e293b 100%); border-color: rgba(255, 255, 255, .06); }
+html.dark .tap-dash-sidebar .tap-dash-sidebar-user strong { color: #f8fafc; }
+html.dark .tap-dash-sidebar .tap-dash-sidebar-role { color: #94a3b8; }
+html.dark .tap-dash-sidebar .tap-dash-nav-item { color: #cbd5e1; }
+html.dark .tap-dash-sidebar .tap-dash-nav-item:hover { color: #fff; }
+html.dark .tap-dash-sidebar .tap-dash-nav-item.tap-dash-nav-active { color: #5eead4 !important; }
+html.dark .tap-dash-more-panel { background: #111a2e; border: 1px solid #334155; box-shadow: 0 -12px 40px rgba(0, 0, 0, .6); }
+html.dark .tap-dash-more-panel .tap-dash-nav-item { color: #e2e8f0; }
+html.dark .tap-dash-more-panel .tap-dash-nav-item:hover { color: #fff; }
+html.dark .tap-dash-more-panel .tap-dash-nav-item.tap-dash-nav-active { color: #5eead4 !important; }
+@media (max-width: 1024px) {
+    /* Primary sections + "Más" fit on screen now, so the fade mask that used
+       to hint horizontal scrolling only dimmed the "Más" button. */
+    .tap-dash-sidebar { mask-image: none; -webkit-mask-image: none; }
+}
+.tap-dash-sidebar .tap-dash-nav-more { color: #e2e8f0; background: rgba(255, 255, 255, .08); }
+.tap-dash-sidebar .tap-dash-nav-more:hover { color: #fff; background: rgba(255, 255, 255, .16); }
+.tap-dash-sidebar .tap-dash-nav-more span { font-size: 11px; }
+.tap-dash-more-panel .tap-dash-nav-item > span { max-width: none; overflow: visible; text-overflow: clip; }
+.tap-dash-more-panel .tap-dash-nav-item { color: #cbd5e1; }
+.tap-dash-more-panel .tap-dash-nav-item:hover { color: #fff; }
+.tap-dash-more-panel .tap-dash-nav-item.tap-dash-nav-active { color: #5eead4 !important; }
+.tap-my-contracts .tap-dash-empty { margin-top: 0; }

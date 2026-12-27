@@ -507,15 +507,19 @@ class TAP_Legal {
             $email
         ));
         ob_start();
-        echo '<div class="tap-my-contracts"><h2>' . esc_html__('Mis contratos', 'travel-agency-platform') . '</h2>';
+        echo '<div class="tap-my-contracts">';
         if (!$rows) {
-            echo '<p>' . esc_html__('Aún no has firmado contratos.', 'travel-agency-platform') . '</p>';
+            echo '<div class="tap-dash-empty">'
+                . '<svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>'
+                . '<h3>' . esc_html__('Aún no has firmado contratos.', 'travel-agency-platform') . '</h3>'
+                . '<p>' . esc_html__('Cuando aceptes los términos de una reserva, aparecerán aquí.', 'travel-agency-platform') . '</p>'
+                . '</div>';
         } else {
-            echo '<table class="tap-table"><thead><tr><th>' . esc_html__('Documento', 'travel-agency-platform') . '</th><th>' . esc_html__('Versión', 'travel-agency-platform') . '</th><th>' . esc_html__('Fecha', 'travel-agency-platform') . '</th></tr></thead><tbody>';
+            echo '<div class="tap-table-scroll"><table class="tap-table"><thead><tr><th>' . esc_html__('Documento', 'travel-agency-platform') . '</th><th>' . esc_html__('Versión', 'travel-agency-platform') . '</th><th>' . esc_html__('Fecha', 'travel-agency-platform') . '</th></tr></thead><tbody>';
             foreach ($rows as $r) {
                 echo '<tr><td>' . esc_html($r->title ?: $r->doc_key) . '</td><td>v' . (int) $r->version . '</td><td>' . esc_html($r->accepted_at) . '</td></tr>';
             }
-            echo '</tbody></table>';
+            echo '</tbody></table></div>';
         }
         echo '</div>';
         return ob_get_clean();

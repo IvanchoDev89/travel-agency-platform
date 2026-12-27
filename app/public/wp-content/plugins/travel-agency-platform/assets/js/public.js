@@ -197,7 +197,7 @@ jQuery(document).ready(function($) {
                 '<button class="tap-lightbox-close" aria-label="' + (tapI18n.closeLabel || 'Close image gallery') + '">&times;</button>' +
                 '<button class="tap-lightbox-prev" aria-label="' + (tapI18n.prevLabel || 'Previous image') + '">&lsaquo;</button>' +
                 '<button class="tap-lightbox-next" aria-label="' + (tapI18n.nextLabel || 'Next image') + '">&rsaquo;</button>' +
-                '<img class="tap-lightbox-img" src="" alt="">' +
+                '<img class="tap-lightbox-img" alt="">' +
                 '<div class="tap-lightbox-counter"></div>' +
                 '</div>'
             ).appendTo('body');

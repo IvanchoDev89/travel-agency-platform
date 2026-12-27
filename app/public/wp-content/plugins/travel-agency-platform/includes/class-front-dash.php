@@ -30,6 +30,8 @@ class TAP_Front_Dash {
         add_action('wp_ajax_tap_dash_cancel_booking', ['TAP_Ajax_Dash', 'ajax_cancel_booking']);
         add_action('wp_ajax_tap_dash_toggle_favorite', ['TAP_Ajax_Dash', 'ajax_toggle_favorite']);
         add_action('wp_ajax_tap_dash_client_profile_save', ['TAP_Ajax_Dash', 'ajax_client_profile_save']);
+        add_action('wp_ajax_tap_social_profile_save', ['TAP_Ajax_Dash', 'ajax_social_profile_save']);
+        add_action('wp_ajax_tap_follow_toggle', ['TAP_Ajax_Dash', 'ajax_follow_toggle']);
         add_action('wp_ajax_tap_dash_delete_review', ['TAP_Ajax_Dash', 'ajax_delete_review']);
         add_action('admin_post_tap_agency_review_reply', [__CLASS__, 'handle_review_reply']);
 
@@ -91,11 +93,15 @@ class TAP_Front_Dash {
 
     public static function maybe_hide_admin_bar($show) {
         if (!is_user_logged_in()) return $show;
+        // Administrators keep the WordPress toolbar; agency staff and
+        // travellers use the front-end dashboard and never need it.
+        if (current_user_can('manage_options')) return $show;
         $user = wp_get_current_user();
         $roles = (array) $user->roles;
-        $is_agency = in_array('tap_agency_admin', $roles, true) || in_array('tap_agency_employee', $roles, true);
-        if ($is_agency && !current_user_can('manage_options')) {
-            return false;
+        foreach (['tap_agency_admin', 'tap_agency_employee', 'tap_client', 'subscriber'] as $role) {
+            if (in_array($role, $roles, true)) {
+                return false;
+            }
         }
         return $show;
     }
@@ -607,8 +613,8 @@ class TAP_Front_Dash {
                     <span class="tap-dash-sidebar-role"><?php echo esc_html($role_labels[$role] ?? __('Usuario', 'travel-agency-platform')); ?></span>
                 </div>
             </div>
-            <?php if ($grouped): ?>
-                <nav class="tap-dash-sidebar-nav tap-dash-nav-grouped" aria-label="<?php esc_attr_e('Navegación del panel', 'travel-agency-platform'); ?>">
+            <nav class="tap-dash-sidebar-nav<?php echo $grouped ? ' tap-dash-nav-grouped' : ''; ?>" aria-label="<?php esc_attr_e('Navegación del panel', 'travel-agency-platform'); ?>">
+                <?php if ($grouped): ?>
                     <?php foreach ($sections as $group): ?>
                         <div class="tap-dash-nav-group" data-group="<?php echo esc_attr($group['key']); ?>">
                             <button type="button" class="tap-dash-nav-group-toggle" aria-expanded="true">
@@ -620,19 +626,14 @@ class TAP_Front_Dash {
                             </div>
                         </div>
                     <?php endforeach; ?>
-                    <button type="button" class="tap-dash-nav-more" aria-expanded="false" aria-controls="tap-dash-more-panel">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>
-                        <span><?php esc_html_e('Más', 'travel-agency-platform'); ?></span>
-                    </button>
-                </nav>
-                <div class="tap-dash-more-panel" id="tap-dash-more-panel" hidden>
-                    <?php foreach ($flat as $item) { if (!isset($primary_keys[$item['key']])) { $render_link($item); } } ?>
-                </div>
-            <?php else: ?>
-                <nav class="tap-dash-sidebar-nav" aria-label="<?php esc_attr_e('Navegación del panel', 'travel-agency-platform'); ?>">
+                <?php else: ?>
                     <?php foreach ($flat as $item) { $render_link($item); } ?>
-                </nav>
-            <?php endif; ?>
+                <?php endif; ?>
+                <button type="button" class="tap-dash-nav-more" aria-expanded="false" aria-controls="tap-dash-more-panel">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>
+                    <span><?php esc_html_e('Más', 'travel-agency-platform'); ?></span>
+                </button>
+            </nav>
             <div class="tap-dash-sidebar-footer">
                 <a href="<?php echo esc_url(wp_logout_url(home_url('/'))); ?>" class="tap-dash-nav-item tap-dash-nav-logout">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
@@ -640,6 +641,14 @@ class TAP_Front_Dash {
                 </a>
             </div>
         </aside>
+        <?php /* The mobile "Más" sheet lives outside the sidebar: the sidebar is a masked, scrollable strip on mobile and would clip a fixed child. */ ?>
+        <div class="tap-dash-more-panel" id="tap-dash-more-panel" hidden>
+            <?php foreach ($flat as $item) { if (!isset($primary_keys[$item['key']])) { $render_link($item); } } ?>
+            <a href="<?php echo esc_url(wp_logout_url(home_url('/'))); ?>" class="tap-dash-nav-item tap-dash-nav-logout">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+            <span><?php esc_html_e('Cerrar sesión', 'travel-agency-platform'); ?></span>
+        </a>
+        </div>
         <?php
     }
 

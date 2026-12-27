@@ -665,6 +665,42 @@ class TAP_Privacy {
             $groups[] = ['data' => $b_items, 'done' => true];
         }
 
+        // Public traveller profile and follow graph.
+        if ($user_id) {
+            $social_items = [];
+            $social_meta = [
+                'tap_public_profile' => __('Perfil público activo', 'travel-agency-platform'),
+                'tap_public_slug'    => __('Nombre público', 'travel-agency-platform'),
+                'tap_public_city'    => __('Ciudad', 'travel-agency-platform'),
+                'tap_public_bio'     => __('Biografía pública', 'travel-agency-platform'),
+            ];
+            $social_data = [];
+            foreach ($social_meta as $meta_key => $label) {
+                $value = (string) get_user_meta($user_id, $meta_key, true);
+                if ('' !== $value) {
+                    $social_data[] = ['name' => $label, 'value' => $value];
+                }
+            }
+            $follows_tbl = $wpdb->prefix . 'tap_follows';
+            if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $follows_tbl)) === $follows_tbl) {
+                $following = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$follows_tbl} WHERE follower_id = %d", $user_id));
+                $followers = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$follows_tbl} WHERE target_type = 'user' AND target_id = %d", $user_id));
+                $social_data[] = ['name' => __('Cuentas que sigue', 'travel-agency-platform'), 'value' => (string) $following];
+                $social_data[] = ['name' => __('Seguidores', 'travel-agency-platform'), 'value' => (string) $followers];
+            }
+            if ($social_data) {
+                $social_items[] = [
+                    'group_id'    => 'tap_social',
+                    'group_label' => __('Perfil público y comunidad', 'travel-agency-platform'),
+                    'item_id'     => 'social-' . $user_id,
+                    'data'        => $social_data,
+                ];
+            }
+            if ($social_items) {
+                $groups[] = ['data' => $social_items, 'done' => true];
+            }
+        }
+
         // Contact leads.
         $leads = $wpdb->get_results($wpdb->prepare(
             "SELECT * FROM {$wpdb->prefix}tap_leads WHERE email = %s ORDER BY id",
@@ -867,6 +903,33 @@ class TAP_Privacy {
         // Reviews: textual personal data, remove when owned by the account.
         if ($user_id) {
             $removed += (int) $wpdb->delete($wpdb->prefix . 'tap_reviews', ['user_id' => $user_id]);
+            // Community: public profile settings and follow graph.
+            $follows_tbl = $wpdb->prefix . 'tap_follows';
+            if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $follows_tbl)) === $follows_tbl) {
+                $follow_targets = $wpdb->get_results($wpdb->prepare(
+                    "SELECT DISTINCT target_type, target_id FROM {$follows_tbl} WHERE follower_id = %d",
+                    $user_id
+                ));
+                $following_ids = (array) $wpdb->get_results($wpdb->prepare(
+                    "SELECT DISTINCT follower_id FROM {$follows_tbl} WHERE target_type = 'user' AND target_id = %d",
+                    $user_id
+                ));
+                $removed += (int) $wpdb->delete($follows_tbl, ['follower_id' => $user_id], ['%d']);
+                $removed += (int) $wpdb->delete($follows_tbl, ['target_type' => 'user', 'target_id' => $user_id], ['%s', '%d']);
+                if (class_exists('TAP_Follows')) {
+                    foreach ((array) $follow_targets as $ft) {
+                        TAP_Follows::invalidate((string) $ft->target_type, (int) $ft->target_id);
+                    }
+                    TAP_Follows::invalidate('user', (int) $user_id);
+                    foreach ((array) $following_ids as $fl) {
+                        // The follower's own counters are not cached, nothing else to purge.
+                        unset($fl);
+                    }
+                }
+            }
+            foreach (['tap_public_profile', 'tap_public_slug', 'tap_public_city', 'tap_public_bio'] as $social_meta_key) {
+                delete_user_meta($user_id, $social_meta_key);
+            }
         }
 
         // Bookings keep operational rows but all PII is anonymised; guest

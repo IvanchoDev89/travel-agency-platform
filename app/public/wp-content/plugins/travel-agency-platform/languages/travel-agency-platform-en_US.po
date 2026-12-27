@@ -23687,3 +23687,223 @@ msgstr "View departures for %s"
 #: includes/class-travel-insurance.php
 msgid "por cada 100 de monto"
 msgstr "per 100 of amount"
+
+#: includes/class-front-dash-client.php
+msgid "Consulta tus puntos, tu nivel y tu programa de referidos."
+msgstr "Check your points, your level and your referral program."
+
+#: includes/class-front-dash-client.php
+msgid "Documentos y términos que has firmado."
+msgstr "Documents and terms you have signed."
+
+#: includes/class-legal.php
+msgid "Cuando aceptes los términos de una reserva, aparecerán aquí."
+msgstr "When you accept the terms of a booking, they will appear here."
+
+#: includes/class-front-dash-client.php
+msgid "Activar mi perfil público"
+msgstr "Enable my public profile"
+
+#: includes/class-front-dash-client.php
+msgid "Activa un perfil público para que otros viajeros y agencias puedan seguirte. Nunca mostramos tu correo."
+msgstr "Enable a public profile so other travellers and agencies can follow you. We never show your email."
+
+#: templates/social/traveler-profile.php
+msgid "Agencias que sigue"
+msgstr "Agencies followed"
+
+#: templates/social/traveler-profile.php
+msgid "Agencias seguidas"
+msgstr "Agencies followed"
+
+#: includes/class-front-dash-client.php
+msgid "Aún no sigues a nadie"
+msgstr "You're not following anyone yet"
+
+#: includes/class-privacy.php
+msgid "Biografía pública"
+msgstr "Public bio"
+
+#: includes/class-privacy.php
+msgid "Cuentas que sigue"
+msgstr "Accounts followed"
+
+#: includes/class-follows.php
+msgid "Debes iniciar sesión para seguir."
+msgstr "You must log in to follow."
+
+#: includes/class-ajax-dash.php
+msgid "Demasiadas acciones. Espera un minuto e inténtalo de nuevo."
+msgstr "Too many actions. Wait a minute and try again."
+
+#: includes/class-follows.php
+msgid "Destino inválido."
+msgstr "Invalid target."
+
+#: templates/social/traveler-profile.php
+msgid "Editar mi perfil público"
+msgstr "Edit my public profile"
+
+#: includes/class-social-profiles.php
+msgid "El nombre público debe tener entre 3 y 40 caracteres."
+msgstr "The public name must be between 3 and 40 characters."
+
+#: includes/class-social-profiles.php
+msgid "Ese nombre público está reservado. Elige otro."
+msgstr "That public name is reserved. Choose another one."
+
+#: includes/class-social-profiles.php
+msgid "Ese nombre público ya está en uso. Elige otro."
+msgstr "That public name is already taken. Choose another one."
+
+#: templates/social/traveler-profile.php
+msgid "Este perfil público no existe o el viajero lo desactivó."
+msgstr "This public profile does not exist or the traveller disabled it."
+
+#: includes/class-follows.php
+msgid "Este viajero no tiene perfil público."
+msgstr "This traveller does not have a public profile."
+
+#: templates/social/traveler-profile.php
+msgid "Este viajero todavía no publicó reseñas."
+msgstr "This traveller has not published any reviews yet."
+
+#: includes/class-front-dash-client.php
+msgid "Explorar agencias"
+msgstr "Explore agencies"
+
+#: includes/class-front-dash-client.php
+msgid "Guardar perfil público"
+msgstr "Save public profile"
+
+#: includes/class-follows.php
+msgid "Iniciar sesión para seguir"
+msgstr "Log in to follow"
+
+#: includes/class-front-dash-client.php
+msgid "Máximo 500 caracteres."
+msgstr "Maximum 500 characters."
+
+#: templates/social/traveler-profile.php
+msgid "Miembro desde %s"
+msgstr "Member since %s"
+
+#: includes/class-pii-inventory.php
+msgid "Mientras la cuenta esté activa; se borra con la supresión de la cuenta."
+msgstr "While the account is active; deleted when the account is erased."
+
+#: includes/class-ajax-dash.php
+msgid "Módulo no disponible."
+msgstr "Module not available."
+
+#: includes/class-front-dash-client.php
+msgid "Nombre de usuario público"
+msgstr "Public username"
+
+#: includes/class-privacy.php
+msgid "Nombre público"
+msgstr "Public name"
+
+#: includes/class-follows.php
+msgid "No puedes seguirte a ti mismo."
+msgstr "You cannot follow yourself."
+
+#: includes/class-social-profiles.php
+msgid "No se pudo completar la acción. Intenta de nuevo."
+msgstr "The action could not be completed. Try again."
+
+#: includes/class-follows.php
+msgid "No se pudo guardar tu seguimiento."
+msgstr "Your follow could not be saved."
+
+#: includes/class-social-profiles.php
+msgid "Perfil de %s"
+msgstr "Profile of %s"
+
+#: templates/social/traveler-profile.php
+msgid "Perfil no encontrado"
+msgstr "Profile not found"
+
+#: includes/class-social-profiles.php
+msgid "Perfil no encontrado."
+msgstr "Profile not found."
+
+#: includes/class-front-dash-client.php
+msgid "Perfil público"
+msgstr "Public profile"
+
+#: includes/class-privacy.php
+msgid "Perfil público activo"
+msgstr "Public profile enabled"
+
+#: includes/class-ajax-dash.php
+msgid "Perfil público actualizado."
+msgstr "Public profile updated."
+
+#: includes/class-privacy.php
+msgid "Perfil público y comunidad"
+msgstr "Public profile and community"
+
+#: templates/social/traveler-profile.php
+msgid "%s de 5 estrellas"
+msgstr "%s out of 5 stars"
+
+#: includes/class-front-dash-client.php
+msgid "seguidor"
+msgstr "follower"
+
+#: templates/social/traveler-profile.php
+msgid "Seguidores"
+msgstr "Followers"
+
+#: includes/class-pii-inventory.php
+msgid "Seguimiento entre viajeros y agencias (perfil público opcional)."
+msgstr "Following between travellers and agencies (optional public profile)."
+
+#: includes/class-follows.php
+msgid "Seguir"
+msgstr "Follow"
+
+#: includes/class-front-dash-client.php
+msgid "Se usa en la URL /viajero/nombre/. Letras minúsculas, números y guiones."
+msgstr "Used in the URL /viajero/name/. Lowercase letters, numbers and hyphens."
+
+#: includes/class-front-dash-client.php
+msgid "Sigue a tus agencias favoritas y a otros viajeros para ver sus recomendaciones."
+msgstr "Follow your favourite agencies and other travellers to see their recommendations."
+
+#: includes/class-follows.php
+msgid "Siguiendo"
+msgstr "Following"
+
+#: includes/class-front-dash-client.php
+msgid "Sobre ti"
+msgstr "About you"
+
+#: templates/social/traveler-profile.php
+msgid "Todavía no sigue a otros viajeros."
+msgstr "Not following any other travellers yet."
+
+#: templates/social/traveler-profile.php
+msgid "Todavía no sigue ninguna agencia."
+msgstr "Not following any agency yet."
+
+#: includes/class-social-profiles.php
+msgid "Usa solo letras minúsculas, números y guiones."
+msgstr "Use only lowercase letters, numbers and hyphens."
+
+#: includes/class-front-dash-client.php
+msgid "Ver mi perfil"
+msgstr "View my profile"
+
+#: includes/class-follows.php
+msgid "Viajero no encontrado."
+msgstr "Traveller not found."
+
+#: templates/social/traveler-profile.php
+msgid "Viajeros seguidos"
+msgstr "Travellers followed"
+
+#: templates/social/traveler-profile.php
+msgid "Volver al inicio"
+msgstr "Back to home"

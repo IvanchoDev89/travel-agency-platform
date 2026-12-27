@@ -6,6 +6,75 @@ The format follows [Keep a Changelog](https://keepachangelog.com/) and the proje
 
 ---
 
+## [1.39.32] — 2026-12-26
+
+### Comunidad de viajeros (Fase 1: perfil público + seguir)
+- **Perfil público opcional** en `/viajero/{slug}/` (`templates/social/traveler-profile.php`):
+  avatar, nombre, `@slug`, bio, ciudad, nivel de fidelidad, insignias de
+  reseñas, seguidores, agencias seguidas, viajeros seguidos y reseñas aprobadas.
+  Privado por defecto; el correo nunca se expone.
+- **`TAP_Social_Profiles`** (`includes/class-social-profiles.php`): normalización y
+  validación de slug (3-40, minúsculas/números/guiones, reservados, único),
+  activar/desactivar, datos públicos, `template_include`, título del documento,
+  y endpoints REST públicos `GET /tap/v1/users/{slug}`,
+  `GET /tap/v1/users/{id}/followers` y `GET /tap/v1/users/{id}/following`.
+- **`TAP_Follows`** (`includes/class-follows.php`) + tabla `wp_tap_follows`
+  (`follower_id`, `target_type` `user|agency`, `target_id`, clave única):
+  seguir/dejar de seguir idempotente, no auto-seguirse, no seguir perfiles
+  privados, solo agencias publicadas/aprobadas, contadores cacheados con
+  invalidación, botón y contador reutilizables, y REST
+  `POST/DELETE /tap/v1/users/{id}/follow` y
+  `POST/DELETE /tap/v1/agencies/{id}/follow`.
+- **Panel `/mi-cuenta/`**: tarjeta "Perfil público" dentro de Mi perfil
+  (activar, slug, ciudad, bio, enlace "Ver mi perfil") y sección "Siguiendo"
+  en el resumen con agencias/viajeros seguidos y contador de seguidores.
+  Botón "Seguir"/"Siguiendo" y contador en el perfil de agencia
+  (`[tap_agency_profile]`).
+- **AJAX**: `tap_social_profile_save` y `tap_follow_toggle` con
+  `check_ajax_referer('tap_social_nonce')`, límite `social_follow` (60/min),
+  sanitización y validación de destinos.
+- **Privacidad**: `tap_follows` y los metadatos `tap_public_*` incluidos en
+  `TAP_Privacy::export_personal_data()` / `erase_personal_data()` y en
+  `TAP_PII_Inventory`.
+- **Assets**: `assets/css/social.css` y `assets/js/social.js` con localización
+  `tapSocial`; estilos claro/oscuro y responsive.
+- **Tests**: nueva suite `tests/suite_social.php` (incluida en `tests/run.sh`)
+  con 50+ aserciones: privacidad por defecto, validación de slug, reglas de
+  follow, REST (público, anónimo, autenticado), render del panel, template,
+  assets y export/borrado de privacidad.
+
+## [1.39.31] — 2026-12-26
+
+### Experiencia del viajero (`/mi-cuenta/`)
+- Fixed the mobile navigation of the client dashboard: on ≤1024px every
+  section except "Resumen" was hidden by CSS, but the "Más" sheet was only
+  rendered for the grouped agency nav, so travellers could not reach Mis
+  reservas, Mis viajes, Favoritos, Mis reseñas, Puntos y referidos,
+  Mis contratos, Mi perfil or logout on mobile. The More button and sheet
+  now render for the flat client nav too, include "Cerrar sesión", and close
+  when tapping outside.
+- Sidebar readability: inactive labels used `--tap-neutral-400` (#4b5563) on
+  the dark rail (2.36:1 on #0f172a, 1.94:1 on #1e293b); they now use #cbd5e1
+  (12.02:1 on #0f172a, 9.85:1 on #1e293b). Dark mode no longer flips the
+  sidebar to a light gradient (theme tokens invert `--tap-neutral-900`), the
+  header role text is readable and the mobile gradient mask that dimmed the
+  "Más" button is removed on mobile.
+- The "Más" button color is explicit (#e2e8f0, was #334155 in dark mode).
+- Overview "Explora experiencias" now shows active, non-test listings with a
+  featured image instead of hidden fixtures.
+- Consistent page headers (`.tap-dash-header-text`) across bookings, trips,
+  favorites, reviews, profile and loyalty; the loyalty and contracts sections
+  get their own page header. Contracts use the shared empty state, and the
+  reviews empty state gets an "Explorar tours" CTA.
+- The WordPress admin toolbar is hidden for travellers/subscribers (it was
+  only hidden for agency roles).
+- Lightbox markup no longer ships an empty `src=""`, which made every page
+  request itself again as an image.
+- New strings added to the es_ES/en_US catalogs and compiled.
+- Tests: `suite_dashboard_ui` covers the mobile More sheet, sidebar contrast
+  rules, dark mode, header consistency, overview fixture filtering, contracts
+  empty state and the lightbox fix.
+
 ## [1.39.30] — 2026-12-26
 
 ### Security

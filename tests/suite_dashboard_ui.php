@@ -126,6 +126,39 @@ foreach (['op_confirmed', 'op_completed', 'op_cancelled', 'op_rejected', 'op_pai
     tap_t_assert(false !== strpos($dash_src, "'" . $key . "'"), 'action label is localized: ' . $key);
 }
 
+/* --- 5b) traveller dashboard: mobile nav, dark sidebar, headings, explore --------- */
+$client_user_id = wp_insert_user([
+    'user_login' => 'uic_' . strtolower($sfx), 'user_pass' => tap_t_unique_pass(),
+    'user_email' => 'uic_' . strtolower($sfx) . '@example.test',
+    'role' => 'tap_client', 'display_name' => 'UI Traveller',
+]);
+wp_set_current_user($client_user_id);
+tap_t_assert(false === TAP_Front_Dash::maybe_hide_admin_bar(true), 'traveller does not see the WP admin bar');
+$client_overview = TAP_Front_Dash::render([]);
+tap_t_assert(false !== strpos($client_overview, 'tap-dash-nav-more'), 'flat client nav renders the mobile More button');
+tap_t_assert(false !== strpos($client_overview, 'id="tap-dash-more-panel"'), 'flat client nav renders the mobile More sheet');
+tap_t_assert(false !== strpos($client_overview, 'seccion=bookings') && false !== strpos($client_overview, 'seccion=profile'), 'client sections are reachable from the nav/sheet');
+tap_t_assert(false === strpos($client_overview, 'TAP Invoice Seed'), 'overview explore cards exclude E2E fixture listings');
+tap_t_assert(false !== strpos($client_overview, 'tap-dash-header-text'), 'client overview uses the shared header text wrapper');
+tap_t_assert(false !== strpos($client_overview, 'tap-dash-more-panel') && false !== strpos($client_overview, 'wp-login.php?action=logout'), 'mobile More sheet offers a logout link');
+tap_t_assert(false !== strpos((string) file_get_contents($base . 'includes/class-front-dash-client.php'), "'tap_exclude_test_listings'  => 1"), 'overview explore query excludes test listings');
+tap_t_assert(false !== strpos((string) file_get_contents($base . 'includes/class-front-dash-client.php'), "['key' => '_thumbnail_id', 'compare' => 'EXISTS']"), 'overview explore query only shows listings with an image');
+tap_t_assert(false !== strpos($css, '.tap-dash-sidebar .tap-dash-nav-item { color: #cbd5e1; }'), 'sidebar labels are readable on the dark rail');
+tap_t_assert(false !== strpos($css, 'html.dark .tap-dash-sidebar { background: linear-gradient(195deg, #0f172a 0%, #1e293b 100%);'), 'sidebar keeps its dark background in dark mode');
+tap_t_assert(false !== strpos($css, 'html.dark .tap-dash-more-panel { background: #111a2e;'), 'mobile More sheet has a dark-mode background');
+$public_js = (string) file_get_contents($base . 'assets/js/public.js');
+tap_t_assert(false === strpos($public_js, '<img class="tap-lightbox-img" src=""'), 'lightbox no longer requests the current page through an empty src');
+tap_t_assert(false !== strpos($js, ".closest('.tap-dash-more-panel, .tap-dash-nav-more')"), 'mobile More sheet closes when tapping outside');
+$_GET['seccion'] = 'loyalty';
+$loyalty_html = TAP_Front_Dash::render([]);
+tap_t_assert(false !== strpos($loyalty_html, '<h1>') && false !== strpos($loyalty_html, 'Puntos y referidos'), 'loyalty section has its own page header');
+$_GET['seccion'] = 'contracts';
+$contracts_html = TAP_Front_Dash::render([]);
+tap_t_assert(false !== strpos($contracts_html, 'Mis contratos') && false !== strpos($contracts_html, 'tap-dash-empty'), 'contracts section has a styled empty state');
+tap_t_assert(false === strpos($contracts_html, '<h2>Mis contratos</h2>'), 'contracts shortcode does not duplicate the page heading');
+$_GET = [];
+wp_delete_user($client_user_id);
+
 /* --- cleanup ------------------------------------------------------------------ */
 $_GET = [];
 wp_set_current_user($orig_uid);

@@ -590,6 +590,16 @@ class TAP_Installer {
                 UNIQUE KEY dedupe_key (dedupe_key),
                 KEY status_available (status, available_at)
             ) $charset;",
+            "CREATE TABLE {$wpdb->prefix}tap_follows (
+                id bigint(20) NOT NULL AUTO_INCREMENT,
+                follower_id bigint(20) NOT NULL,
+                target_type varchar(20) NOT NULL DEFAULT 'user',
+                target_id bigint(20) NOT NULL,
+                created_at datetime DEFAULT CURRENT_TIMESTAMP,
+                PRIMARY KEY (id),
+                UNIQUE KEY follower_target (follower_id, target_type, target_id),
+                KEY target (target_type, target_id)
+            ) $charset;",
         ];
 
         require_once ABSPATH . 'wp-admin/includes/upgrade.php';

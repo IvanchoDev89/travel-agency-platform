@@ -707,4 +707,56 @@ continue;
 
         wp_send_json_success(['items' => $items]);
     }
+
+    /* ── Social / community (public profile + follows) ─────────────── */
+
+    public static function ajax_social_profile_save() {
+        check_ajax_referer('tap_social_nonce', 'nonce');
+        $user = wp_get_current_user();
+        if (!$user || !$user->ID) {
+            wp_send_json_error(['message' => __('No autenticado.', 'travel-agency-platform')], 401);
+        }
+        if (!class_exists('TAP_Social_Profiles')) {
+            wp_send_json_error(['message' => __('Módulo no disponible.', 'travel-agency-platform')], 500);
+        }
+        $res = TAP_Social_Profiles::save_settings((int) $user->ID, [
+            'enabled' => !empty($_POST['public_profile']),
+            'slug'    => sanitize_title(wp_unslash($_POST['public_slug'] ?? '')),
+            'city'    => sanitize_text_field(wp_unslash($_POST['public_city'] ?? '')),
+            'bio'     => sanitize_textarea_field(wp_unslash($_POST['public_bio'] ?? '')),
+        ]);
+        if (is_wp_error($res)) {
+            wp_send_json_error(['message' => $res->get_error_message()], 400);
+        }
+        wp_send_json_success([
+            'message' => __('Perfil público actualizado.', 'travel-agency-platform'),
+            'enabled' => (bool) $res['enabled'],
+            'slug'    => (string) $res['slug'],
+            'url'     => (string) $res['url'],
+        ]);
+    }
+
+    public static function ajax_follow_toggle() {
+        check_ajax_referer('tap_social_nonce', 'nonce');
+        $user = wp_get_current_user();
+        if (!$user || !$user->ID) {
+            wp_send_json_error(['message' => __('No autenticado.', 'travel-agency-platform')], 401);
+        }
+        if (!class_exists('TAP_Follows')) {
+            wp_send_json_error(['message' => __('Módulo no disponible.', 'travel-agency-platform')], 500);
+        }
+        if (TAP_Rate_Limit::too_many('social_follow', 60, 60)) {
+            wp_send_json_error(['message' => __('Demasiadas acciones. Espera un minuto e inténtalo de nuevo.', 'travel-agency-platform')], 429);
+        }
+        $type   = sanitize_key(wp_unslash($_POST['target_type'] ?? ''));
+        $target = absint($_POST['target_id'] ?? 0);
+        $res    = TAP_Follows::toggle((int) $user->ID, $type, $target);
+        if (is_wp_error($res)) {
+            wp_send_json_error(['message' => $res->get_error_message()], 400);
+        }
+        wp_send_json_success([
+            'following' => !empty($res['following']),
+            'followers' => (int) ($res['followers'] ?? 0),
+        ]);
+    }
 }

@@ -234,6 +234,13 @@
             }
         }
     });
+    $(document).on('click', function (e) {
+        var panel = document.getElementById('tap-dash-more-panel');
+        if (panel && !panel.hasAttribute('hidden') && !$(e.target).closest('.tap-dash-more-panel, .tap-dash-nav-more').length) {
+            panel.setAttribute('hidden', '');
+            $('.tap-dash-nav-more').attr('aria-expanded', 'false');
+        }
+    });
 
     /* ── Notification bell (agency context bar) ───────────────────── */
     $(document).on('click', '.tap-notif-bell[aria-haspopup="true"]', function (e) {

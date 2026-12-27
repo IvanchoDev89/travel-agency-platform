@@ -23,7 +23,7 @@ require_once __DIR__ . '/includes/support-email.php';
 require_once __DIR__ . '/includes/class-llms.php';
 require_once __DIR__ . '/includes/class-simple-pdf.php';
 
-define('TAP_VERSION', '1.39.30');
+define('TAP_VERSION', '1.39.32');
 define('TAP_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('TAP_PLUGIN_URL', plugin_dir_url(__FILE__));
 
@@ -96,6 +96,8 @@ final class TravelAgencyPlatform {
         TAP_User_Admin::init();
         TAP_KYC_Docs::init();
         TAP_Service_Extras::init();
+        TAP_Social_Profiles::init();
+        TAP_Follows::init();
 
         register_activation_hook(__FILE__, ['TAP_Installer', 'activate']);
         register_activation_hook(__FILE__, ['TAP_Requirements', 'block_activation']);

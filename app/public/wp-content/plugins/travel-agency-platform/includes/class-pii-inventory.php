@@ -48,6 +48,12 @@ class TAP_PII_Inventory {
                 'retention' => __('Registro de la solicitud y su resolución.', 'travel-agency-platform'),
             ],
             [
+                'table'   => 'tap_follows',
+                'columns' => ['follower_id', 'target_id'],
+                'purpose' => __('Seguimiento entre viajeros y agencias (perfil público opcional).', 'travel-agency-platform'),
+                'retention' => __('Mientras la cuenta esté activa; se borra con la supresión de la cuenta.', 'travel-agency-platform'),
+            ],
+            [
                 'table'   => 'tap_customer_referrals',
                 'columns' => ['referrer_user_id', 'referred_user_id', 'fingerprint'],
                 'purpose' => __('Programa de referidos y prevención de fraude.', 'travel-agency-platform'),
