@@ -87,8 +87,10 @@ TAP_Invoices::handle_generate_pdf((int) $invoice_id);
 $invoice = TAP_Invoices::get($invoice_id);
 tap_t_assert($invoice && '' !== (string) $invoice->pdf_url, 'cron job stores the generated pdf_url');
 tap_t_assert($invoice && false !== strpos($invoice->pdf_url, 'factura-'), 'pdf_url points to the generated file');
+tap_t_assert($invoice && 0 === strpos((string) $invoice->pdf_url, 'tap-private/invoices/'), 'invoice PDF is stored under the private uploads dir');
+tap_t_assert($invoice && false === strpos((string) $invoice->pdf_url, 'http'), 'pdf_url never exposes a public URL');
 if ($invoice && !empty($invoice->pdf_url)) {
-    $pdf_path = ABSPATH . ltrim(str_replace(home_url('/'), '', $invoice->pdf_url), '/');
+    $pdf_path = TAP_Invoices::pdf_path($invoice);
     if (is_file($pdf_path)) { wp_delete_file($pdf_path); }
 }
 $wpdb->delete(TAP_Invoices::table(), ['id' => (int) $invoice_id]);

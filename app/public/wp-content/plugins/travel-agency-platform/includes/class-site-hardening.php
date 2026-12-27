@@ -30,6 +30,15 @@ class TAP_Site_Hardening {
 
         // Redirect ?author=N author archives (no author.php in the theme).
         add_action('template_redirect', [__CLASS__, 'redirect_author_archives']);
+
+        // The core users sitemap lists every author login publicly; the site
+        // does not expose author archives, so drop that provider.
+        add_filter('wp_sitemaps_add_provider', [__CLASS__, 'remove_users_sitemap'], 10, 2);
+    }
+
+    /** Remove the users sitemap provider (wp-sitemap-users-*.xml). */
+    public static function remove_users_sitemap($provider, $name) {
+        return 'users' === $name ? false : $provider;
     }
 
     /**

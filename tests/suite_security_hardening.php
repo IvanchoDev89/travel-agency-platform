@@ -277,6 +277,15 @@ tap_t_assert(false !== strpos($map_js_src, 'leaflet/leaflet.markercluster.js'), 
 /* --- 12b) hardened headers also reach wp-login.php --------------------------- */
 tap_t_assert(false !== strpos($main_src, "add_action('login_init', ['TAP_Security_Headers', 'send'])"), 'security headers are sent on wp-login.php too (send_headers does not fire there)');
 
+/* --- 12c) REST headers, users sitemap and private uploads deny ---------------- */
+tap_t_assert(false !== has_action('rest_api_init', ['TAP_Security_Headers', 'send']), 'security headers are also sent on REST responses');
+tap_t_assert(false !== has_filter('wp_sitemaps_add_provider', ['TAP_Site_Hardening', 'remove_users_sitemap']), 'the users sitemap provider is filtered out');
+tap_t_assert(false === TAP_Site_Hardening::remove_users_sitemap('provider', 'users'), 'remove_users_sitemap drops the users provider');
+tap_t_assert('provider' === TAP_Site_Hardening::remove_users_sitemap('provider', 'posts'), 'remove_users_sitemap keeps other providers');
+$infra_nginx = (string) file_get_contents(dirname(__DIR__) . '/infra/nginx/site.conf.hbs');
+tap_t_assert(false !== strpos($infra_nginx, 'location ^~ /wp-content/uploads/tap-private/'), 'reference nginx denies the private uploads directory');
+tap_t_assert(false !== strpos($infra_nginx, 'location = /xmlrpc.php'), 'reference nginx denies xmlrpc.php');
+
 /* --- 13) audit priority-1 fixes (F-02/F-04/F-05/F-06) ---------------------- */
 $search_req = new WP_REST_Request('GET', '/wp/v2/search');
 $search_req->set_param('subtype', 'tap_tour');

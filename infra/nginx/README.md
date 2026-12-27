@@ -16,6 +16,12 @@ on 2026-11-19:
 - Strict `tap_login` zone (10 r/m) applied only to `/wp-login.php`
 - `location = /xmlrpc.php { deny all; }` (the plugin already drops every
   XML-RPC method)
+- `location ^~ /wp-content/uploads/tap-private/ { deny all; }` (KYC documents
+  and invoice PDFs live there; `.htaccess` only works on Apache, nginx would
+  serve them directly). They are streamed exclusively by authenticated PHP
+  handlers.
+- `location = /readme.html`, `/license.txt` and `/wp-config-sample.php`
+  denied
 
 To reapply to a LocalWP site, copy them into `<site>/conf/nginx/` (the
 `{{...}}` placeholders are filled by Local when the site starts), then run

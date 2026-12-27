@@ -75,6 +75,28 @@ server {
 	}
 
     #
+    # Private uploads (KYC documents, invoice PDFs): never serve directly.
+    # They are streamed only by authenticated PHP handlers. .htaccess does
+    # nothing under nginx, so the deny has to live here.
+    #
+	location ^~ /wp-content/uploads/tap-private/ {
+		deny all;
+	}
+
+    #
+    # WordPress boilerplate files that are not needed in production.
+    #
+	location = /readme.html {
+		deny all;
+	}
+	location = /license.txt {
+		deny all;
+	}
+	location = /wp-config-sample.php {
+		deny all;
+	}
+
+    #
     # PHP-FPM
     #
 	location ~ \.php$ {

@@ -6,6 +6,65 @@ The format follows [Keep a Changelog](https://keepachangelog.com/) and the proje
 
 ---
 
+## [1.39.30] — 2026-12-26
+
+### Security
+- Invoice PDFs no longer live in the public uploads tree
+  (`wp-content/uploads/YYYY/MM/factura-TAP-....pdf`): they are stored in
+  `wp-content/uploads/tap-private/invoices/YYYY/MM/` and streamed only by the
+  authenticated handlers (admin `maybe_download_pdf()` and agency
+  `agency_pdf()`, both with capability/ownership checks, nonce and `realpath`
+  containment). `pdf_url` now stores a private reference
+  (`tap-private/invoices/...`), never a URL. The existing public PDFs are
+  moved by `TAP_Invoices::migrate_public_pdfs()` (runs automatically in
+  bounded batches via `init`, deletes the public copy and rewrites the row).
+- Private uploads directory (`tap-private`, used by KYC and invoices) is
+  denied at the web server (`location ^~ /wp-content/uploads/tap-private/ {
+  deny all; }` in `infra/nginx/site.conf.hbs` and the LocalWP config); the
+  `.htaccess` alone did nothing under nginx.
+- Reference nginx also denies `xmlrpc.php`, `readme.html`, `license.txt` and
+  `wp-config-sample.php`.
+- REST responses now carry the same security headers as HTML
+  (`X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, CSP) by hooking
+  `TAP_Security_Headers::send()` to `rest_api_init`.
+- Removed the core users sitemap provider (`/wp-sitemap-users-1.xml`), which
+  listed every author login publicly.
+- The admin PDF download button now streams the file instead of redirecting
+  to a public URL.
+
+### Tests
+- `suite_invoices`: asserts private storage, no public URL/leak, admin
+  download streaming and the public-to-private migration.
+- `suite_features`: asserts `pdf_url` is a private reference and never HTTP.
+- `suite_security_hardening`: asserts the REST headers hook, users sitemap
+  removal and the nginx private-uploads/xmlrpc denies in the reference config.
+
+## [1.39.29] — 2026-12-26
+
+### Tours
+- Fixed the booking total drifting from the final charge: extras and the
+  private-tour upgrade were never sent to `tap_calculate_booking_total` nor
+  triggered a re-quote, so the "Total" kept ignoring them. The quote request
+  now includes the checked extras and both options refresh the total in place.
+- Removed the inert duplicate "Servicios extra" accordion (the copy outside the
+  booking form did nothing) and styled the real extras selector (`.tap-extras-selector`
+  / `.tap-extra-item`): it had no CSS at all and rendered as cramped inline text
+  on tours with add-ons. The widget order is now logical: extras and private
+  upgrade before insurance, total after them, consent before submit.
+- Replaced the remaining inline styles in the booking widget and tour map with
+  CSS classes; the "requires waiver" hint is readable in dark mode.
+- Removed the duplicated mobile booking CTA in the hero (the fixed bottom bar
+  already shows the same price and button).
+- Gallery accessibility: thumbnails are a `role="group"` of toggle buttons
+  instead of a fake `tablist`, and the lightbox traps Tab focus while open.
+- Tour archive: the sort + view toggle no longer wraps onto a second line on
+  desktop (`flex: none; flex-wrap: nowrap` above 900px).
+- Mobile booking form: the coupon "Aplicar" button is no longer stretched to
+  full width (the `.tap-bw-form .tap-btn { width: 100% }` rule crushed the
+  coupon input to ~30px); the coupon input now keeps its space.
+- Tests: `suite_tour_ops` asserts a single extras selector, the button group,
+  the extras styles and the re-quote wiring.
+
 ## [1.39.28] — 2026-12-24
 
 ### Tours

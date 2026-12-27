@@ -23,7 +23,7 @@ require_once __DIR__ . '/includes/support-email.php';
 require_once __DIR__ . '/includes/class-llms.php';
 require_once __DIR__ . '/includes/class-simple-pdf.php';
 
-define('TAP_VERSION', '1.39.28');
+define('TAP_VERSION', '1.39.30');
 define('TAP_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('TAP_PLUGIN_URL', plugin_dir_url(__FILE__));
 
@@ -262,6 +262,10 @@ final class TravelAgencyPlatform {
         // wp-login.php never runs the main query, so send_headers does not
         // fire there: send the same hardened headers from login_init.
         add_action('login_init', ['TAP_Security_Headers', 'send']);
+        // REST requests never reach send_headers, so emit the same hardening
+        // headers (X-Frame-Options, Referrer-Policy, Permissions-Policy, CSP)
+        // on /wp-json responses too.
+        add_action('rest_api_init', ['TAP_Security_Headers', 'send']);
         add_action('wp_ajax_tap_booking_create', ['TAP_Ajax', 'create_booking']);
         add_action('wp_ajax_nopriv_tap_booking_create', ['TAP_Ajax', 'create_booking']);
         add_action('wp_ajax_tap_search_help', ['TAP_Shortcode_Support', 'ajax_search']);

@@ -110,7 +110,7 @@ class TAP_Invoices {
         return is_string($key) && '' !== trim($key) ? trim($key) : null;
     }
 
-    /** Generate the styled, self-contained invoice PDF and return its public URL. */
+    /** Generate the styled, self-contained invoice PDF in private storage; returns the private reference. */
     public static function generate_pdf($inv_id) {
         $inv = self::get($inv_id);
         if (!$inv) { return ''; }
@@ -172,27 +172,61 @@ class TAP_Invoices {
         return self::write_pdf($inv, $pdf);
     }
 
-    /** Canonical, stable storage path for an invoice PDF (year/month of issue). */
-    private static function pdf_target($inv) {
+    /** Private directory root for invoice PDFs (never web-served). */
+    private static function pdf_base_dir() {
         $uploads = wp_upload_dir();
+        return trailingslashit($uploads['basedir']) . 'tap-private/invoices';
+    }
+
+    /** Canonical, stable private storage path for an invoice PDF (year/month of issue). */
+    private static function pdf_target($inv) {
         $stamp = !empty($inv->issued_at) ? strtotime((string) $inv->issued_at) : time();
         $sub = gmdate('Y/m', $stamp ?: time());
         $file = sanitize_file_name('factura-' . $inv->invoice_number . '.pdf');
         return [
-            'dir'  => trailingslashit($uploads['basedir']) . $sub,
-            'path' => trailingslashit($uploads['basedir']) . $sub . '/' . $file,
-            'url'  => trailingslashit($uploads['baseurl']) . $sub . '/' . $file,
+            'dir'  => self::pdf_base_dir() . '/' . $sub,
+            'path' => self::pdf_base_dir() . '/' . $sub . '/' . $file,
+            'ref'  => 'tap-private/invoices/' . $sub . '/' . $file,
             'file' => $file,
         ];
     }
 
     /**
-     * Write the PDF to one stable path and remove previous copies. Using
-     * wp_upload_bits() on every regeneration produced a new -N file each time
-     * and left the old ones orphaned on disk.
+     * Absolute path of the stored PDF for an invoice ('' when it does not
+     * exist yet). Never expose this path as a URL: the file lives outside the
+     * public uploads tree and is streamed only by the authenticated handlers.
+     */
+    public static function pdf_path($inv) {
+        if (is_numeric($inv)) { $inv = self::get((int) $inv); }
+        if (!$inv || empty($inv->invoice_number)) { return ''; }
+        $target = self::pdf_target($inv);
+        return is_file($target['path']) ? $target['path'] : '';
+    }
+
+    /** Create the private directory with deny rules as defense in depth for Apache. */
+    private static function ensure_private_dir($dir) {
+        if (!wp_mkdir_p($dir)) { return false; }
+        $htaccess = $dir . '/.htaccess';
+        if (!file_exists($htaccess)) {
+            $rules = "<IfModule mod_authz_core.c>\nRequire all denied\n</IfModule>\n"
+                . "<IfModule !mod_authz_core.c>\nOrder allow,deny\nDeny from all\n</IfModule>\n";
+            file_put_contents($htaccess, $rules); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
+        }
+        $index = $dir . '/index.php';
+        if (!file_exists($index)) {
+            file_put_contents($index, "<?php\n// Silence is golden.\n"); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
+        }
+        return true;
+    }
+
+    /**
+     * Write the PDF to one stable private path and remove previous copies.
+     * Using wp_upload_bits() on every regeneration produced a new -N file each
+     * time and left the old ones orphaned on disk.
      */
     private static function write_pdf($inv, $pdf) {
         $target = self::pdf_target($inv);
+        self::ensure_private_dir(self::pdf_base_dir());
         if (!wp_mkdir_p($target['dir'])) { return ''; }
         $written = file_put_contents($target['path'], $pdf); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
         if (false === $written) { return ''; }
@@ -201,7 +235,29 @@ class TAP_Invoices {
         foreach ((array) glob($pattern) as $old) { // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_glob
             if ($old !== $target['path'] && is_file($old)) { wp_delete_file($old); }
         }
-        return $target['url'];
+        return $target['ref'];
+    }
+
+    /**
+     * Stream the private invoice PDF. Callers must have authorized the
+     * request first (admin capability + nonce, or agency ownership).
+     */
+    private static function serve_pdf($inv) {
+        $target = self::pdf_target($inv);
+        $base   = realpath(self::pdf_base_dir());
+        $path   = realpath($target['path']);
+        if (!$base || !$path || 0 !== strpos($path, $base . DIRECTORY_SEPARATOR) || !is_file($path) || !is_readable($path)) {
+            return false;
+        }
+        nocache_headers();
+        header('Content-Type: application/pdf');
+        header('Content-Disposition: inline; filename="' . sanitize_file_name(basename($path)) . '"');
+        header('X-Content-Type-Options: nosniff');
+        header('Referrer-Policy: no-referrer');
+        header('X-Robots-Tag: noindex, nofollow');
+        header('Cache-Control: private, no-store, max-age=0');
+        readfile($path); // phpcs:ignore WordPress.WP.AlternativeFunctions
+        exit;
     }
 
     /** Agency title for a booking (best effort). */
@@ -520,12 +576,12 @@ class TAP_Invoices {
     }
 
     /** Init: hook into payment completion. */
-    /** Cron worker: render the deferred invoice PDF and store its URL. */
+    /** Cron worker: render the deferred invoice PDF and store its private reference. */
     public static function handle_generate_pdf($inv_id) {
-        $url = self::generate_pdf((int) $inv_id);
-        if ('' !== $url) {
+        $ref = self::generate_pdf((int) $inv_id);
+        if ('' !== $ref) {
             global $wpdb;
-            $wpdb->update(self::table(), ['pdf_url' => $url], ['id' => (int) $inv_id]);
+            $wpdb->update(self::table(), ['pdf_url' => $ref], ['id' => (int) $inv_id]);
         }
     }
 
@@ -538,6 +594,97 @@ class TAP_Invoices {
         add_action('admin_init', [__CLASS__, 'maybe_download_pdf']);
         add_action('admin_post_tap_agency_invoice_pdf', [__CLASS__, 'agency_pdf']);
         add_action('admin_post_nopriv_tap_agency_invoice_pdf', [__CLASS__, 'agency_pdf']);
+        add_action('init', [__CLASS__, 'maybe_migrate_pdfs'], 20);
+    }
+
+    const PDF_MIGRATION_OPTION = 'tap_invoice_pdfs_private';
+
+    /** Run the private-storage migration in bounded batches until done. */
+    public static function maybe_migrate_pdfs() {
+        if ('done' === get_option(self::PDF_MIGRATION_OPTION)) {
+            return;
+        }
+        self::migrate_public_pdfs(200);
+    }
+
+    /**
+     * Move legacy public invoice PDFs (uploads/YYYY/MM/factura-*.pdf) into
+     * uploads/tap-private/invoices/YYYY/MM/ and point pdf_url at the private
+     * reference. Bounded per call; sets the option when nothing remains.
+     *
+     * @return int Number of files moved in this call.
+     */
+    public static function migrate_public_pdfs($limit = 200) {
+        global $wpdb;
+        $limit = max(1, (int) $limit);
+        $uploads = wp_upload_dir();
+        $public_base = trailingslashit($uploads['basedir']);
+        self::ensure_private_dir(self::pdf_base_dir());
+
+        $files = [];
+        foreach ((array) glob($public_base . '[0-9][0-9][0-9][0-9]', GLOB_ONLYDIR) as $yd) {
+            foreach ((array) glob($yd . '/[0-9][0-9]', GLOB_ONLYDIR) as $md) {
+                foreach ((array) glob($md . '/factura-*.pdf') as $file) {
+                    $files[] = $file;
+                }
+            }
+        }
+
+        $moved = 0;
+        $remaining = 0;
+        foreach ($files as $src) {
+            if ($moved >= $limit) {
+                if (is_file($src)) { $remaining++; }
+                continue;
+            }
+            $rel = ltrim(substr($src, strlen($public_base)), '/');
+            $dst = self::pdf_base_dir() . '/' . $rel;
+            if (!wp_mkdir_p(dirname($dst))) {
+                $remaining++;
+                continue;
+            }
+            if (file_exists($dst)) {
+                // Keep the newest copy; never lose bytes.
+                if (filemtime($src) > filemtime($dst) && !@rename($src, $dst)) {
+                    $remaining++;
+                    continue;
+                }
+                if (file_exists($src)) {
+                    wp_delete_file($src);
+                }
+            } elseif (!@rename($src, $dst)) {
+                if (false === copy($src, $dst)) {
+                    $remaining++;
+                    continue;
+                }
+                wp_delete_file($src);
+            }
+            if (preg_match('#^factura-(TAP-[0-9]{8}-[0-9]{4})\.pdf$#', basename($src), $m)) {
+                $wpdb->update(self::table(), ['pdf_url' => 'tap-private/invoices/' . $rel], ['invoice_number' => $m[1]]);
+            }
+            $moved++;
+        }
+
+        if ($remaining > 0) {
+            return $moved;
+        }
+
+        // No public PDF left: reconcile rows that still store a public URL or
+        // an empty marker so the admin list shows the right action.
+        $rows = $wpdb->get_results($wpdb->prepare(
+            "SELECT id, invoice_number, issued_at, pdf_url FROM " . self::table() . " WHERE pdf_url IS NULL OR pdf_url = '' OR pdf_url NOT LIKE %s",
+            'tap-private/invoices/%'
+        ));
+        foreach ((array) $rows as $inv) {
+            $target = self::pdf_target($inv);
+            if (is_file($target['path'])) {
+                $wpdb->update(self::table(), ['pdf_url' => $target['ref']], ['id' => (int) $inv->id]);
+            } elseif ('' !== (string) $inv->pdf_url) {
+                $wpdb->update(self::table(), ['pdf_url' => ''], ['id' => (int) $inv->id]);
+            }
+        }
+        update_option(self::PDF_MIGRATION_OPTION, 'done', false);
+        return $moved;
     }
 
     /**
@@ -549,15 +696,18 @@ class TAP_Invoices {
         if (!current_user_can('manage_options')) { return; }
         $id = absint($_GET['download_pdf']);
         check_admin_referer('tap_download_pdf_' . $id);
-        $url = self::generate_pdf($id);
-        if ('' === $url) {
+        $inv = self::get($id);
+        $ref = $inv ? self::generate_pdf($id) : '';
+        if ('' === $ref) {
             wp_safe_redirect(admin_url('admin.php?page=tap-invoices&pdf_done=0'));
             exit;
         }
         global $wpdb;
-        $wpdb->update(self::table(), ['pdf_url' => $url], ['id' => $id]);
-        wp_safe_redirect(esc_url_raw($url));
-        exit;
+        $wpdb->update(self::table(), ['pdf_url' => $ref], ['id' => $id]);
+        if (!self::serve_pdf($inv)) {
+            wp_safe_redirect(admin_url('admin.php?page=tap-invoices&pdf_done=0'));
+            exit;
+        }
     }
 
     /** Generate a missing PDF from the invoices list (cap + nonce guarded). */
@@ -566,12 +716,12 @@ class TAP_Invoices {
         if (!current_user_can('manage_options')) { return; }
         $id = absint($_GET['gen_pdf']);
         check_admin_referer('tap_gen_pdf_' . $id);
-        $url = self::generate_pdf($id);
-        if ($url) {
+        $ref = self::generate_pdf($id);
+        if ($ref) {
             global $wpdb;
-            $wpdb->update(self::table(), ['pdf_url' => $url], ['id' => $id]);
+            $wpdb->update(self::table(), ['pdf_url' => $ref], ['id' => $id]);
         }
-        wp_safe_redirect(admin_url('admin.php?page=tap-invoices&pdf_done=' . ($url ? '1' : '0')));
+        wp_safe_redirect(admin_url('admin.php?page=tap-invoices&pdf_done=' . ($ref ? '1' : '0')));
         exit;
     }
 
@@ -594,28 +744,16 @@ class TAP_Invoices {
             wp_die(esc_html__('No autorizado.', 'travel-agency-platform'), '', ['response' => 403]);
         }
         // Never derive the file path from the stored pdf_url: serve only the
-        // canonical invoice path under uploads (same containment as KYC).
-        $target   = self::pdf_target($inv);
-        $base     = realpath($target['dir']);
-        $path     = realpath($target['path']);
-        $in_base  = $base && $path && 0 === strpos($path, $base . DIRECTORY_SEPARATOR);
-        if (!$in_base || !is_readable($path)) {
-            $url = (string) self::generate_pdf((int) $id);
-            if ('' !== $url) {
-                $wpdb->update(self::table(), ['pdf_url' => $url], ['id' => (int) $id]);
+        // canonical private path (same containment as KYC).
+        if (!self::serve_pdf($inv)) {
+            $ref = (string) self::generate_pdf((int) $id);
+            if ('' !== $ref) {
+                $wpdb->update(self::table(), ['pdf_url' => $ref], ['id' => (int) $id]);
             }
-            $base = realpath($target['dir']);
-            $path = realpath($target['path']);
-            $in_base = $base && $path && 0 === strpos($path, $base . DIRECTORY_SEPARATOR);
+            if (!self::serve_pdf($inv)) {
+                wp_die(esc_html__('PDF no disponible.', 'travel-agency-platform'), '', ['response' => 404]);
+            }
         }
-        if (!$in_base || !is_readable($path)) {
-            wp_die(esc_html__('PDF no disponible.', 'travel-agency-platform'), '', ['response' => 404]);
-        }
-        nocache_headers();
-        header('Content-Type: application/pdf');
-        header('Content-Disposition: inline; filename="' . sanitize_file_name(basename($path)) . '"');
-        readfile($path); // phpcs:ignore WordPress.WP.AlternativeFunctions
-        exit;
     }
 
     /** Admin page listing invoices. */
