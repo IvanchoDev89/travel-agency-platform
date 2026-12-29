@@ -24211,3 +24211,555 @@ msgstr "No se pudo completar el registro. Intenta de nuevo."
 #: includes/class-login-guard.php
 msgid "Demasiados intentos de registro. Espera unos minutos e inténtalo de nuevo."
 msgstr "Demasiados intentos de registro. Espera unos minutos e inténtalo de nuevo."
+
+#: includes/class-community.php
+msgid "Ajuste"
+msgstr "Ajuste"
+
+#: includes/class-community.php
+msgid "Canje"
+msgstr "Canje"
+
+#: includes/class-community.php
+msgid "Comparte tu enlace: si tus amigos reservan, ganás puntos."
+msgstr "Comparte tu enlace: si tus amigos reservan, ganás puntos."
+
+#: includes/class-community.php
+msgid "Comunidad"
+msgstr "Comunidad"
+
+#: includes/class-community.php
+msgid "Comunidad de viajeros"
+msgstr "Comunidad de viajeros"
+
+#: includes/class-community.php
+msgid "Debes iniciar sesión para recomendar."
+msgstr "Debes iniciar sesión para recomendar."
+
+#: includes/class-community.php
+msgid "Descubrí viajeros, sus recomendaciones y las agencias que siguen."
+msgstr "Descubrí viajeros, sus recomendaciones y las agencias que siguen."
+
+#: includes/class-community.php
+msgid "Embajador"
+msgstr "Embajador"
+
+#: templates/social/traveler-profile.php
+msgid "Este viajero todavía no recomendó servicios."
+msgstr "Este viajero todavía no recomendó servicios."
+
+#: includes/class-front-dash-client.php
+msgid "Gana %1$d puntos por cada reseña verificada aprobada (+%2$d si incluye foto) y %3$d puntos la primera vez que completás tu perfil público."
+msgstr "Gana %1$d puntos por cada reseña verificada aprobada (+%2$d si incluye foto) y %3$d puntos la primera vez que completás tu perfil público."
+
+#: includes/class-ajax-dash.php
+msgid "Ganaste %d puntos."
+msgstr "Ganaste %d puntos."
+
+#: includes/class-community.php
+msgid "Iniciar sesión para recomendar"
+msgstr "Iniciar sesión para recomendar"
+
+#: includes/class-community.php
+msgid "No se pudo guardar tu recomendación."
+msgstr "No se pudo guardar tu recomendación."
+
+#: includes/class-community.php
+msgid "Organizador"
+msgstr "Organizador"
+
+#: includes/class-customer-referrals.php
+msgid "Puntos adicionales si la reseña incluye al menos una foto."
+msgstr "Puntos adicionales si la reseña incluye al menos una foto."
+
+#: includes/class-customer-referrals.php
+msgid "Puntos extra por reseña con foto"
+msgstr "Puntos extra por reseña con foto"
+
+#: includes/class-customer-referrals.php
+msgid "Puntos por completar el perfil público"
+msgstr "Puntos por completar el perfil público"
+
+#: includes/class-customer-referrals.php
+msgid "Puntos por reseña aprobada"
+msgstr "Puntos por reseña aprobada"
+
+#: includes/class-customer-referrals.php
+msgid "Puntos que gana el viajero cuando se aprueba una reseña de una reserva verificada."
+msgstr "Puntos que gana el viajero cuando se aprueba una reseña de una reserva verificada."
+
+#: templates/social/traveler-profile.php
+msgid "Recomendaciones"
+msgstr "Recomendaciones"
+
+#: includes/class-privacy.php
+msgid "Recomendaciones de servicios"
+msgstr "Recomendaciones de servicios"
+
+#: includes/class-pii-inventory.php
+msgid "Recomendaciones de servicios en el perfil público."
+msgstr "Recomendaciones de servicios en el perfil público."
+
+#: includes/class-community.php
+msgid "Recomendado ✓"
+msgstr "Recomendado ✓"
+
+#: includes/class-community.php
+msgid "Recomendar"
+msgstr "Recomendar"
+
+#: includes/class-community.php
+msgid "recomendó"
+msgstr "recomendó"
+
+#: includes/class-community.php
+msgid "Recomienda este servicio"
+msgstr "Recomienda este servicio"
+
+#: includes/class-customer-referrals.php
+msgid "Recompensado"
+msgstr "Recompensado"
+
+#: includes/class-community.php
+msgid "Red de viajeros"
+msgstr "Red de viajeros"
+
+#: includes/class-community.php
+msgid "Referido"
+msgstr "Referido"
+
+#: includes/class-customer-referrals.php
+msgid "Registrado"
+msgstr "Registrado"
+
+#: includes/class-community.php
+msgid "Reseña eliminada"
+msgstr "Reseña eliminada"
+
+#: includes/class-customer-referrals.php
+msgid "Reserva creada"
+msgstr "Reserva creada"
+
+#: includes/class-customer-referrals.php
+msgid "Se otorgan una sola vez al activar el perfil público con ciudad y biografía."
+msgstr "Se otorgan una sola vez al activar el perfil público con ciudad y biografía."
+
+#: includes/class-community.php
+msgid "Te recomiendo %s"
+msgstr "Te recomiendo %s"
+
+#: includes/class-community.php
+msgid "Todavía no hay perfiles públicos."
+msgstr "Todavía no hay perfiles públicos."
+
+#: includes/class-community.php
+msgid "Todavía no hay recomendaciones de la comunidad."
+msgstr "Todavía no hay recomendaciones de la comunidad."
+
+#: includes/class-community.php
+msgid "Tu enlace de recomendación"
+msgstr "Tu enlace de recomendación"
+
+#: includes/class-community.php
+msgid "Últimas recomendaciones"
+msgstr "Últimas recomendaciones"
+
+#: includes/class-community.php
+msgid "Únete a la comunidad"
+msgstr "Únete a la comunidad"
+
+#: includes/class-front-dash-client.php
+msgid "Ver comunidad"
+msgstr "Ver comunidad"
+
+#: includes/class-customer-referrals.php
+msgid "Visita"
+msgstr "Visita"
+
+#: includes/class-community.php
+msgid "Selecciona una imagen."
+msgstr "Selecciona una imagen."
+
+#: includes/class-community.php
+msgid "Foto actualizada."
+msgstr "Foto actualizada."
+
+#: includes/class-community.php
+msgid "Foto eliminada."
+msgstr "Foto eliminada."
+
+#: includes/class-community.php
+msgid "No puedes bloquearte a ti mismo."
+msgstr "No puedes bloquearte a ti mismo."
+
+#: includes/class-community.php
+msgid "Usuario desbloqueado."
+msgstr "Usuario desbloqueado."
+
+#: includes/class-community.php
+msgid "Usuario bloqueado."
+msgstr "Usuario bloqueado."
+
+#: includes/class-community.php
+msgid "Demasiados reportes. Intenta más tarde."
+msgstr "Demasiados reportes. Intenta más tarde."
+
+#: includes/class-community.php
+msgid "Reporte enviado. Gracias por avisarnos."
+msgstr "Reporte enviado. Gracias por avisarnos."
+
+#: includes/class-community.php
+msgid "Actividad reciente"
+msgstr "Actividad reciente"
+
+#: includes/class-community.php
+msgid "Todavía no hay actividad en la comunidad."
+msgstr "Todavía no hay actividad en la comunidad."
+
+#: includes/class-community.php
+msgid "reseñó"
+msgstr "reseñó"
+
+#: includes/class-community.php
+msgid "Reportes de perfiles públicos"
+msgstr "Reportes de perfiles públicos"
+
+#: includes/class-community.php
+msgid "Reportes enviados por viajeros sobre perfiles públicos. Puedes descartarlos, marcarlos como resueltos o desactivar el perfil público del usuario."
+msgstr "Reportes enviados por viajeros sobre perfiles públicos. Puedes descartarlos, marcarlos como resueltos o desactivar el perfil público del usuario."
+
+#: includes/class-community.php
+msgid "Reportante"
+msgstr "Reportante"
+
+#: includes/class-community.php
+msgid "Perfil reportado"
+msgstr "Perfil reportado"
+
+#: includes/class-community.php
+msgid "No hay reportes de perfiles pendientes."
+msgstr "No hay reportes de perfiles pendientes."
+
+#: includes/class-community.php
+msgid "Marcar resuelto"
+msgstr "Marcar resuelto"
+
+#: includes/class-community.php
+msgid "Descartar"
+msgstr "Descartar"
+
+#: includes/class-community.php
+msgid "¿Desactivar el perfil público de este usuario?"
+msgstr "¿Desactivar el perfil público de este usuario?"
+
+#: includes/class-community.php
+msgid "Desactivar perfil público"
+msgstr "Desactivar perfil público"
+
+#: includes/class-community.php
+msgid "Un viajero"
+msgstr "Un viajero"
+
+#: includes/class-community.php
+msgid "Nuevo seguidor"
+msgstr "Nuevo seguidor"
+
+#: includes/class-community.php
+msgid "%s empezó a seguirte."
+msgstr "%s empezó a seguirte."
+
+#: includes/class-community.php
+msgid "Nuevo seguidor: %s"
+msgstr "Nuevo seguidor: %s"
+
+#: includes/class-community.php
+msgid "%1$s empezó a seguirte en %2$s."
+msgstr "%1$s empezó a seguirte en %2$s."
+
+#: includes/class-community.php
+msgid "Ver su perfil público"
+msgstr "Ver su perfil público"
+
+#: includes/class-community.php
+msgid "Gestionar mi perfil público"
+msgstr "Gestionar mi perfil público"
+
+#: includes/class-community.php
+msgid "Has bloqueado a este viajero. Desbloquéalo para seguirlo."
+msgstr "Has bloqueado a este viajero. Desbloquéalo para seguirlo."
+
+#: includes/class-community.php
+msgid "Viajeros que siguen tu agencia. Mostramos solo quienes tienen su perfil público activo."
+msgstr "Viajeros que siguen tu agencia. Mostramos solo quienes tienen su perfil público activo."
+
+#: includes/class-community.php
+msgid "Tus seguidores actuales no tienen su perfil público activo."
+msgstr "Tus seguidores actuales no tienen su perfil público activo."
+
+#: includes/class-community.php
+msgid "Aún no tienes seguidores."
+msgstr "Aún no tienes seguidores."
+
+#: includes/class-community.php
+msgid "Nuevos seguidores"
+msgstr "Nuevos seguidores"
+
+#: includes/class-community.php
+msgid "Subir foto"
+msgstr "Subir foto"
+
+#: includes/class-community.php
+msgid "Quitar foto"
+msgstr "Quitar foto"
+
+#: includes/class-community.php
+msgid "JPG, PNG o WebP hasta 2 MB."
+msgstr "JPG, PNG o WebP hasta 2 MB."
+
+#: includes/class-community.php
+msgid "Reportes de perfiles públicos para moderación."
+msgstr "Reportes de perfiles públicos para moderación."
+
+#: includes/class-community.php
+msgid "Avatar público"
+msgstr "Avatar público"
+
+#: includes/class-community.php
+msgid "Usuarios bloqueados"
+msgstr "Usuarios bloqueados"
+
+#: includes/class-community.php
+msgid "Reportes de perfiles"
+msgstr "Reportes de perfiles"
+
+#: includes/class-community.php
+msgid "Subiendo foto..."
+msgstr "Subiendo foto..."
+
+#: includes/class-community.php
+msgid "No se pudo subir la foto. Usa JPG, PNG o WebP de hasta 2 MB."
+msgstr "No se pudo subir la foto. Usa JPG, PNG o WebP de hasta 2 MB."
+
+#: includes/class-community.php
+msgid "No se pudo guardar la foto."
+msgstr "No se pudo guardar la foto."
+
+#: includes/class-community.php
+msgid "No puedes reportarte a ti mismo."
+msgstr "No puedes reportarte a ti mismo."
+
+#: includes/class-community.php
+msgid "Escribe el motivo del reporte."
+msgstr "Escribe el motivo del reporte."
+
+#: includes/class-community.php
+msgid "No se pudo enviar el reporte."
+msgstr "No se pudo enviar el reporte."
+
+#: includes/class-community.php
+msgid "Has bloqueado a este usuario. No puede seguirte ni ver tu actividad mientras dure el bloqueo."
+msgstr "Has bloqueado a este usuario. No puede seguirte ni ver tu actividad mientras dure el bloqueo."
+
+#: includes/class-community.php
+msgid "Reportar este perfil"
+msgstr "Reportar este perfil"
+
+#: includes/class-community.php
+msgid "¿Qué problema encontraste?"
+msgstr "¿Qué problema encontraste?"
+
+#: includes/class-community.php
+msgid "Enviar reporte"
+msgstr "Enviar reporte"
+
+#: includes/class-front-dash-client.php
+msgid "Si lo activas, serán públicos tu nombre, foto, ciudad, bio, nivel, insignias, reseñas, recomendaciones y las agencias o viajeros que seguís. Nunca mostramos tu correo."
+msgstr "Si lo activas, serán públicos tu nombre, foto, ciudad, bio, nivel, insignias, reseñas, recomendaciones y las agencias o viajeros que seguís. Nunca mostramos tu correo."
+
+#: templates/register.php
+msgid "Descubrí y reservá experiencias como viajero, o publicá tus servicios como agencia."
+msgstr "Descubrí y reservá experiencias como viajero, o publicá tus servicios como agencia."
+
+#: templates/register.php
+msgid "Consultá tus reservas, comprobantes y viajes en un solo panel."
+msgstr "Consultá tus reservas, comprobantes y viajes en un solo panel."
+
+#: templates/register.php
+msgid "Guardá tus favoritos y seguí a tus agencias favoritas."
+msgstr "Guardá tus favoritos y seguí a tus agencias favoritas."
+
+#: templates/register.php
+msgid "Creá tu perfil público y compartí tus recomendaciones."
+msgstr "Creá tu perfil público y compartí tus recomendaciones."
+
+#: templates/register.php
+msgid "Te enviaremos un correo para crear tu contraseña y activar tu cuenta."
+msgstr "Te enviaremos un correo para crear tu contraseña y activar tu cuenta."
+
+#: templates/register.php
+msgid "Creá tu cuenta"
+msgstr "Creá tu cuenta"
+
+#: includes/class-shortcode-account.php
+msgid "Pasos para registrar tu agencia"
+msgstr "Pasos para registrar tu agencia"
+
+#: functions.php
+msgid "Creando cuenta..."
+msgstr "Creando cuenta..."
+
+#: functions.php
+msgid "No se pudo conectar. Intenta de nuevo."
+msgstr "No se pudo conectar. Intenta de nuevo."
+
+#: functions.php
+msgid "No se pudo crear la cuenta. Intenta de nuevo."
+msgstr "No se pudo crear la cuenta. Intenta de nuevo."
+
+#: includes/class-shortcode-account.php
+msgid "Contanos qué servicios ofrecés, tu experiencia y zona de cobertura."
+msgstr "Contanos qué servicios ofrecés, tu experiencia y zona de cobertura."
+
+#: includes/class-shortcode-account.php
+msgid "Dirección de la agencia"
+msgstr "Dirección de la agencia"
+
+#: includes/class-shortcode-account.php
+msgid "Ej: Turismo Aventura CR"
+msgstr "Ej: Turismo Aventura CR"
+
+#: templates/register.php
+msgid "Ir a mi cuenta"
+msgstr "Ir a mi cuenta"
+
+#: includes/class-shortcode-account.php
+msgid "Mínimo 8 caracteres."
+msgstr "Mínimo 8 caracteres."
+
+#: includes/class-shortcode-account.php
+msgid "Mostrar contraseña"
+msgstr "Mostrar contraseña"
+
+#: includes/class-shortcode-account.php
+msgid "Ocultar contraseña"
+msgstr "Ocultar contraseña"
+
+#: includes/class-shortcode-account.php
+msgid "Número de cédula"
+msgstr "Número de cédula"
+
+#: includes/class-shortcode-account.php
+msgid "Número de cédula jurídica"
+msgstr "Número de cédula jurídica"
+
+#: includes/class-shortcode-account.php
+msgid "Paso %1$d: %2$s"
+msgstr "Paso %1$d: %2$s"
+
+#: includes/class-shortcode-account.php
+msgid "Solo letras, números y guion bajo."
+msgstr "Solo letras, números y guion bajo."
+
+#: includes/class-shortcode-account.php
+msgid "Ya tenés una cuenta iniciada."
+msgstr "Ya tenés una cuenta iniciada."
+
+#: templates/register.php
+msgid "Ventajas del registro"
+msgstr "Ventajas del registro"
+
+#: templates/register.php
+msgid "Registro gratuito"
+msgstr "Registro gratuito"
+
+#: templates/register.php
+msgid "Sin tarjeta de crédito"
+msgstr "Sin tarjeta de crédito"
+
+#: templates/register.php
+msgid "Atención en español"
+msgstr "Atención en español"
+
+#: templates/register.php
+msgid "Ya tenés una cuenta iniciada"
+msgstr "Ya tenés una cuenta iniciada"
+
+#: templates/register.php
+msgid "Estás conectado como %s. Podés gestionar tus reservas y tu perfil desde tu panel."
+msgstr "Estás conectado como %s. Podés gestionar tus reservas y tu perfil desde tu panel."
+
+#: templates/register.php
+msgid "Con tu cuenta podés:"
+msgstr "Con tu cuenta podés:"
+
+#: templates/register.php
+msgid "tu@email.com o tu usuario"
+msgstr "tu@email.com o tu usuario"
+
+#: templates/register.php
+msgid "Al crear tu cuenta aceptás nuestros %1$s y el %2$s."
+msgstr "Al crear tu cuenta aceptás nuestros %1$s y el %2$s."
+
+#: templates/register.php
+msgid "Te invitó %s"
+msgstr "Te invitó %s"
+
+#: templates/register.php
+msgid "Obtén un %s%% de descuento en tu primera reserva al registrarte con su enlace."
+msgstr "Obtén un %s%% de descuento en tu primera reserva al registrarte con su enlace."
+
+#: templates/register.php
+msgid "Registrate como viajero"
+msgstr "Registrate como viajero"
+
+#: templates/register.php
+msgid "Gestioná tus reservas, favoritos y perfil desde un solo lugar."
+msgstr "Gestioná tus reservas, favoritos y perfil desde un solo lugar."
+
+#: templates/register.php
+msgid "¿Ya tenés cuenta? %s"
+msgstr "¿Ya tenés cuenta? %s"
+
+#: templates/register.php
+msgid "Iniciá sesión"
+msgstr "Iniciá sesión"
+
+#: templates/register.php
+msgid "Publicá tus alojamientos y tours, y recibí reservas de miles de viajeros."
+msgstr "Publicá tus alojamientos y tours, y recibí reservas de miles de viajeros."
+
+#: includes/class-front-dash-client.php
+msgid "Invitá y ganá"
+msgstr "Invitá y ganá"
+
+#: includes/class-front-dash-client.php
+msgid "Compartí tu código con amigos y familia: obtienen %s%% de descuento en su primera reserva y vos ganás puntos."
+msgstr "Compartí tu código con amigos y familia: obtienen %s%% de descuento en su primera reserva y vos ganás puntos."
+
+#: includes/class-front-dash-client.php
+msgid "Ver programa de referidos"
+msgstr "Ver programa de referidos"
+
+#: includes/class-front-dash-client.php
+msgid "Te faltan %1$d puntos para el nivel %2$s."
+msgstr "Te faltan %1$d puntos para el nivel %2$s."
+
+#: includes/class-front-dash-client.php
+msgid "Oculta"
+msgstr "Oculta"
+
+#: includes/class-front-dash-client.php
+msgid "Publicada"
+msgstr "Publicada"
+
+#: includes/class-front-dash-client.php
+msgid "Con foto"
+msgstr "Con foto"
+
+#: includes/class-front-dash-client.php
+msgid "Servicio eliminado"
+msgstr "Servicio eliminado"
+
+#: includes/class-customer-referrals.php
+msgid "Mostrar código QR"
+msgstr "Mostrar código QR"

@@ -41,12 +41,21 @@ tap_t_assert(!is_wp_error($locs) && is_array($locs->get_data()), 'GET /locations
 // search matches an ACTIVE service's title keyword
 $active_types = ['tap_accommodation', 'tap_tour', 'tap_transport', 'tap_car_rental', 'tap_boat', 'tap_package'];
 $active_svc = 0;
+$is_test_title = static function ($title) {
+    foreach (TAP_Archive_Query::TEST_TITLE_PATTERNS as $pattern) {
+        $regex = '/^' . str_replace('%', '.*', preg_quote($pattern, '/')) . '$/i';
+        if (preg_match($regex, (string) $title)) { return true; }
+    }
+    return false;
+};
 foreach ($active_types as $t) {
     $found = get_posts([
-        'post_type' => $t, 'post_status' => 'publish', 'posts_per_page' => 1, 'fields' => 'ids',
+        'post_type' => $t, 'post_status' => 'publish', 'posts_per_page' => -1, 'fields' => 'ids',
         'meta_query' => [['key' => '_tap_' . TAP_Post_Types::meta_prefix($t) . '_is_active', 'value' => '1']],
     ]);
-    if ($found) { $active_svc = (int) $found[0]; break; }
+    foreach ($found as $candidate) {
+        if (!$is_test_title(get_the_title((int) $candidate))) { $active_svc = (int) $candidate; break 2; }
+    }
 }
 if ($active_svc) {
     $title = get_the_title($active_svc);

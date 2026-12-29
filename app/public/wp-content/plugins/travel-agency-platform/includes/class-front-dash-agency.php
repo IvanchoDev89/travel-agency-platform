@@ -1084,6 +1084,52 @@ exit; }
                 </div>
             <?php endif; ?>
 
+            <?php
+            if (class_exists('TAP_Follows') && class_exists('TAP_Social_Profiles')) :
+                $agency_followers_count = TAP_Follows::count_followers('agency', (int) $agency_id);
+                $agency_follower_ids = TAP_Follows::follower_ids('agency', (int) $agency_id, 12);
+                $agency_public_followers = [];
+                foreach ($agency_follower_ids as $fid) {
+                    $fc = TAP_Social_Profiles::public_card((int) $fid);
+                    if ($fc) {
+                        $agency_public_followers[] = $fc;
+                    }
+                }
+                ?>
+            <section class="tap-profile-card tap-dash-section tap-agency-followers-card" aria-labelledby="tap-profile-followers-title">
+                <div class="tap-profile-card-head">
+                    <span class="tap-profile-card-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                    </span>
+                    <div class="tap-profile-card-head-main">
+                        <h3 id="tap-profile-followers-title" class="tap-profile-section-title"><?php esc_html_e('Seguidores', 'travel-agency-platform'); ?> (<?php echo (int) $agency_followers_count; ?>)</h3>
+                        <p class="tap-profile-section-desc"><?php esc_html_e('Viajeros que siguen tu agencia. Mostramos solo quienes tienen su perfil público activo.', 'travel-agency-platform'); ?></p>
+                    </div>
+                    <a class="tap-btn tap-btn-outline tap-btn-sm" href="<?php echo esc_url(TAP_Social_Profiles::agency_profile_url((int) $agency_id)); ?>" target="_blank" rel="noopener"><?php esc_html_e('Ver perfil público', 'travel-agency-platform'); ?></a>
+                </div>
+                <?php if (!$agency_public_followers): ?>
+                    <p class="tap-empty">
+                    <?php
+                    echo $agency_followers_count > 0
+                        ? esc_html__('Tus seguidores actuales no tienen su perfil público activo.', 'travel-agency-platform')
+                        : esc_html__('Aún no tienes seguidores.', 'travel-agency-platform');
+                        ?>
+                        </p>
+                <?php else: ?>
+                    <div class="tap-social-follow-grid">
+                        <?php foreach ($agency_public_followers as $fc): ?>
+                            <a class="tap-social-follow-card tap-social-follow-card--link" href="<?php echo esc_url($fc['url']); ?>">
+                                <span class="tap-social-follow-link">
+                                    <span class="tap-social-follow-avatar"><img src="<?php echo esc_url($fc['avatar']); ?>" alt="" width="36" height="36"></span>
+                                    <span class="tap-social-follow-name"><?php echo esc_html($fc['name']); ?></span>
+                                </span>
+                            </a>
+                        <?php endforeach; ?>
+                    </div>
+                <?php endif; ?>
+            </section>
+            <?php endif; ?>
+
             <form id="tap-agency-profile-form" class="tap-profile-form">
                 <input type="hidden" name="agency_id" value="<?php echo (int) $agency_id; ?>">
 

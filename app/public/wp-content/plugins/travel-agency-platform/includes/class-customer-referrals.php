@@ -18,6 +18,7 @@ class TAP_Customer_Referrals {
         add_action('tap_payment_partially_refunded', [__CLASS__, 'on_payment_partially_refunded'], 25, 4);
         add_action('admin_menu', [__CLASS__, 'add_settings_page']);
         add_action('admin_init', [__CLASS__, 'register_settings']);
+        add_action('user_register', [__CLASS__, 'on_user_register'], 10, 1);
     }
 
     public static function add_settings_page() {
@@ -46,6 +47,19 @@ class TAP_Customer_Referrals {
             'sanitize_callback' => [__CLASS__, 'sanitize_threshold'],
             'default' => 500,
         ]);
+        foreach (['tap_community_points_review', 'tap_community_points_photo', 'tap_community_points_profile'] as $opt) {
+            register_setting('tap_referral_group', $opt, [
+                'type' => 'integer',
+                'sanitize_callback' => [__CLASS__, 'sanitize_points'],
+                'default' => 'tap_community_points_review' === $opt
+                    ? TAP_Community::POINTS_REVIEW_DEFAULT
+                    : ('tap_community_points_photo' === $opt ? TAP_Community::POINTS_PHOTO_DEFAULT : TAP_Community::POINTS_PROFILE_DEFAULT),
+            ]);
+        }
+    }
+
+    public static function sanitize_points($value) {
+        return max(0, min(10000, (int) $value));
     }
 
     public static function sanitize_threshold($value) {
@@ -75,6 +89,9 @@ class TAP_Customer_Referrals {
         $discount = (float) get_option('tap_referral_discount_pct', 10);
         $rate = (float) get_option('tap_referral_points_rate', 0.05);
         $threshold = (int) get_option('tap_referral_manual_threshold', 500);
+        $p_review = (int) get_option('tap_community_points_review', TAP_Community::POINTS_REVIEW_DEFAULT);
+        $p_photo = (int) get_option('tap_community_points_photo', TAP_Community::POINTS_PHOTO_DEFAULT);
+        $p_profile = (int) get_option('tap_community_points_profile', TAP_Community::POINTS_PROFILE_DEFAULT);
         ?>
         <div class="wrap">
             <h1><?php esc_html_e('Programa de referidos y puntos', 'travel-agency-platform'); ?></h1>
@@ -101,6 +118,27 @@ class TAP_Customer_Referrals {
                         <td>
                             <input type="number" id="tap_referral_manual_threshold" name="tap_referral_manual_threshold" value="<?php echo esc_attr($threshold); ?>" min="0" step="1" class="small-text">
                             <p class="description"><?php esc_html_e('Las recompensas con estos puntos o más quedan pendientes de aprobación manual. 0 desactiva el límite.', 'travel-agency-platform'); ?></p>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th scope="row"><label for="tap_community_points_review"><?php esc_html_e('Puntos por reseña aprobada', 'travel-agency-platform'); ?></label></th>
+                        <td>
+                            <input type="number" id="tap_community_points_review" name="tap_community_points_review" value="<?php echo esc_attr($p_review); ?>" min="0" max="10000" step="1" class="small-text">
+                            <p class="description"><?php esc_html_e('Puntos que gana el viajero cuando se aprueba una reseña de una reserva verificada.', 'travel-agency-platform'); ?></p>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th scope="row"><label for="tap_community_points_photo"><?php esc_html_e('Puntos extra por reseña con foto', 'travel-agency-platform'); ?></label></th>
+                        <td>
+                            <input type="number" id="tap_community_points_photo" name="tap_community_points_photo" value="<?php echo esc_attr($p_photo); ?>" min="0" max="10000" step="1" class="small-text">
+                            <p class="description"><?php esc_html_e('Puntos adicionales si la reseña incluye al menos una foto.', 'travel-agency-platform'); ?></p>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th scope="row"><label for="tap_community_points_profile"><?php esc_html_e('Puntos por completar el perfil público', 'travel-agency-platform'); ?></label></th>
+                        <td>
+                            <input type="number" id="tap_community_points_profile" name="tap_community_points_profile" value="<?php echo esc_attr($p_profile); ?>" min="0" max="10000" step="1" class="small-text">
+                            <p class="description"><?php esc_html_e('Se otorgan una sola vez al activar el perfil público con ciudad y biografía.', 'travel-agency-platform'); ?></p>
                         </td>
                     </tr>
                 </table>
@@ -169,6 +207,69 @@ class TAP_Customer_Referrals {
             return (int) $users[0];
         }
         return 0;
+    }
+
+    /**
+     * Link a newly registered traveller to the referrer from the invite code
+     * (hidden field on the register page or the tap_referral_code cookie).
+     * No points are granted here: they are only awarded when the invited user
+     * pays a booking.
+     */
+    public static function on_user_register($user_id) {
+        $user_id = (int) $user_id;
+        $user = get_userdata($user_id);
+        if (!$user) {
+            return;
+        }
+        $code = '';
+        if (!empty($_POST['tap_registration_ref'])) { // phpcs:ignore WordPress.Security.NonceVerification.Missing
+            $code = sanitize_text_field(wp_unslash($_POST['tap_registration_ref'])); // phpcs:ignore WordPress.Security.NonceVerification.Missing
+        }
+        if ('' === $code) {
+            $code = self::active_code();
+        }
+        if ('' === $code) {
+            return;
+        }
+        $referrer = self::referrer_by_code($code);
+        if (!$referrer || $referrer === $user_id) {
+            return;
+        }
+        $referrer_user = get_userdata($referrer);
+        if ($referrer_user && strtolower($referrer_user->user_email) === strtolower($user->user_email)) {
+            return;
+        }
+        global $wpdb;
+        $exists = (int) $wpdb->get_var($wpdb->prepare(
+            "SELECT id FROM " . self::table() . " WHERE referred_user_id = %d AND status = 'registered' AND booking_id IS NULL LIMIT 1",
+            $user_id
+        ));
+        if ($exists) {
+            return;
+        }
+        $wpdb->insert(self::table(), [
+            'referrer_user_id' => $referrer,
+            'referred_user_id' => $user_id,
+            'referral_code'    => $code,
+            'booking_id'       => null,
+            'status'           => 'registered',
+            'fingerprint'      => self::fingerprint(),
+        ]);
+        update_user_meta($user_id, '_tap_referred_by', $referrer);
+    }
+
+    /** Human label for a referral row status. */
+    public static function status_label($status) {
+        $labels = [
+            'registered'     => __('Registrado', 'travel-agency-platform'),
+            'clicked'        => __('Visita', 'travel-agency-platform'),
+            'booked'         => __('Reserva creada', 'travel-agency-platform'),
+            'rewarded'       => __('Recompensado', 'travel-agency-platform'),
+            'pending_review' => __('En revisión', 'travel-agency-platform'),
+            'rejected'       => __('Rechazado', 'travel-agency-platform'),
+        ];
+        $status = sanitize_key((string) $status);
+        return $labels[$status] ?? ucfirst($status);
     }
 
     /** Stable browser fingerprint used only to flag suspicious referrals. */
@@ -375,19 +476,39 @@ class TAP_Customer_Referrals {
         if ($existing) {
             return $existing;
         }
-        $wpdb->insert(self::table(), [
-            'referrer_user_id' => (int) $referrer,
-            'referred_user_id' => $client_id ? (int) $client_id : null,
-            'referral_code'    => $code,
-            'booking_id'       => $booking_id,
-            'status'           => 'booked',
-            'discount_amount'  => (float) $discount,
-            'fingerprint'      => self::fingerprint(),
-        ]);
+        $row_id = 0;
+        if ($client_id) {
+            $registered_row = (int) $wpdb->get_var($wpdb->prepare(
+                "SELECT id FROM " . self::table() . " WHERE referred_user_id = %d AND referrer_user_id = %d AND status = 'registered' AND booking_id IS NULL ORDER BY id ASC LIMIT 1",
+                (int) $client_id,
+                (int) $referrer
+            ));
+            if ($registered_row > 0) {
+                $wpdb->update(self::table(), [
+                    'referral_code'   => $code,
+                    'booking_id'      => $booking_id,
+                    'status'          => 'booked',
+                    'discount_amount' => (float) $discount,
+                    'fingerprint'     => self::fingerprint(),
+                ], ['id' => $registered_row], ['%s', '%d', '%s', '%f', '%s'], ['%d']);
+                $row_id = $registered_row;
+            }
+        }
+        if (!$row_id) {
+            $wpdb->insert(self::table(), [
+                'referrer_user_id' => (int) $referrer,
+                'referred_user_id' => $client_id ? (int) $client_id : null,
+                'referral_code'    => $code,
+                'booking_id'       => $booking_id,
+                'status'           => 'booked',
+                'discount_amount'  => (float) $discount,
+                'fingerprint'      => self::fingerprint(),
+            ]);
+            $row_id = (int) $wpdb->insert_id;
+        }
         TAP_Booking_Meta::update($booking_id, '_tap_referral_code', $code);
         TAP_Booking_Meta::update($booking_id, '_tap_referrer_user_id', (int) $referrer);
         TAP_Booking_Meta::update($booking_id, '_tap_referral_discount', (float) $discount);
-        $row_id = (int) $wpdb->insert_id;
 
         // Anti-fraud: several different invitees booked from the same browser
         // fingerprint within 24h. This only flags the rows for manual review;
@@ -703,7 +824,7 @@ class TAP_Customer_Referrals {
                         <div class="tap-referral-code"><?php echo esc_html($code); ?></div>
                     </div>
                     <div class="tap-referral-qr">
-                        <img src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&amp;data=<?php echo urlencode($url); ?>" alt="<?php esc_attr_e('Código QR de tu enlace de referido', 'travel-agency-platform'); ?>" width="150" height="150" loading="lazy">
+                        <button type="button" class="tap-btn tap-btn-outline tap-btn-sm tap-referral-qr-load" data-qr-src="<?php echo esc_url('https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=' . urlencode($url)); ?>" data-qr-alt="<?php esc_attr_e('Código QR de tu enlace de referido', 'travel-agency-platform'); ?>"><?php esc_html_e('Mostrar código QR', 'travel-agency-platform'); ?></button>
                     </div>
                 </div>
                 <label><?php esc_html_e('Tu enlace', 'travel-agency-platform'); ?></label>
@@ -735,8 +856,8 @@ class TAP_Customer_Referrals {
                         <?php foreach ($rows as $r): ?>
                             <li>
                                 <div class="tap-referral-list-main">
-                                    <span class="tap-referral-list-id">#<?php echo (int) $r->booking_id; ?></span>
-                                    <span class="tap-referral-list-status tap-referral-status-<?php echo esc_attr($r->status); ?>"><?php echo esc_html($r->status); ?></span>
+                                    <span class="tap-referral-list-id"><?php echo $r->booking_id ? ('#' . (int) $r->booking_id) : esc_html__('Invitado', 'travel-agency-platform'); ?></span>
+                                    <span class="tap-referral-list-status tap-referral-status-<?php echo esc_attr($r->status); ?>"><?php echo esc_html(self::status_label($r->status)); ?></span>
                                 </div>
                                 <?php if ((int) $r->points_awarded > 0): ?>
                                     <span class="tap-referral-list-points">+<?php echo (int) $r->points_awarded; ?> <?php esc_html_e('pts', 'travel-agency-platform'); ?></span>

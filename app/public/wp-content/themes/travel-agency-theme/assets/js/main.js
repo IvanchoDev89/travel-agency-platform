@@ -38,6 +38,7 @@
         mobileToggle.removeClass('active').attr('aria-expanded', 'false');
         mobileOverlay.removeClass('open').attr('aria-hidden', 'true');
         $('body').removeClass('tap-menu-open').css('overflow', '');
+        closeUserDropdown();
         mobileToggle.trigger('focus');
     }
 
@@ -155,14 +156,23 @@
 
     userBtn.on('click', function(e) {
         e.stopPropagation();
-        if ($(window).width() < BREAKPOINT) return;
         var isOpen = userDropdown.hasClass('open');
         userDropdown.toggleClass('open');
         userBtn.attr('aria-expanded', userDropdown.hasClass('open'));
         if (!isOpen) {
             userDropdown.attr('role', 'menu');
-            var first = userDropdown.find('a, button').first();
-            if (first.length) setTimeout(function() { first.trigger('focus'); }, 50);
+            if ($(window).width() < BREAKPOINT) {
+                // The drawer is scrollable: bring the account links into view
+                // instead of opening them below the fold.
+                setTimeout(function() {
+                    if (userDropdown.length) {
+                        userDropdown[0].scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+                    }
+                }, 60);
+            } else {
+                var first = userDropdown.find('a, button').first();
+                if (first.length) setTimeout(function() { first.trigger('focus'); }, 50);
+            }
         }
     });
 

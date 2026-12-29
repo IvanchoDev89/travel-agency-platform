@@ -74,5 +74,30 @@ ob_start();
 tap_login_render_theme_toggle();
 $toggle_html = ob_get_clean();
 tap_t_assert(false !== strpos($toggle_html, 'tap-login-theme-toggle') && false !== strpos($toggle_html, 'aria-pressed'), 'theme toggle button renders with state');
+$reg_tpl = (string) file_get_contents($theme . '/templates/register.php');
+tap_t_assert(false !== strpos($reg_tpl, "Creá tu cuenta") && false === strpos($reg_tpl, "tap-reg-title\"><?php the_title(); ?>"), 'register hero uses a general title instead of the agency-only page title');
+tap_t_assert(false !== strpos($reg_tpl, 'tap-reg-perks') && false !== strpos($reg_tpl, 'tap-reg-hint'), 'register page lists traveller perks and the email hint');
+tap_t_assert(false !== strpos($reg_tpl, 'name="tap_registration_ref"') && false !== strpos($reg_tpl, 'name="tap_hp_register"'), 'register form keeps invite attribution and honeypot');
+tap_t_assert(false !== strpos($reg_tpl, 'id="wp-submit" class="tap-btn tap-btn-primary'), 'traveller submit is a styled button (keeps primary color in dark mode)');
+tap_t_assert(false !== strpos($reg_tpl, "document_title_parts"), 'register page overrides the document title');
+tap_t_assert(false !== strpos($reg_tpl, 'tap-reg-trust') && false !== strpos($reg_tpl, 'Sin tarjeta de crédito'), 'register hero shows trust chips');
+tap_t_assert(false !== strpos($reg_tpl, 'tap-reg-card-icon') && false !== strpos($reg_tpl, 'tap-reg-perks-title'), 'register cards have icons and a perks title');
+tap_t_assert(false !== strpos($reg_tpl, 'tap-reg-legal'), 'register page includes the terms/privacy note');
+tap_t_assert(false !== strpos($reg_tpl, 'tap-reg-loggedin') && false !== strpos($reg_tpl, 'Ya tenés una cuenta iniciada'), 'register page has a logged-in state');
+tap_t_assert(false !== strpos($reg_tpl, 'placeholder='), 'register inputs include helpful placeholders');
+
+/* --- 8) header account menu points to the unified traveller panel ------------- */
+$header_php = (string) file_get_contents($theme . '/header.php');
+tap_t_assert(false !== strpos($header_php, "home_url('/mi-cuenta/')"), 'header account Panel link points to /mi-cuenta/');
+tap_t_assert(false !== strpos($header_php, "add_query_arg('seccion', 'bookings', home_url('/mi-cuenta/'))"), 'header Mis reservas links to the panel bookings section');
+tap_t_assert(false !== strpos($header_php, "add_query_arg('seccion', 'favorites', home_url('/mi-cuenta/'))"), 'header Favoritos links to the panel favorites section');
+tap_t_assert(false !== strpos($header_php, "add_query_arg('seccion', 'profile', home_url('/mi-cuenta/'))"), 'header account menu includes Mi perfil');
+tap_t_assert(false === strpos($header_php, "home_url('/my-bookings')") && false === strpos($header_php, "home_url('/favorites')"), 'header no longer links to legacy booking/favorites pages');
+$main_js = (string) file_get_contents($theme . '/assets/js/main.js');
+tap_t_assert(false !== strpos($main_js, "scrollIntoView({ block: 'nearest'"), 'mobile drawer scrolls the account dropdown into view');
+tap_t_assert(false !== strpos($main_js, "closeUserDropdown();
+        mobileToggle.trigger('focus');"), 'closing the mobile drawer also closes the account dropdown');
+$theme_css = (string) file_get_contents($theme . '/style.css');
+tap_t_assert(false !== strpos($theme_css, '.header-center .nav-actions .nav-user-dropdown.open { display: block; }'), 'mobile drawer reveals the account dropdown when open');
 
 tap_t_finish();

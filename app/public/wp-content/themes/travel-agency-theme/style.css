@@ -3,7 +3,7 @@ Theme Name: Travel Agency Theme
 Theme URI: https://ivanchodev.com
 Author: IvanchoDev
 Description: Modern travel multi-agency B2B & B2C theme. Designed for Travel Agency Platform plugin.
-Version: 2.0.61
+Version: 2.0.68
 License: GPL v2 or later
 Text Domain: travel-agency-theme
 */
@@ -697,8 +697,8 @@ img { max-width: 100%; height: auto; }
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 34px;
-  height: 34px;
+  width: 40px;
+  height: 40px;
   background: none;
   border: none;
   border-radius: var(--tap-radius-md);
@@ -1824,7 +1824,7 @@ html.dark {
   .tap-btn-outline { border-color: var(--tap-neutral-300); color: var(--tap-neutral-700); }
   .tap-btn-outline:hover { border-color: var(--tap-primary); color: var(--tap-primary-text); }
   .tap-btn-ghost { color: var(--tap-neutral-600); }
-  input, select, textarea, .tap-input, .tap-hs-input {
+  input:not([type="submit"]):not([type="button"]):not([type="reset"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea, .tap-input, .tap-hs-input {
     background: var(--tap-surface-2); color: var(--tap-neutral-800); border-color: var(--tap-neutral-300);
   }
   input::placeholder, textarea::placeholder { color: var(--tap-neutral-500); }
@@ -3284,3 +3284,129 @@ html.dark .tap-faq-item { background: var(--tap-surface); border-color: var(--ta
 html.dark .tap-faq-item summary:hover { background: rgba(13, 148, 136, .12); }
 html.dark .tap-faq-contact { background: linear-gradient(135deg, rgba(13, 148, 136, .14), var(--tap-surface)); }
 .tap-faq-lead, .tap-faq-tools, .tap-faq-group, .tap-faq-contact, .tap-faq-empty { max-width: 900px; }
+
+/* Referral invite banner on /register/ */
+.tap-reg-invite { display: flex; flex-direction: column; gap: 2px; margin: 0 0 20px; padding: 14px 18px; border-radius: 14px; background: var(--tap-primary-bg, #f0fdfa); border: 1px solid var(--tap-primary-border, #99f6e4); color: var(--tap-primary-text, #0f766e); font-size: .92rem; }
+.tap-reg-invite strong { font-size: 1rem; }
+html.dark .tap-reg-invite { background: rgba(13, 148, 136, .18); border-color: rgba(45, 212, 191, .3); color: #5eead4; }
+
+/* ── Registro: wizard de agencia + tarjeta de viajero ─────────────── */
+.tap-reg-card--agency .tap-register > .tap-register-intro { display: none; }
+.tap-reg-card .tap-register > .tap-commission-info-box { margin: 0 0 18px; }
+.tap-reg-card .tap-register > .tap-reg-wizard-form { display: flex; flex-direction: column; gap: 0; }
+.tap-reg-card .tap-register .tap-reg-fieldset {
+    border: 0;
+    padding: 0;
+    margin: 0;
+    background: transparent;
+}
+.tap-reg-card .tap-register .tap-reg-fieldset > legend {
+    padding: 0;
+    margin: 0 0 14px;
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--tap-neutral-900, #0f172a);
+}
+html.dark .tap-reg-card .tap-register .tap-reg-fieldset > legend { color: #f8fafc; }
+.tap-reg-card .tap-register .tap-reg-fieldset .tap-input-group { margin-bottom: 14px; }
+.tap-reg-card .tap-register .tap-reg-fieldset > .tap-input-group:last-child { margin-bottom: 4px; }
+.tap-reg-card .tap-register .tap-register-kyc { margin-top: 4px; }
+.tap-reg-card .tap-register .tap-register-kyc .tap-input-group { margin-bottom: 10px; }
+
+.tap-reg-step {
+    border: 0;
+    background: none;
+    padding: 0;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+}
+.tap-reg-step:hover .tap-reg-step-num { border-color: var(--tap-primary, #0d9488); }
+.tap-reg-step:focus-visible { outline: 2px solid var(--tap-primary, #0d9488); outline-offset: 4px; border-radius: 12px; }
+.tap-reg-step.is-active { opacity: 1; }
+.tap-reg-step.is-done { opacity: 1; }
+
+.tap-reg-wizard-actions { display: flex; align-items: center; gap: 10px; margin-top: 6px; }
+.tap-reg-wizard-actions .tap-reg-next,
+.tap-reg-wizard-actions .tap-reg-submit-btn { flex: 1; }
+.tap-reg-wizard-actions .tap-reg-prev { flex: none; }
+.tap-reg-wizard-actions .tap-btn[hidden] { display: none; }
+
+.tap-reg-perks-wrap { margin: 0 0 4px; }
+.tap-reg-perks-title { margin: 0 0 10px; font-size: 0.86rem; font-weight: 700; color: var(--tap-neutral-800, #1e293b); }
+.tap-reg-perks { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.tap-reg-perks li { display: flex; align-items: flex-start; gap: 10px; color: var(--tap-neutral-600, #475569); font-size: 0.92rem; line-height: 1.45; }
+.tap-reg-perk-icon {
+    flex: none;
+    width: 30px;
+    height: 30px;
+    margin-top: -3px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 10px;
+    background: var(--tap-primary-bg, #f0fdfa);
+    color: var(--tap-primary-text, #0f766e);
+    border: 1px solid var(--tap-primary-border, #99f6e4);
+}
+html.dark .tap-reg-perks-title { color: #e2e8f0; }
+html.dark .tap-reg-perks li { color: #cbd5e1; }
+html.dark .tap-reg-perk-icon { background: rgba(20, 184, 166, .18); color: #5eead4; border-color: rgba(45, 212, 191, .3); }
+.tap-reg-hint { margin: 10px 0 0; font-size: 0.82rem; line-height: 1.45; color: var(--tap-neutral-500, #64748b); text-align: center; }
+
+@media (max-width: 480px) {
+    .tap-reg-wizard-actions { gap: 8px; }
+    .tap-reg-wizard-actions .tap-btn { padding-left: 12px; padding-right: 12px; }
+}
+
+/* ── Registro: segunda pasada de UI ──────────────────────────────── */
+.tap-reg-trust { list-style: none; margin: 20px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 10px; }
+.tap-reg-trust li { display: inline-flex; align-items: center; gap: 7px; padding: 6px 13px; border-radius: 999px; background: rgba(255, 255, 255, .14); border: 1px solid rgba(255, 255, 255, .22); color: #fff; font-size: 0.82rem; font-weight: 600; backdrop-filter: blur(4px); }
+.tap-reg-trust li::before { content: '✓'; display: inline-flex; align-items: center; justify-content: center; width: 15px; height: 15px; border-radius: 50%; background: rgba(255, 255, 255, .92); color: #0f766e; font-size: 10px; font-weight: 900; }
+
+.tap-reg-card-head { position: relative; }
+.tap-reg-card-icon { display: inline-flex; align-items: center; justify-content: center; width: 46px; height: 46px; margin-bottom: 12px; border-radius: 14px; background: var(--tap-primary-bg, #f0fdfa); color: var(--tap-primary-text, #0f766e); border: 1px solid var(--tap-primary-border, #99f6e4); }
+.tap-reg-card-icon--agency { background: var(--tap-warning-bg, #fffbeb); color: var(--tap-secondary-dark, #b45309); border-color: var(--tap-warning-border, #f59e0b); }
+html.dark .tap-reg-card-icon { background: rgba(20, 184, 166, .18); color: #5eead4; border-color: rgba(45, 212, 191, .3); }
+html.dark .tap-reg-card-icon--agency { background: rgba(217, 119, 6, .18); color: #fcd34d; border-color: rgba(217, 119, 6, .4); }
+
+.tap-reg-stepper-progress { position: absolute; top: 16px; left: 16px; height: 2px; width: calc((100% - 32px) * var(--tap-progress, 0)); max-width: calc(100% - 32px); background: var(--tap-primary, #0d9488); z-index: 0; transition: width .25s ease; }
+.tap-reg-step { position: relative; z-index: 1; }
+
+.tap-password-wrap { position: relative; display: flex; }
+.tap-password-wrap .tap-input { padding-right: 46px; }
+.tap-password-toggle { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 36px; height: 36px; border: 0; border-radius: 8px; background: transparent; color: var(--tap-neutral-500, #64748b); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+.tap-password-toggle:hover { background: var(--tap-neutral-100, #f1f5f9); color: var(--tap-neutral-800, #1e293b); }
+.tap-password-toggle .tap-eye-closed { display: none; }
+.tap-password-toggle[aria-pressed="true"] .tap-eye-open { display: none; }
+.tap-password-toggle[aria-pressed="true"] .tap-eye-closed { display: block; }
+html.dark .tap-password-toggle:hover { background: #1e293b; color: #f8fafc; }
+
+.tap-reg-loggedin { max-width: 620px; margin: 0 auto; padding: clamp(24px, 4vw, 40px); text-align: center; background: var(--tap-surface, #fff); border: 1px solid var(--tap-border, #e2e8f0); border-radius: 20px; box-shadow: 0 10px 30px -20px rgba(15, 23, 42, .35); }
+.tap-reg-loggedin-icon { display: inline-flex; align-items: center; justify-content: center; width: 54px; height: 54px; margin-bottom: 12px; border-radius: 50%; background: var(--tap-primary-bg, #f0fdfa); color: var(--tap-primary-text, #0f766e); border: 1px solid var(--tap-primary-border, #99f6e4); }
+.tap-reg-loggedin h2 { margin: 0 0 8px; font-size: 1.5rem; color: var(--tap-neutral-900, #0f172a); }
+.tap-reg-loggedin p { margin: 0 0 18px; color: var(--tap-neutral-600, #475569); line-height: 1.55; }
+.tap-reg-loggedin-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; }
+html.dark .tap-reg-loggedin { background: #111a2e; border-color: #334155; }
+html.dark .tap-reg-loggedin h2 { color: #f8fafc; }
+html.dark .tap-reg-loggedin p { color: #cbd5e1; }
+html.dark .tap-reg-loggedin-icon { background: rgba(20, 184, 166, .18); color: #5eead4; border-color: rgba(45, 212, 191, .3); }
+
+.tap-reg-legal { margin: 26px auto 0; max-width: 720px; text-align: center; font-size: 0.82rem; color: var(--tap-neutral-500, #64748b); line-height: 1.5; }
+.tap-reg-legal a { color: var(--tap-primary-text, #0f766e); font-weight: 600; text-decoration: none; }
+.tap-reg-legal a:hover { text-decoration: underline; }
+html.dark .tap-reg-legal { color: #94a3b8; }
+html.dark .tap-reg-legal a { color: #5eead4; }
+
+@media (max-width: 480px) {
+    .tap-reg-stepper-progress { top: 14px; left: 14px; max-width: calc(100% - 28px); width: calc((100% - 28px) * var(--tap-progress, 0)); }
+    .tap-reg-trust { margin-top: 14px; }
+    .tap-reg-trust li { font-size: 0.76rem; padding: 5px 10px; }
+    .tap-reg-loggedin-actions .tap-btn { flex: 1; }
+}
+
+/* ── Mobile drawer: account dropdown ─────────────────────────────── */
+@media (max-width: 768px) {
+  .header-center .nav-actions .nav-user-dropdown { display: none; }
+  .header-center .nav-actions .nav-user-dropdown.open { display: block; }
+}

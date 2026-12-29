@@ -263,6 +263,7 @@ class TAP_Leads {
         }
 
         $title = $atts['title'] !== '' ? $atts['title'] : ($service_id > 0 ? __('Solicitar información', 'travel-agency-platform') : __('Contactar a la agencia', 'travel-agency-platform'));
+        $lead_uid = 'tap-lead-' . (int) wp_unique_id();
 
         ob_start();
         ?>
@@ -276,14 +277,14 @@ class TAP_Leads {
                 <div class="tap-lead-hp" aria-hidden="true" style="position:absolute;left:-9999px;">
                     <input type="text" name="tap_hp" tabindex="-1" autocomplete="off">
                 </div>
-                <p><label><?php esc_html_e('Nombre', 'travel-agency-platform'); ?> *</label>
-                    <input type="text" name="tap_name" required></p>
-                <p><label><?php esc_html_e('Correo', 'travel-agency-platform'); ?> *</label>
-                    <input type="email" name="tap_email" required></p>
-                <p><label><?php esc_html_e('Teléfono', 'travel-agency-platform'); ?></label>
-                    <input type="text" name="tap_phone"></p>
-                <p><label><?php esc_html_e('Mensaje', 'travel-agency-platform'); ?></label>
-                    <textarea name="tap_message" rows="4" maxlength="2000"></textarea></p>
+                <p><label for="<?php echo esc_attr($lead_uid); ?>-name"><?php esc_html_e('Nombre', 'travel-agency-platform'); ?> *</label>
+                    <input type="text" id="<?php echo esc_attr($lead_uid); ?>-name" name="tap_name" required></p>
+                <p><label for="<?php echo esc_attr($lead_uid); ?>-email"><?php esc_html_e('Correo', 'travel-agency-platform'); ?> *</label>
+                    <input type="email" id="<?php echo esc_attr($lead_uid); ?>-email" name="tap_email" required></p>
+                <p><label for="<?php echo esc_attr($lead_uid); ?>-phone"><?php esc_html_e('Teléfono', 'travel-agency-platform'); ?></label>
+                    <input type="text" id="<?php echo esc_attr($lead_uid); ?>-phone" name="tap_phone"></p>
+                <p><label for="<?php echo esc_attr($lead_uid); ?>-message"><?php esc_html_e('Mensaje', 'travel-agency-platform'); ?></label>
+                    <textarea id="<?php echo esc_attr($lead_uid); ?>-message" name="tap_message" rows="4" maxlength="2000"></textarea></p>
                 <?php if (class_exists('TAP_Privacy')): ?>
                 <p class="tap-check-label">
                     <?php echo TAP_Privacy::consent_field('lead'); // WPCS: output already escaped in consent_field. ?>

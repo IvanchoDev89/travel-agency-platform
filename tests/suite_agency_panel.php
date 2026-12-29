@@ -72,6 +72,20 @@ update_option('tap_commission_default', '17');
 $signup = do_shortcode('[tap_agency_register]');
 tap_t_assert(false !== strpos($signup, '17%'), 'signup copy uses the configured commission');
 tap_t_assert(false === strpos($signup, 'Comisión típica: 10%'), 'signup copy does not hardcode 10%');
+tap_t_assert(false !== strpos($signup, 'tap-reg-wizard-form') && 4 === substr_count($signup, 'role="tab"'), 'agency signup renders the 4-step wizard stepper');
+tap_t_assert(4 === substr_count($signup, 'class="tap-reg-fieldset'), 'agency signup renders four fieldsets');
+tap_t_assert(false !== strpos($signup, 'tap-reg-next') && false !== strpos($signup, 'tap-reg-prev') && false !== strpos($signup, 'tap-reg-submit-btn'), 'agency signup has next/prev/submit controls');
+tap_t_assert(false === strpos($signup, '<script'), 'agency signup no longer ships inline script');
+tap_t_assert(false !== strpos($signup, 'class="tap-hp-field"') && false === strpos($signup, 'style="position:absolute;left:-9999px;top:-9999px;"'), 'agency signup honeypot uses a class instead of inline styles');
+$theme_fns = (string) file_get_contents(dirname(__DIR__) . '/app/public/wp-content/themes/travel-agency-theme/functions.php');
+tap_t_assert(false !== strpos($theme_fns, 'travel-agency-register') && false !== strpos($theme_fns, 'register.js'), 'theme enqueues the external register script');
+$reg_js = (string) file_get_contents(dirname(__DIR__) . '/app/public/wp-content/themes/travel-agency-theme/assets/js/register.js');
+tap_t_assert(false !== strpos($reg_js, 'tap-reg-next') && false !== strpos($reg_js, 'tap_agency_register') && false !== strpos($reg_js, 'tap_ajax.register_nonce'), 'register.js drives the wizard and agency signup');
+tap_t_assert(false !== strpos($reg_js, 'tap_reg_kyc_tax_wrap') && false !== strpos($reg_js, 'tap-reg-step'), 'register.js handles the legal tax id toggle and step clicks');
+tap_t_assert(false !== strpos($signup, 'tap-reg-stepper-progress'), 'agency stepper includes the progress bar');
+tap_t_assert(false !== strpos($signup, 'tap-password-toggle') && false !== strpos($signup, 'Mostrar contraseña'), 'password field has a show/hide toggle');
+tap_t_assert(false !== strpos($signup, 'placeholder=') && false !== strpos($signup, 'autocomplete='), 'agency inputs have placeholders and autocomplete');
+tap_t_assert(false !== strpos($reg_js, '--tap-progress') && false !== strpos($reg_js, 'tap-password-toggle'), 'register.js updates the progress bar and password toggle');
 if (null === $prev_commission) { delete_option('tap_commission_default'); } else { update_option('tap_commission_default', $prev_commission); }
 
 /* --- 4) Dual-role users are not treated as employee-only --------------------- */

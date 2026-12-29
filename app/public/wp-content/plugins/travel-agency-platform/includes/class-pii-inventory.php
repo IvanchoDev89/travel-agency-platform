@@ -54,6 +54,18 @@ class TAP_PII_Inventory {
                 'retention' => __('Mientras la cuenta esté activa; se borra con la supresión de la cuenta.', 'travel-agency-platform'),
             ],
             [
+                'table'   => 'tap_profile_reports',
+                'columns' => ['reporter_id', 'target_user_id', 'reason'],
+                'purpose' => __('Reportes de perfiles públicos para moderación.', 'travel-agency-platform'),
+                'retention' => __('Mientras la cuenta esté activa; se borra con la supresión de la cuenta.', 'travel-agency-platform'),
+            ],
+            [
+                'table'   => 'tap_recommendations',
+                'columns' => ['user_id', 'service_id'],
+                'purpose' => __('Recomendaciones de servicios en el perfil público.', 'travel-agency-platform'),
+                'retention' => __('Mientras la cuenta esté activa; se borra con la supresión de la cuenta.', 'travel-agency-platform'),
+            ],
+            [
                 'table'   => 'tap_customer_referrals',
                 'columns' => ['referrer_user_id', 'referred_user_id', 'fingerprint'],
                 'purpose' => __('Programa de referidos y prevención de fraude.', 'travel-agency-platform'),

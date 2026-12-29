@@ -1,7 +1,7 @@
 <?php
 defined('ABSPATH') || exit;
 
-define('TAT_VERSION', '2.0.61');
+define('TAT_VERSION', '2.0.68');
 
 /**
  * Read a landing-builder section setting with a safe fallback.
@@ -121,6 +121,20 @@ function travel_agency_theme_assets() {
     // Tour detail (lazy Leaflet map, date/slot sync, quote and booking submit).
     if (is_singular('tap_tour')) {
         wp_enqueue_script('travel-agency-tour-detail', $theme_uri . '/assets/js/tour-detail.js', ['jquery'], TAT_VERSION, true);
+    }
+    // Registration page: 4-step agency wizard + agency signup submit.
+    $is_register_page = is_page_template('templates/register.php')
+        || (is_singular() && has_shortcode((string) get_post_field('post_content', get_queried_object_id()), 'tap_agency_register'));
+    if ($is_register_page) {
+        wp_enqueue_script('travel-agency-register', $theme_uri . '/assets/js/register.js', ['jquery', 'tap-public'], TAT_VERSION, true);
+        wp_localize_script('travel-agency-register', 'tapRegister', [
+            'submitting'   => __('Creando cuenta...', 'travel-agency-platform'),
+            'submitText'   => __('Crear mi cuenta de agencia', 'travel-agency-platform'),
+            'networkError' => __('No se pudo conectar. Intenta de nuevo.', 'travel-agency-platform'),
+            'errorText'    => __('No se pudo crear la cuenta. Intenta de nuevo.', 'travel-agency-platform'),
+            'showPassword' => __('Mostrar contraseña', 'travel-agency-platform'),
+            'hidePassword' => __('Ocultar contraseña', 'travel-agency-platform'),
+        ]);
     }
 
     // Enhanced date picker on the landing hero search.

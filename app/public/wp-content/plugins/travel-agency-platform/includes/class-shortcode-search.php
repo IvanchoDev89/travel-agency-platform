@@ -86,7 +86,8 @@ class TAP_Shortcode_Search {
             // count is truthful and no result is unreachable.
             'posts_per_page' => -1,
             'post_status'    => 'publish',
-            'suppress_filters' => true,
+            'suppress_filters' => false,
+            'tap_exclude_test_listings' => 1,
             'no_found_rows'  => true,
         ];
 
@@ -122,6 +123,7 @@ class TAP_Shortcode_Search {
             'min'   => $min_price,
             'max'   => $max_price,
             'sort'  => $sort,
+            'excl'  => md5(implode('|', TAP_Archive_Query::TEST_TITLE_PATTERNS)),
         ]));
         $cached_ids = class_exists('TAP_API') ? TAP_API::cached_query_get($cache_key) : null;
 
@@ -137,7 +139,8 @@ class TAP_Shortcode_Search {
                     'post__in'         => $slice,
                     'orderby'          => 'post__in',
                     'posts_per_page'   => count($slice),
-                    'suppress_filters' => true,
+                    'suppress_filters' => false,
+                    'tap_exclude_test_listings' => 1,
                     'no_found_rows'    => true,
                 ]);
             } else {
@@ -678,10 +681,11 @@ class TAP_Shortcode_Search {
         $max_pages_total = 0;
         foreach ($types as $pt) {
             $pt_args = [
-                'post_type'      => $pt,
-                'posts_per_page' => intval($atts['limit']),
-                'post_status'    => 'publish',
-                'no_found_rows'  => ($single_type === '') ? true : false,
+                'post_type'                 => $pt,
+                'posts_per_page'            => intval($atts['limit']),
+                'post_status'               => 'publish',
+                'no_found_rows'             => ($single_type === '') ? true : false,
+                'tap_exclude_test_listings' => 1,
             ];
             if ($single_type !== '') {
                 $pt_args['paged'] = $paged;

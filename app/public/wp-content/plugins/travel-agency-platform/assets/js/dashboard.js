@@ -217,28 +217,45 @@
             } catch (e) {}
         });
     });
+    function setMorePanel(open) {
+        var panel = document.getElementById('tap-dash-more-panel');
+        var backdrop = document.querySelector('.tap-dash-more-backdrop');
+        if (!panel) { return; }
+        if (open) {
+            panel.removeAttribute('hidden');
+        } else {
+            panel.setAttribute('hidden', '');
+        }
+        if (backdrop) {
+            if (open) { backdrop.removeAttribute('hidden'); } else { backdrop.setAttribute('hidden', ''); }
+        }
+        $('.tap-dash-nav-more').attr('aria-expanded', open ? 'true' : 'false');
+        document.body.classList.toggle('tap-more-open', !!open);
+    }
     $(document).on('click', '.tap-dash-nav-more', function () {
         var panel = document.getElementById('tap-dash-more-panel');
         if (!panel) { return; }
         var open = panel.hasAttribute('hidden');
-        if (open) { panel.removeAttribute('hidden'); } else { panel.setAttribute('hidden', ''); }
-        $(this).attr('aria-expanded', open ? 'true' : 'false');
+        setMorePanel(open);
         if (open) { var first = panel.querySelector('a'); if (first) { first.focus(); } }
+    });
+    $(document).on('click', '.tap-dash-more-close, .tap-dash-more-backdrop', function () {
+        setMorePanel(false);
+        $('.tap-dash-nav-more').trigger('focus');
     });
     $(document).on('keydown', function (e) {
         if (e.key === 'Escape') {
             var panel = document.getElementById('tap-dash-more-panel');
             if (panel && !panel.hasAttribute('hidden')) {
-                panel.setAttribute('hidden', '');
-                $('.tap-dash-nav-more').attr('aria-expanded', 'false').trigger('focus');
+                setMorePanel(false);
+                $('.tap-dash-nav-more').trigger('focus');
             }
         }
     });
     $(document).on('click', function (e) {
         var panel = document.getElementById('tap-dash-more-panel');
         if (panel && !panel.hasAttribute('hidden') && !$(e.target).closest('.tap-dash-more-panel, .tap-dash-nav-more').length) {
-            panel.setAttribute('hidden', '');
-            $('.tap-dash-nav-more').attr('aria-expanded', 'false');
+            setMorePanel(false);
         }
     });
 
@@ -841,6 +858,42 @@
         }
     }, 300);
     setTimeout(function () { clearInterval(tapPromoPayPalCheck); }, 15000);
+
+    /* ── Push notification preferences (traveller overview) ────────── */
+    $(document).on('click', '#tap-save-push-prefs', function () {
+        var btn = this;
+        var status = document.getElementById('tap-push-prefs-status');
+        var prefs = [];
+        document.querySelectorAll('.tap-push-pref:checked').forEach(function (cb) { prefs.push(cb.value); });
+        var fd = new FormData();
+        prefs.forEach(function (p) { fd.append('prefs[]', p); });
+        fd.append('action', 'tap_save_push_prefs');
+        fd.append('nonce', (window.tapDash && window.tapDash.nonce) || '');
+        btn.disabled = true;
+        if (status) {
+            status.classList.remove('is-error');
+            status.textContent = (cfg.i18n && cfg.i18n.saving) ? cfg.i18n.saving : '';
+        }
+        fetch((window.tapDash && window.tapDash.ajax_url) || '/wp-admin/admin-ajax.php', { method: 'POST', body: fd, credentials: 'same-origin' })
+            .then(function (r) { return r.json(); })
+            .then(function (res) {
+                if (!status) { return; }
+                if (res && res.success) {
+                    status.classList.remove('is-error');
+                    status.textContent = (res.data && res.data.message) || (cfg.i18n && cfg.i18n.saved) || 'Guardado';
+                } else {
+                    status.classList.add('is-error');
+                    status.textContent = (res && res.data && res.data.message) || (cfg.i18n && cfg.i18n.error) || 'Error';
+                }
+            })
+            .catch(function () {
+                if (status) {
+                    status.classList.add('is-error');
+                    status.textContent = (cfg.i18n && cfg.i18n.error) || 'Error';
+                }
+            })
+            .then(function () { btn.disabled = false; });
+    });
 
 })(jQuery);
 

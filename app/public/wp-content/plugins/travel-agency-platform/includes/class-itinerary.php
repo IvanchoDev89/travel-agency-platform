@@ -45,7 +45,7 @@ class TAP_Itinerary {
         $tour_types = get_terms(['taxonomy' => 'tap_tour_type', 'hide_empty' => false]);
         if (is_array($tour_types) && !is_wp_error($tour_types)) {
             foreach ($tour_types as $t) {
-                $interests[] = ['slug' => $t->slug, 'name' => $t->name, 'count' => (int) $t->count];
+                $interests[] = ['slug' => $t->slug, 'name' => html_entity_decode((string) $t->name, ENT_QUOTES, 'UTF-8'), 'count' => (int) $t->count];
             }
         }
 
@@ -53,7 +53,7 @@ class TAP_Itinerary {
         $cats = get_terms(['taxonomy' => 'tap_service_cat', 'hide_empty' => false]);
         if (is_array($cats) && !is_wp_error($cats)) {
             foreach ($cats as $t) {
-                $categories[] = ['slug' => $t->slug, 'name' => $t->name, 'count' => (int) $t->count];
+                $categories[] = ['slug' => $t->slug, 'name' => html_entity_decode((string) $t->name, ENT_QUOTES, 'UTF-8'), 'count' => (int) $t->count];
             }
         }
 
@@ -61,7 +61,7 @@ class TAP_Itinerary {
         $tops = get_terms(['taxonomy' => 'tap_location', 'parent' => 0, 'hide_empty' => false, 'orderby' => 'count', 'order' => 'DESC', 'number' => 40]);
         if (is_array($tops) && !is_wp_error($tops)) {
             foreach ($tops as $t) {
-                $parent_name = $t->name;
+                $parent_name = html_entity_decode((string) $t->name, ENT_QUOTES, 'UTF-8');
                 $kids = get_terms(['taxonomy' => 'tap_location', 'parent' => (int) $t->term_id, 'hide_empty' => false, 'orderby' => 'count', 'order' => 'DESC']);
                 if (is_array($kids) && !is_wp_error($kids) && $kids) {
                     foreach ($kids as $c) {

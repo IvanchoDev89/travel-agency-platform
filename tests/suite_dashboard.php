@@ -225,6 +225,32 @@ wp_set_current_user($tools_prev);
 tap_t_assert(substr_count($tools_html, 'name="tool"') === count($tools), 'each admin tool renders its own form field');
 tap_t_assert(false !== strpos($tools_html, '_wpnonce'), 'admin tools carry a nonce');
 
+// ---- login redirect: non-admins go to /mi-cuenta/, never wp-admin/profile.php ----
+tap_t_assert(false !== has_filter('login_redirect', ['TAP_Front_Dash', 'login_redirect']), 'login_redirect filter is hooked');
+$panel_url = home_url('/mi-cuenta/');
+$client_user = get_userdata($client_id);
+tap_t_assert($panel_url === apply_filters('login_redirect', admin_url(), '', $client_user), 'traveller login goes to /mi-cuenta/ instead of wp-admin/profile.php');
+tap_t_assert($panel_url === apply_filters('login_redirect', admin_url('profile.php'), admin_url('profile.php'), $client_user), 'traveller is never sent to wp-admin even when requested');
+tap_t_assert(home_url('/comunidad/') === apply_filters('login_redirect', home_url('/comunidad/'), home_url('/comunidad/'), $client_user), 'explicit front-end redirect_to is respected');
+if ($admins) {
+    tap_t_assert(admin_url() === apply_filters('login_redirect', admin_url(), '', get_userdata((int) $admins[0])), 'administrator keeps the wp-admin destination');
+}
+$agency_login_ids = get_users(['role' => 'tap_agency_admin', 'number' => 1, 'fields' => 'ID']);
+if ($agency_login_ids) {
+    tap_t_assert($panel_url === apply_filters('login_redirect', admin_url(), '', get_userdata((int) $agency_login_ids[0])), 'agency admin login goes to /mi-cuenta/');
+}
+$sub_login = 'tap_sub_' . tap_t_suffix();
+$sub_id = wp_insert_user([
+    'user_login' => $sub_login,
+    'user_pass'  => wp_generate_password(20, true),
+    'user_email' => $sub_login . '@example.test',
+    'role'       => 'subscriber',
+]);
+if (!is_wp_error($sub_id)) {
+    tap_t_assert($panel_url === apply_filters('login_redirect', admin_url(), '', get_userdata($sub_id)), 'subscriber login also goes to /mi-cuenta/');
+    wp_delete_user($sub_id);
+}
+
 // restore user
 wp_set_current_user($old);
 

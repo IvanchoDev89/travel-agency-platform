@@ -99,8 +99,13 @@ class TAP_Dashboard_Nav {
         return $out;
     }
 
-    /** Keys that stay visible in the mobile bottom bar. */
+    /** Keys that stay visible in the agency mobile bottom bar. */
     public static function primary_keys() {
         return ['overview', 'bo-operations', 'bo-calendar', 'bo-listings'];
+    }
+
+    /** Keys that stay visible in the traveller mobile bottom bar. */
+    public static function client_primary_keys() {
+        return ['overview', 'bookings', 'favorites', 'profile'];
     }
 }

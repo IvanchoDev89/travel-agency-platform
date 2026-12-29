@@ -113,3 +113,29 @@ Completado y verificado en este bloque:
 - **P6:** `TAP_Perf_Budget` ya no escribe `tap_public_perf` en cada vista pública (opt-in con `TAP_PERF_PUBLIC` o filtro `tap_perf_record_public`).
 
 Sigue pendiente: S2/S3/S5 (producción), S4 (CSP enforce), P7 (cachear páginas con más consultas), P8 (JS admin), Fases 2 y 3 de comunidad, Sprint 5 (limpieza de fixtures, QR local, script inline de push, docs/ayuda).
+
+
+## Progreso (2026-12-27) — plugin 1.39.34 / tema 2.0.62
+
+Completado: **Sprint 3 — Comunidad Fase 2**:
+- Recomendaciones de servicios (`wp_tap_recommendations`, botón en fichas, sección en perfil público, REST `/tap/v1/community`).
+- Puntos por eventos verificados: reseña verificada aprobada (+25, +10 con foto, clawback idempotente), perfil público completo (+10 una vez); reservas referidas pagadas ya existentes.
+- Insignias "Embajador" y "Organizador" + insignias de reseñas.
+- Atribución de invitados en el registro (`/register/?ref=CODE` → fila `registered` → `booked` al reservar).
+- Leaderboard con enlaces a perfiles y página pública `/comunidad/`.
+- Suite `tests/suite_community.php` y 103/103 suites en verde.
+
+Pendiente: Sprint 4 (feed más rico, notificaciones de seguidores, panel de seguidores de agencia, avatar propio, report/block/moderación), Sprint 1 restante (producción, CSP enforce), P7/P8 de rendimiento y Sprint 5 (limpieza de fixtures, QR local, script inline de push, ayuda).
+
+
+## Progreso (2026-12-27) — plugin 1.39.35 / tema 2.0.62
+
+Completado: **Sprint 4 — Comunidad Fase 3**:
+- Feed de actividad en `/comunidad/` y REST `/tap/v1/community` (recomendaciones + reseñas aprobadas de perfiles públicos).
+- Notificación de nuevo seguidor por email/push (`tap_follow_created` → `send_new_follower`), con preferencia `followers`.
+- Avatar propio en "Mi perfil" (subida/validación/redimensionado/borrado) aplicado globalmente vía `pre_get_avatar_data`.
+- Bloqueo/desbloqueo de usuarios (oculta perfiles, corta follows, impide seguir) y reporte de perfiles con cola de moderación admin (descartar / resolver / desactivar perfil público).
+- Tarjeta de seguidores en el perfil de la agencia y badge de seguidores en el perfil público de la agencia.
+- Exportación/borrado de privacidad e inventario PII ampliados; nuevas suites `suite_community_social.php` y 104 suites totales.
+
+Pendiente: Sprint 1 restante (producción/HTTPS/HSTS, CSP enforce, decisión de registro), P7/P8 de rendimiento y Sprint 5 (limpieza de fixtures, QR local, script inline de push, docs/ayuda).

@@ -41,9 +41,18 @@ class TAP_Dashboard_Content {
                 $rid = intval($_GET['review_id']);
                 if ('approve' === $action) {
                     $wpdb->update($table, ['is_approved' => 1], ['id' => $rid]);
+                    if (class_exists('TAP_Community')) {
+                        TAP_Community::on_review_status_changed($rid, true);
+                    }
                 } elseif ('unapprove' === $action) {
                     $wpdb->update($table, ['is_approved' => 0], ['id' => $rid]);
+                    if (class_exists('TAP_Community')) {
+                        TAP_Community::on_review_status_changed($rid, false);
+                    }
                 } elseif ('delete' === $action) {
+                    if (class_exists('TAP_Community')) {
+                        TAP_Community::on_review_status_changed($rid, false);
+                    }
                     $wpdb->delete($table, ['id' => $rid]);
                 }
                 $status = sanitize_key(wp_unslash($_GET['status'] ?? 'all'));
@@ -217,6 +226,48 @@ class TAP_Dashboard_Content {
                     <?php endforeach; ?>
                 </tbody>
             </table>
+
+            <?php if (class_exists('TAP_Social_Profiles')) : $reports = TAP_Social_Profiles::reports('pending'); ?>
+            <h2 style="margin-top:28px;"><?php esc_html_e('Reportes de perfiles públicos', 'travel-agency-platform'); ?></h2>
+            <p class="description"><?php esc_html_e('Reportes enviados por viajeros sobre perfiles públicos. Puedes descartarlos, marcarlos como resueltos o desactivar el perfil público del usuario.', 'travel-agency-platform'); ?></p>
+            <table class="widefat striped">
+                <thead>
+                    <tr>
+                        <th><?php esc_html_e('Reportante', 'travel-agency-platform'); ?></th>
+                        <th><?php esc_html_e('Perfil reportado', 'travel-agency-platform'); ?></th>
+                        <th><?php esc_html_e('Motivo', 'travel-agency-platform'); ?></th>
+                        <th><?php esc_html_e('Fecha', 'travel-agency-platform'); ?></th>
+                        <th><?php esc_html_e('Acciones', 'travel-agency-platform'); ?></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php if (!$reports): ?>
+                        <tr><td colspan="5"><em><?php esc_html_e('No hay reportes de perfiles pendientes.', 'travel-agency-platform'); ?></em></td></tr>
+                    <?php endif; ?>
+                    <?php
+                    foreach ($reports as $rep) :
+                        $rep_reporter = get_userdata((int) $rep->reporter_id);
+                        $rep_target   = get_userdata((int) $rep->target_user_id);
+                        $rep_base     = admin_url('admin.php?page=tap-moderation&report_id=' . (int) $rep->id);
+                        $rep_dismiss  = wp_nonce_url($rep_base . '&report_action=dismiss', 'tap_report_dismiss_' . (int) $rep->id);
+                        $rep_resolve  = wp_nonce_url($rep_base . '&report_action=resolve', 'tap_report_resolve_' . (int) $rep->id);
+                        $rep_disable  = wp_nonce_url($rep_base . '&report_action=disable', 'tap_report_disable_' . (int) $rep->id);
+                        ?>
+                        <tr>
+                            <td><?php echo $rep_reporter ? esc_html($rep_reporter->display_name) : '#' . (int) $rep->reporter_id; ?></td>
+                            <td><strong><?php echo $rep_target ? esc_html($rep_target->display_name) : '#' . (int) $rep->target_user_id; ?></strong></td>
+                            <td><?php echo esc_html((string) $rep->reason); ?></td>
+                            <td class="description"><?php echo esc_html((string) $rep->created_at); ?></td>
+                            <td>
+                                <a class="button button-small" href="<?php echo esc_url($rep_resolve); ?>"><?php esc_html_e('Marcar resuelto', 'travel-agency-platform'); ?></a>
+                                <a class="button button-small" href="<?php echo esc_url($rep_dismiss); ?>"><?php esc_html_e('Descartar', 'travel-agency-platform'); ?></a>
+                                <a class="button button-small" href="<?php echo esc_url($rep_disable); ?>" data-tap-confirm="<?php echo esc_attr__('¿Desactivar el perfil público de este usuario?', 'travel-agency-platform'); ?>"><?php esc_html_e('Desactivar perfil público', 'travel-agency-platform'); ?></a>
+                            </td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+            <?php endif; ?>
         </div>
         <?php
     }

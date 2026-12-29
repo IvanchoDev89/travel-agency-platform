@@ -587,8 +587,16 @@ $rating_count = 0;
 
     public static function agency_register($atts) {
         if (is_user_logged_in()) {
-            return '<p>' . __('You already have an account. Go to your', 'travel-agency-platform') . ' <a href="' . esc_url(home_url('/mi-cuenta/')) . '">' . __('dashboard', 'travel-agency-platform') . '</a>.</p>';
+            return '<p>' . esc_html__('Ya tenés una cuenta iniciada.', 'travel-agency-platform') . ' <a href="' . esc_url(home_url('/mi-cuenta/')) . '">' . esc_html__('Ir a mi cuenta', 'travel-agency-platform') . '</a></p>';
         }
+
+        $signup_commission = (float) apply_filters('tap_signup_commission', get_option('tap_commission_default', 10));
+        $tap_steps = [
+            1 => __('Cuenta', 'travel-agency-platform'),
+            2 => __('Contacto', 'travel-agency-platform'),
+            3 => __('Ubicación', 'travel-agency-platform'),
+            4 => __('Verificación', 'travel-agency-platform'),
+        ];
 
         ob_start();
         ?>
@@ -596,219 +604,148 @@ $rating_count = 0;
             <h2><?php esc_html_e('Registra tu agencia', 'travel-agency-platform'); ?></h2>
             <p class="tap-register-intro"><?php esc_html_e('Crea una cuenta de agencia, publica tus alojamientos y tours, y empieza a recibir reservas de miles de viajeros.', 'travel-agency-platform'); ?></p>
 
-            <!-- Stepper -->
-            <div class="tap-reg-stepper" id="tap-reg-stepper">
-                <div class="tap-reg-step is-active" data-step="1"><span class="tap-reg-step-num">1</span><span class="tap-reg-step-label"><?php esc_html_e('Cuenta', 'travel-agency-platform'); ?></span></div>
-                <div class="tap-reg-step" data-step="2"><span class="tap-reg-step-num">2</span><span class="tap-reg-step-label"><?php esc_html_e('Contacto', 'travel-agency-platform'); ?></span></div>
-                <div class="tap-reg-step" data-step="3"><span class="tap-reg-step-num">3</span><span class="tap-reg-step-label"><?php esc_html_e('Ubicación', 'travel-agency-platform'); ?></span></div>
-                <div class="tap-reg-step" data-step="4"><span class="tap-reg-step-num">4</span><span class="tap-reg-step-label"><?php esc_html_e('Verificación', 'travel-agency-platform'); ?></span></div>
+            <div class="tap-commission-info-box">
+                <span class="tap-commission-info-icon" aria-hidden="true">💰</span>
+                <div>
+                    <strong><?php esc_html_e('Cómo funcionan las comisiones', 'travel-agency-platform'); ?></strong>
+                    <p>
+                        <?php
+                        echo esc_html(sprintf(
+                            /* translators: %s: porcentaje de comisión de la plataforma */
+                            __('La plataforma cobra una comisión por cada reserva confirmada. Tú recibes el resto directamente en tu cuenta. Sin costos fijos mensuales (plan gratuito disponible). Comisión típica: %s%% (varía según el plan).', 'travel-agency-platform'),
+                            number_format_i18n($signup_commission, 0)
+                        ));
+                        ?>
+                    </p>
+                </div>
             </div>
 
-            <form id="tap-agency-register-form" class="tap-form tap-form-grid" autocomplete="on">
-                <div style="position:absolute;left:-9999px;top:-9999px;" aria-hidden="true">
+            <div class="tap-reg-stepper" id="tap-reg-stepper" role="tablist" aria-label="<?php esc_attr_e('Pasos para registrar tu agencia', 'travel-agency-platform'); ?>">
+                <span class="tap-reg-stepper-progress" aria-hidden="true"></span>
+                <?php foreach ($tap_steps as $step_num => $step_label) : ?>
+                    <button type="button" class="tap-reg-step<?php echo 1 === $step_num ? ' is-active' : ''; ?>" data-step="<?php echo (int) $step_num; ?>" role="tab" aria-selected="<?php echo 1 === $step_num ? 'true' : 'false'; ?>" aria-label="<?php printf(/* translators: 1: step number, 2: step label */ esc_attr__('Paso %1$d: %2$s', 'travel-agency-platform'), (int) $step_num, esc_attr($step_label)); ?>">
+                        <span class="tap-reg-step-num"><?php echo (int) $step_num; ?></span>
+                        <span class="tap-reg-step-label"><?php echo esc_html($step_label); ?></span>
+                    </button>
+                <?php endforeach; ?>
+            </div>
+
+            <form id="tap-agency-register-form" class="tap-form tap-reg-wizard-form" autocomplete="on" data-active-step="1">
+                <div class="tap-hp-field" aria-hidden="true">
                     <input type="text" name="tap_hp" tabindex="-1" autocomplete="off" value="">
                 </div>
-                <fieldset class="tap-reg-fieldset" data-step="1">
+
+                <fieldset class="tap-reg-fieldset is-active" data-step="1">
                     <legend><?php esc_html_e('Cuenta', 'travel-agency-platform'); ?></legend>
-                    <div class="tap-commission-info-box">
-                        <span class="tap-commission-info-icon" aria-hidden="true">💰</span>
-                        <div>
-                            <strong><?php esc_html_e('Cómo funcionan las comisiones', 'travel-agency-platform'); ?></strong>
-                            <?php
-                            $signup_commission = (float) apply_filters('tap_signup_commission', get_option('tap_commission_default', 10));
-                            ?>
-                            <p>
-                                <?php
-                                echo esc_html(sprintf(
-                                    /* translators: %s: porcentaje de comisión de la plataforma */
-                                    __('La plataforma cobra una comisión por cada reserva confirmada. Tú recibes el resto directamente en tu cuenta. Sin costos fijos mensuales (plan gratuito disponible). Comisión típica: %s%% (varía según el plan).', 'travel-agency-platform'),
-                                    number_format_i18n($signup_commission, 0)
-                                ));
-                                ?>
-                            </p>
-                        </div>
+                    <div class="tap-input-group">
+                        <label for="tap_reg_agency_name"><?php esc_html_e('Agency Name', 'travel-agency-platform'); ?> *</label>
+                        <input type="text" id="tap_reg_agency_name" name="agency_name" class="tap-input" autocomplete="organization" placeholder="<?php esc_attr_e('Ej: Turismo Aventura CR', 'travel-agency-platform'); ?>" required>
                     </div>
-                <div class="tap-input-group">
-                    <label for="tap_reg_agency_name"><?php esc_html_e('Agency Name', 'travel-agency-platform'); ?> *</label>
-                    <input type="text" id="tap_reg_agency_name" name="agency_name" class="tap-input" required>
-                </div>
-                <div class="tap-input-group">
-                    <label for="tap_reg_email"><?php esc_html_e('Email', 'travel-agency-platform'); ?> *</label>
-                    <input type="email" id="tap_reg_email" name="email" class="tap-input" required value="<?php echo esc_attr(sanitize_email(wp_unslash($_GET['email'] ?? ''))); ?>">
-                    <?php if (!empty($_GET['booking'])): ?>
-                        <input type="hidden" name="claim_booking" value="<?php echo esc_attr(sanitize_text_field(wp_unslash($_GET['booking']))); ?>">
-                    <?php endif; ?>
-                </div>
-                <div class="tap-input-group">
-                    <label for="tap_reg_username"><?php esc_html_e('Username', 'travel-agency-platform'); ?> *</label>
-                    <input type="text" id="tap_reg_username" name="username" class="tap-input" pattern="[a-zA-Z0-9_]+" required>
-                </div>
-                <div class="tap-input-group">
-                    <label for="tap_reg_password"><?php esc_html_e('Password', 'travel-agency-platform'); ?> *</label>
-                    <input type="password" id="tap_reg_password" name="password" class="tap-input" minlength="8" required>
-                </div>
+                    <div class="tap-input-group">
+                        <label for="tap_reg_email"><?php esc_html_e('Email', 'travel-agency-platform'); ?> *</label>
+                        <input type="email" id="tap_reg_email" name="email" class="tap-input" autocomplete="email" placeholder="contacto@tuagencia.com" required value="<?php echo esc_attr(sanitize_email(wp_unslash($_GET['email'] ?? ''))); ?>">
+                        <?php if (!empty($_GET['booking'])): ?>
+                            <input type="hidden" name="claim_booking" value="<?php echo esc_attr(sanitize_text_field(wp_unslash($_GET['booking'] ?? ''))); ?>">
+                        <?php endif; ?>
+                    </div>
+                    <div class="tap-input-group">
+                        <label for="tap_reg_username"><?php esc_html_e('Username', 'travel-agency-platform'); ?> *</label>
+                        <input type="text" id="tap_reg_username" name="username" class="tap-input" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="tuagencia" pattern="[a-zA-Z0-9_]+" required>
+                        <span class="tap-field-hint"><?php esc_html_e('Solo letras, números y guion bajo.', 'travel-agency-platform'); ?></span>
+                    </div>
+                    <div class="tap-input-group">
+                        <label for="tap_reg_password"><?php esc_html_e('Password', 'travel-agency-platform'); ?> *</label>
+                        <div class="tap-password-wrap">
+                            <input type="password" id="tap_reg_password" name="password" class="tap-input" autocomplete="new-password" minlength="8" required>
+                            <button type="button" class="tap-password-toggle" data-target="tap_reg_password" aria-label="<?php esc_attr_e('Mostrar contraseña', 'travel-agency-platform'); ?>" aria-pressed="false">
+                                <svg class="tap-eye-open" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                                <svg class="tap-eye-closed" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+                            </button>
+                        </div>
+                        <span class="tap-field-hint"><?php esc_html_e('Mínimo 8 caracteres.', 'travel-agency-platform'); ?></span>
+                    </div>
                 </fieldset>
-                <fieldset class="tap-reg-fieldset" data-step="2">
+
+                <fieldset class="tap-reg-fieldset" data-step="2" hidden>
                     <legend><?php esc_html_e('Contacto', 'travel-agency-platform'); ?></legend>
-                <div class="tap-input-group">
-                    <label for="tap_reg_phone"><?php esc_html_e('Phone', 'travel-agency-platform'); ?></label>
-                    <input type="text" id="tap_reg_phone" name="phone" class="tap-input">
-                </div>
-                <div class="tap-input-group">
-                    <label for="tap_reg_whatsapp"><?php esc_html_e('WhatsApp', 'travel-agency-platform'); ?></label>
-                    <input type="text" id="tap_reg_whatsapp" name="whatsapp" class="tap-input">
-                </div>
-                <div class="tap-input-group">
-                    <label for="tap_reg_website"><?php esc_html_e('Website', 'travel-agency-platform'); ?></label>
-                    <input type="url" id="tap_reg_website" name="website" class="tap-input">
-                </div>
+                    <div class="tap-input-group">
+                        <label for="tap_reg_phone"><?php esc_html_e('Phone', 'travel-agency-platform'); ?></label>
+                        <input type="text" id="tap_reg_phone" name="phone" class="tap-input" autocomplete="tel" placeholder="+506 8888 8888">
+                    </div>
+                    <div class="tap-input-group">
+                        <label for="tap_reg_whatsapp"><?php esc_html_e('WhatsApp', 'travel-agency-platform'); ?></label>
+                        <input type="text" id="tap_reg_whatsapp" name="whatsapp" class="tap-input" autocomplete="tel" placeholder="+506 8888 8888">
+                    </div>
+                    <div class="tap-input-group">
+                        <label for="tap_reg_website"><?php esc_html_e('Website', 'travel-agency-platform'); ?></label>
+                        <input type="url" id="tap_reg_website" name="website" class="tap-input" autocomplete="url" placeholder="https://tuagencia.com">
+                    </div>
                 </fieldset>
-                <fieldset class="tap-reg-fieldset" data-step="3">
+
+                <fieldset class="tap-reg-fieldset" data-step="3" hidden>
                     <legend><?php esc_html_e('Ubicación', 'travel-agency-platform'); ?></legend>
-                <div class="tap-input-group">
-                    <label for="tap_reg_city"><?php esc_html_e('City', 'travel-agency-platform'); ?></label>
-                    <input type="text" id="tap_reg_city" name="city" class="tap-input">
-                </div>
-                <div class="tap-input-group">
-                    <label for="tap_reg_country"><?php esc_html_e('Country', 'travel-agency-platform'); ?></label>
-                    <input type="text" id="tap_reg_country" name="country" class="tap-input">
-                </div>
-                <div class="tap-input-group">
-                    <label for="tap_reg_address"><?php esc_html_e('Address', 'travel-agency-platform'); ?></label>
-                    <input type="text" id="tap_reg_address" name="address" class="tap-input">
-                </div>
+                    <div class="tap-input-group">
+                        <label for="tap_reg_city"><?php esc_html_e('City', 'travel-agency-platform'); ?></label>
+                        <input type="text" id="tap_reg_city" name="city" class="tap-input" autocomplete="address-level2" placeholder="La Fortuna">
+                    </div>
+                    <div class="tap-input-group">
+                        <label for="tap_reg_country"><?php esc_html_e('Country', 'travel-agency-platform'); ?></label>
+                        <input type="text" id="tap_reg_country" name="country" class="tap-input" autocomplete="country-name" placeholder="Costa Rica">
+                    </div>
+                    <div class="tap-input-group">
+                        <label for="tap_reg_address"><?php esc_html_e('Address', 'travel-agency-platform'); ?></label>
+                        <input type="text" id="tap_reg_address" name="address" class="tap-input" autocomplete="street-address" placeholder="<?php esc_attr_e('Dirección de la agencia', 'travel-agency-platform'); ?>">
+                    </div>
                 </fieldset>
-                <fieldset class="tap-reg-fieldset tap-span-2" data-step="4">
+
+                <fieldset class="tap-reg-fieldset" data-step="4" hidden>
                     <legend><?php esc_html_e('Verificación', 'travel-agency-platform'); ?></legend>
-                <div class="tap-input-group tap-span-2">
-                    <label for="tap_reg_description"><?php esc_html_e('Describe tu agencia', 'travel-agency-platform'); ?></label>
-                    <textarea id="tap_reg_description" name="description" class="tap-input" rows="4"></textarea>
-                </div>
-                <div class="tap-span-2 tap-register-kyc">
-                    <h3><?php esc_html_e('Identificación (verificación de la agencia)', 'travel-agency-platform'); ?></h3>
-                    <p class="tap-register-intro"><?php esc_html_e('Tus datos de identificación solo los revisa el administrador para aprobar tu agencia.', 'travel-agency-platform'); ?></p>
-                    <div class="tap-form-grid">
-                        <div class="tap-input-group">
-                            <label for="tap_reg_kyc_legal_name"><?php esc_html_e('Representante legal / razón social', 'travel-agency-platform'); ?> *</label>
-                            <input type="text" id="tap_reg_kyc_legal_name" name="kyc_legal_name" class="tap-input" required>
-                        </div>
-                        <div class="tap-input-group">
-                            <label><?php esc_html_e('Tipo de documento', 'travel-agency-platform'); ?> *</label>
-                            <select name="kyc_doc_type" id="tap_reg_kyc_doc_type" class="tap-input" required>
-                                <option value="">—</option>
-                                <option value="fisica"><?php esc_html_e('Física', 'travel-agency-platform'); ?></option>
-                                <option value="juridica"><?php esc_html_e('Jurídica', 'travel-agency-platform'); ?></option>
-                            </select>
-                        </div>
-                        <div class="tap-input-group">
-                            <label for="tap_reg_kyc_doc_number"><?php esc_html_e('Cédula', 'travel-agency-platform'); ?> *</label>
-                            <input type="text" id="tap_reg_kyc_doc_number" name="kyc_doc_number" class="tap-input" required>
-                        </div>
-                        <div class="tap-input-group" id="tap_reg_kyc_tax_wrap" style="display:none;">
-                            <label for="tap_reg_kyc_legal_tax_id"><?php esc_html_e('Cédula jurídica', 'travel-agency-platform'); ?></label>
-                            <input type="text" id="tap_reg_kyc_legal_tax_id" name="kyc_legal_tax_id" class="tap-input">
-                        </div>
-                        <div class="tap-input-group tap-span-2">
-                            <label class="tap-check-label"><input type="checkbox" name="kyc_accept" value="1" required> <?php esc_html_e('Confirmo que los datos son verídicos y acepto los términos y condiciones de verificación.', 'travel-agency-platform'); ?></label>
-                        </div>
-                        <div class="tap-input-group tap-span-2">
-                            <?php echo TAP_Privacy::consent_field('agency_registration'); ?>
+                    <div class="tap-input-group">
+                        <label for="tap_reg_description"><?php esc_html_e('Describe tu agencia', 'travel-agency-platform'); ?></label>
+                        <textarea id="tap_reg_description" name="description" class="tap-input" rows="4" placeholder="<?php esc_attr_e('Contanos qué servicios ofrecés, tu experiencia y zona de cobertura.', 'travel-agency-platform'); ?>"></textarea>
+                    </div>
+                    <div class="tap-register-kyc">
+                        <h3><?php esc_html_e('Identificación (verificación de la agencia)', 'travel-agency-platform'); ?></h3>
+                        <p class="tap-register-intro"><?php esc_html_e('Tus datos de identificación solo los revisa el administrador para aprobar tu agencia.', 'travel-agency-platform'); ?></p>
+                        <div class="tap-form-grid">
+                            <div class="tap-input-group tap-span-2">
+                                <label for="tap_reg_kyc_legal_name"><?php esc_html_e('Representante legal / razón social', 'travel-agency-platform'); ?> *</label>
+                                <input type="text" id="tap_reg_kyc_legal_name" name="kyc_legal_name" class="tap-input" autocomplete="name" placeholder="<?php esc_attr_e('Nombre completo o razón social', 'travel-agency-platform'); ?>" required>
+                            </div>
+                            <div class="tap-input-group">
+                                <label for="tap_reg_kyc_doc_type"><?php esc_html_e('Tipo de documento', 'travel-agency-platform'); ?> *</label>
+                                <select name="kyc_doc_type" id="tap_reg_kyc_doc_type" class="tap-input" required>
+                                    <option value="">—</option>
+                                    <option value="fisica"><?php esc_html_e('Física', 'travel-agency-platform'); ?></option>
+                                    <option value="juridica"><?php esc_html_e('Jurídica', 'travel-agency-platform'); ?></option>
+                                </select>
+                            </div>
+                            <div class="tap-input-group">
+                                <label for="tap_reg_kyc_doc_number"><?php esc_html_e('Cédula', 'travel-agency-platform'); ?> *</label>
+                                <input type="text" id="tap_reg_kyc_doc_number" name="kyc_doc_number" class="tap-input" placeholder="<?php esc_attr_e('Número de cédula', 'travel-agency-platform'); ?>" required>
+                            </div>
+                            <div class="tap-input-group tap-span-2" id="tap_reg_kyc_tax_wrap" hidden>
+                                <label for="tap_reg_kyc_legal_tax_id"><?php esc_html_e('Cédula jurídica', 'travel-agency-platform'); ?></label>
+                                <input type="text" id="tap_reg_kyc_legal_tax_id" name="kyc_legal_tax_id" class="tap-input" placeholder="<?php esc_attr_e('Número de cédula jurídica', 'travel-agency-platform'); ?>">
+                            </div>
+                            <div class="tap-input-group tap-span-2">
+                                <label class="tap-check-label"><input type="checkbox" name="kyc_accept" value="1" required> <?php esc_html_e('Confirmo que los datos son verídicos y acepto los términos y condiciones de verificación.', 'travel-agency-platform'); ?></label>
+                            </div>
+                            <div class="tap-input-group tap-span-2">
+                                <?php echo TAP_Privacy::consent_field('agency_registration'); ?>
+                            </div>
                         </div>
                     </div>
-                </div>
                 </fieldset>
-                <div class="tap-span-2">
-                    <div id="tap-register-message" class="tap-booking-message" role="status" aria-live="polite"></div>
-                    <button type="submit" class="tap-btn tap-btn-primary tap-btn-block"><?php esc_html_e('Crear mi cuenta de agencia', 'travel-agency-platform'); ?></button>
+
+                <div class="tap-reg-wizard-actions">
+                    <button type="button" class="tap-btn tap-btn-ghost tap-reg-prev" hidden><?php esc_html_e('Atrás', 'travel-agency-platform'); ?></button>
+                    <button type="button" class="tap-btn tap-btn-primary tap-reg-next"><?php esc_html_e('Siguiente', 'travel-agency-platform'); ?></button>
+                    <button type="submit" class="tap-btn tap-btn-primary tap-reg-submit-btn" hidden><?php esc_html_e('Crear mi cuenta de agencia', 'travel-agency-platform'); ?></button>
                 </div>
+                <div id="tap-register-message" class="tap-booking-message" role="status" aria-live="polite"></div>
             </form>
         </div>
-        <script>
-        (function($) {
-            // Stepper: highlight current step based on focused fieldset.
-            var $stepper = $('#tap-reg-stepper');
-            if ($stepper.length) {
-                var $fieldsets = $('.tap-reg-fieldset');
-                function updateStepper() {
-                    var activeStep = 1;
-                    $fieldsets.each(function() {
-                        var $fs = $(this);
-                        var step = parseInt($fs.data('step'), 10) || 1;
-                        var rect = $fs[0].getBoundingClientRect();
-                        if (rect.top < window.innerHeight / 2) {
-                            activeStep = Math.max(activeStep, step);
-                        }
-                    });
-                    $stepper.find('.tap-reg-step').each(function() {
-                        var $s = $(this);
-                        var step = parseInt($s.data('step'), 10) || 1;
-                        $s.removeClass('is-active is-done');
-                        if (step < activeStep) $s.addClass('is-done');
-                        else if (step === activeStep) $s.addClass('is-active');
-                    });
-                }
-                $(window).on('scroll', updateStepper);
-                $('input, select, textarea').on('focus', function() {
-                    var $fs = $(this).closest('.tap-reg-fieldset');
-                    if ($fs.length) {
-                        var step = parseInt($fs.data('step'), 10) || 1;
-                        $stepper.find('.tap-reg-step').removeClass('is-active is-done');
-                        $stepper.find('.tap-reg-step').each(function() {
-                            var s = parseInt($(this).data('step'), 10) || 1;
-                            if (s < step) $(this).addClass('is-done');
-                            else if (s === step) $(this).addClass('is-active');
-                        });
-                    }
-                });
-                updateStepper();
-            }
-
-            $('#tap-agency-register-form').on('submit', function(e) {
-                e.preventDefault();
-                var $form = $(this), $btn = $form.find('button[type=submit]'), $msg = $('#tap-register-message');
-                var data = {
-                    action: 'tap_agency_register',
-                    nonce: tap_ajax.register_nonce
-                };
-                $.each($form.serializeArray(), function(i, f) { data[f.name] = f.value; });
-                $msg.removeClass('tap-success tap-error').html('');
-                $btn.prop('disabled', true).text('...');
-                $.post(tap_ajax.ajax_url, data)
-                    .done(function(res) {
-                        if (res && res.success) {
-                            $msg.removeClass('tap-error').addClass('tap-success')
-                                .html('<p>' + (res.data.message || 'OK') + '</p>');
-                            if (res.data.redirect) {
-                                window.location.href = res.data.redirect;
-                            } else {
-                                $btn.prop('disabled', false).text('<?php echo esc_js(__('Crear mi cuenta de agencia', 'travel-agency-platform')); ?>');
-                            }
-                        } else {
-                            $msg.removeClass('tap-success').addClass('tap-error')
-                                .html('<p>' + (res && res.data ? res.data.message : 'Error') + '</p>');
-                            $btn.prop('disabled', false).text('<?php echo esc_js(__('Crear mi cuenta de agencia', 'travel-agency-platform')); ?>');
-                        }
-                    })
-                    .fail(function() {
-                        $msg.removeClass('tap-success').addClass('tap-error')
-                            .html('<p><?php echo esc_js(__('Network error. Please try again.', 'travel-agency-platform')); ?></p>');
-                        $btn.prop('disabled', false).text('<?php echo esc_js(__('Crear mi cuenta de agencia', 'travel-agency-platform')); ?>');
-                    });
-            });
-
-            $('#tap_reg_kyc_doc_type').on('change', function() {
-                var v = $(this).val();
-                var $tax = $('#tap_reg_kyc_tax_wrap');
-                if (v === 'juridica') {
-                    $tax.show();
-                    $tax.find('input').prop('required', true);
-                } else {
-                    $tax.hide();
-                    $tax.find('input').prop('required', false);
-                }
-            });
-        })(jQuery);
-        </script>
         <?php
         return ob_get_clean();
     }

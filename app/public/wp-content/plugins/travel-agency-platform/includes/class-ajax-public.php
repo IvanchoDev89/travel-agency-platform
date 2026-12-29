@@ -136,7 +136,7 @@ class TAP_Ajax_Public {
             wp_send_json_error(['message' => __('No autorizado.', 'travel-agency-platform')], 403);
         }
         $prefs = isset($_POST['prefs']) && is_array($_POST['prefs']) ? array_map('sanitize_key', (array) $_POST['prefs']) : [];
-        $allowed = ['new_booking', 'payment', 'chat', 'reminder', 'review', 'promo'];
+        $allowed = ['new_booking', 'payment', 'chat', 'reminder', 'followers', 'review', 'promo'];
         $prefs = array_values(array_intersect($prefs, $allowed));
         update_user_meta(get_current_user_id(), '_tap_push_prefs', $prefs);
         wp_send_json_success(['message' => __('Preferencias guardadas.', 'travel-agency-platform')]);

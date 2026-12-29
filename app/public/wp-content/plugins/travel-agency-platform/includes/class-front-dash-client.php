@@ -20,6 +20,14 @@ class TAP_Front_Dash_Client {
      *  CLIENT DASHBOARD
      * ================================================================== */
 
+    /** Format a MySQL date for display in the panel. */
+    private static function format_date($date, $with_time = false) {
+        if (empty($date)) {
+            return '';
+        }
+        return mysql2date($with_time ? 'd/m/Y H:i' : 'd/m/Y', (string) $date);
+    }
+
     /** Entry point called by TAP_Front_Dash::render() for non-agency users. */
     public static function render_client_dash($user, $section) {
         $sections = self::client_nav($section);
@@ -45,7 +53,7 @@ class TAP_Front_Dash_Client {
             ['key' => 'trips', 'label' => __('Mis viajes', 'travel-agency-platform'), 'icon' => 'map', 'url' => add_query_arg('seccion', 'trips', $base)],
             ['key' => 'favorites', 'label' => __('Favoritos', 'travel-agency-platform'), 'icon' => 'heart', 'url' => add_query_arg('seccion', 'favorites', $base)],
             ['key' => 'reviews', 'label' => __('Mis reseñas', 'travel-agency-platform'), 'icon' => 'star', 'url' => add_query_arg('seccion', 'reviews', $base)],
-            ['key' => 'loyalty', 'label' => __('Puntos y referidos', 'travel-agency-platform'), 'icon' => 'star', 'url' => add_query_arg('seccion', 'loyalty', $base)],
+            ['key' => 'loyalty', 'label' => __('Puntos y referidos', 'travel-agency-platform'), 'icon' => 'award', 'url' => add_query_arg('seccion', 'loyalty', $base)],
             ['key' => 'contracts', 'label' => __('Mis contratos', 'travel-agency-platform'), 'icon' => 'list', 'url' => add_query_arg('seccion', 'contracts', $base)],
             ['key' => 'profile', 'label' => __('Mi perfil', 'travel-agency-platform'), 'icon' => 'user', 'url' => add_query_arg('seccion', 'profile', $base)],
         ];
@@ -115,6 +123,11 @@ class TAP_Front_Dash_Client {
         ));
 
         $base = home_url('/mi-cuenta/');
+        $bookings_url  = add_query_arg('seccion', 'bookings', $base);
+        $favorites_url = add_query_arg('seccion', 'favorites', $base);
+        $avatar_url = class_exists('TAP_Social_Profiles')
+            ? TAP_Social_Profiles::public_avatar_url((int) $user->ID, 72)
+            : get_avatar_url((int) $user->ID, ['size' => 72]);
 
         ob_start();
         ?>
@@ -154,12 +167,12 @@ class TAP_Front_Dash_Client {
             </div>
             <div class="tap-dash-header-avatar tap-inline-row">
                 <?php echo TAP_Dashboard_UI::notification_center($notif_items); ?>
-                <?php echo get_avatar($user->ID, 72); ?>
+                <img class="tap-dash-avatar" src="<?php echo esc_url($avatar_url); ?>" alt="" width="72" height="72">
             </div>
         </div>
 
         <div class="tap-dash-stats">
-            <div class="tap-dash-stat-card">
+            <a class="tap-dash-stat-card" href="<?php echo esc_url($bookings_url); ?>">
                 <div class="tap-dash-stat-icon tap-dash-stat-teal">
                     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
                 </div>
@@ -167,8 +180,8 @@ class TAP_Front_Dash_Client {
                     <span class="tap-dash-stat-value"><?php echo (int) $total; ?></span>
                     <span class="tap-dash-stat-label"><?php esc_html_e('Reservas totales', 'travel-agency-platform'); ?></span>
                 </div>
-            </div>
-            <div class="tap-dash-stat-card">
+            </a>
+            <a class="tap-dash-stat-card" href="<?php echo esc_url($bookings_url); ?>">
                 <div class="tap-dash-stat-icon tap-dash-stat-amber">
                     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
                 </div>
@@ -176,8 +189,8 @@ class TAP_Front_Dash_Client {
                     <span class="tap-dash-stat-value"><?php echo (int) $upcoming; ?></span>
                     <span class="tap-dash-stat-label"><?php esc_html_e('Próximas', 'travel-agency-platform'); ?></span>
                 </div>
-            </div>
-            <div class="tap-dash-stat-card">
+            </a>
+            <a class="tap-dash-stat-card" href="<?php echo esc_url($bookings_url); ?>">
                 <div class="tap-dash-stat-icon tap-dash-stat-violet">
                     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
                 </div>
@@ -185,8 +198,8 @@ class TAP_Front_Dash_Client {
                     <span class="tap-dash-stat-value"><?php echo esc_html(TAP_Currency::fmt0($spent)); ?></span>
                     <span class="tap-dash-stat-label"><?php esc_html_e('Total invertido', 'travel-agency-platform'); ?></span>
                 </div>
-            </div>
-            <div class="tap-dash-stat-card">
+            </a>
+            <a class="tap-dash-stat-card" href="<?php echo esc_url($favorites_url); ?>">
                 <div class="tap-dash-stat-icon tap-dash-stat-rose">
                     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
                 </div>
@@ -194,7 +207,7 @@ class TAP_Front_Dash_Client {
                     <span class="tap-dash-stat-value"><?php echo (int) $fav_count; ?></span>
                     <span class="tap-dash-stat-label"><?php esc_html_e('Favoritos', 'travel-agency-platform'); ?></span>
                 </div>
-            </div>
+            </a>
         </div>
 
         <?php
@@ -205,9 +218,9 @@ class TAP_Front_Dash_Client {
             <div class="tap-dash-section">
                 <div class="tap-dash-section-header">
                     <h2><?php esc_html_e('Reservas recientes', 'travel-agency-platform'); ?></h2>
-                    <a href="<?php echo esc_url(add_query_arg('seccion', 'bookings', $base)); ?>" class="tap-btn tap-btn-ghost tap-btn-sm"><?php esc_html_e('Ver todas', 'travel-agency-platform'); ?></a>
+                    <a href="<?php echo esc_url($bookings_url); ?>" class="tap-btn tap-btn-ghost tap-btn-sm"><?php esc_html_e('Ver todas', 'travel-agency-platform'); ?></a>
                 </div>
-                <div class="tap-table-scroll">
+                <div class="tap-table-scroll tap-dash-recent-table-wrap">
                     <table class="tap-table tap-table-compact">
                         <thead>
                             <tr>
@@ -222,17 +235,35 @@ class TAP_Front_Dash_Client {
                             <?php
                             foreach ($recent as $b) :
                                 $svc = get_post($b->service_id);
+                                $dates = self::format_date($b->check_in) . ($b->check_out && $b->check_out !== $b->check_in ? ' → ' . self::format_date($b->check_out) : '');
                                 ?>
                                 <tr>
                                     <td class="tap-dash-code" data-label="<?php esc_attr_e('Código', 'travel-agency-platform'); ?>"><?php echo esc_html($b->booking_code); ?></td>
                                     <td data-label="<?php esc_attr_e('Servicio', 'travel-agency-platform'); ?>"><?php echo $svc ? esc_html($svc->post_title) : '—'; ?></td>
-                                    <td data-label="<?php esc_attr_e('Fechas', 'travel-agency-platform'); ?>"><?php echo esc_html($b->check_in . ($b->check_out && $b->check_out !== $b->check_in ? ' → ' . $b->check_out : '')); ?></td>
+                                    <td data-label="<?php esc_attr_e('Fechas', 'travel-agency-platform'); ?>"><?php echo esc_html($dates); ?></td>
                                     <td class="tap-dash-amount" data-label="<?php esc_attr_e('Total', 'travel-agency-platform'); ?>"><?php echo esc_html(TAP_Currency::fmt($b->total_amount)); ?></td>
                                     <td data-label="<?php esc_attr_e('Estado', 'travel-agency-platform'); ?>"><span class="tap-status tap-status-<?php echo esc_attr($b->status); ?>"><?php echo esc_html(TAP_Emails_Send::status_label($b->status)); ?></span></td>
                                 </tr>
                             <?php endforeach; ?>
                         </tbody>
                     </table>
+                </div>
+                <div class="tap-dash-recent-cards">
+                    <?php foreach ($recent as $b) : ?>
+                        <?php
+                        $svc = get_post($b->service_id);
+                        $dates = self::format_date($b->check_in) . ($b->check_out && $b->check_out !== $b->check_in ? ' → ' . self::format_date($b->check_out) : '');
+                        ?>
+                        <div class="tap-dash-recent-card">
+                            <div class="tap-dash-recent-card-top">
+                                <span class="tap-dash-code"><?php echo esc_html($b->booking_code); ?></span>
+                                <span class="tap-status tap-status-<?php echo esc_attr($b->status); ?>"><?php echo esc_html(TAP_Emails_Send::status_label($b->status)); ?></span>
+                            </div>
+                            <div class="tap-dash-recent-card-title"><?php echo $svc ? esc_html($svc->post_title) : '—'; ?></div>
+                            <div class="tap-dash-recent-card-meta"><?php echo esc_html($dates); ?></div>
+                            <div class="tap-dash-recent-card-amount"><?php echo esc_html(TAP_Currency::fmt($b->total_amount)); ?></div>
+                        </div>
+                    <?php endforeach; ?>
                 </div>
             </div>
         <?php endif; ?>
@@ -311,7 +342,10 @@ class TAP_Front_Dash_Client {
             <div class="tap-dash-section tap-social-following">
                 <div class="tap-dash-section-header">
                     <h2><?php esc_html_e('Siguiendo', 'travel-agency-platform'); ?></h2>
-                    <span class="tap-social-followers-count"><?php echo (int) $followers_count; ?> <?php echo esc_html(_n('seguidor', 'seguidores', (int) $followers_count, 'travel-agency-platform')); ?></span>
+                    <div class="tap-social-following-actions">
+                        <span class="tap-social-followers-count"><?php echo (int) $followers_count; ?> <?php echo esc_html(_n('seguidor', 'seguidores', (int) $followers_count, 'travel-agency-platform')); ?></span>
+                        <a class="tap-btn tap-btn-ghost tap-btn-sm" href="<?php echo esc_url(home_url('/comunidad/')); ?>"><?php esc_html_e('Ver comunidad', 'travel-agency-platform'); ?></a>
+                    </div>
                 </div>
                 <?php if (!$has_follows): ?>
                     <div class="tap-dash-empty tap-dash-empty--compact">
@@ -342,7 +376,7 @@ class TAP_Front_Dash_Client {
                             ?>
                             <div class="tap-social-follow-card">
                                 <a class="tap-social-follow-link" href="<?php echo esc_url(TAP_Social_Profiles::public_url((int) $fu->ID)); ?>">
-                                    <span class="tap-social-follow-avatar"><?php echo get_avatar($fu->ID, 32); ?></span>
+                                    <span class="tap-social-follow-avatar"><img src="<?php echo esc_url(TAP_Social_Profiles::public_avatar_url((int) $fu->ID, 32)); ?>" alt="" width="32" height="32"></span>
                                     <span class="tap-social-follow-name"><?php echo esc_html($fu->display_name); ?></span>
                                 </a>
                                 <?php echo TAP_Follows::button('user', (int) $fu->ID); ?>
@@ -354,53 +388,71 @@ class TAP_Front_Dash_Client {
         <?php endif; ?>
 
         <?php
-        if (class_exists('TAP_Customer_Referrals')) {
-            echo '<div style="margin-top:24px;">';
-            echo do_shortcode('[tap_referral_dashboard]');
-            echo '</div>';
-        }
+        if (class_exists('TAP_Customer_Referrals')) :
+            $tap_ref_code = (string) TAP_Customer_Referrals::code_for_user($user->ID);
+            $tap_ref_pct  = (float) TAP_Customer_Referrals::discount_pct($user->ID);
+            ?>
+            <div class="tap-dash-section">
+                <div class="tap-dash-invite-card">
+                    <div class="tap-dash-invite-text">
+                        <span class="tap-dash-invite-eyebrow"><?php esc_html_e('Programa de referidos', 'travel-agency-platform'); ?></span>
+                        <h2><?php esc_html_e('Invitá y ganá', 'travel-agency-platform'); ?></h2>
+                        <p>
+                            <?php
+                            echo esc_html(sprintf(
+                                /* translators: %s: porcentaje de descuento para el invitado */
+                                __('Compartí tu código con amigos y familia: obtienen %s%% de descuento en su primera reserva y vos ganás puntos.', 'travel-agency-platform'),
+                                number_format_i18n($tap_ref_pct)
+                            ));
+                            ?>
+                        </p>
+                    </div>
+                    <div class="tap-dash-invite-side">
+                        <span class="tap-dash-invite-label"><?php esc_html_e('Tu código', 'travel-agency-platform'); ?></span>
+                        <strong class="tap-dash-invite-code"><?php echo esc_html($tap_ref_code); ?></strong>
+                        <a class="tap-btn tap-btn-primary tap-btn-sm" href="<?php echo esc_url(add_query_arg('seccion', 'loyalty', $base)); ?>"><?php esc_html_e('Ver programa de referidos', 'travel-agency-platform'); ?></a>
+                    </div>
+                </div>
+            </div>
+        <?php endif; ?>
 
-        if (class_exists('TAP_Push') && TAP_Push::is_ready()) {
-            echo '<div class="tap-dash-section" style="margin-top:24px;">';
-            echo '<h3>' . esc_html__('Notificaciones push', 'travel-agency-platform') . '</h3>';
-            echo TAP_Push::render_subscribe_button([]);
+        <?php if (class_exists('TAP_Push') && TAP_Push::is_ready()) : ?>
+            <?php
             $prefs = get_user_meta($user->ID, '_tap_push_prefs', true);
-            if (!is_array($prefs)) $prefs = [];
-            $all = ['new_booking' => __('Nuevas reservas', 'travel-agency-platform'), 'payment' => __('Pagos', 'travel-agency-platform'), 'chat' => __('Mensajes', 'travel-agency-platform'), 'reminder' => __('Recordatorios', 'travel-agency-platform')];
-            echo '<div class="tap-push-prefs" style="margin-top:12px;">';
-            echo '<p style="font-size:13px;color:#64748b;margin:0 0 8px;">' . esc_html__('Elige qué notificaciones recibir:', 'travel-agency-platform') . '</p>';
-            foreach ($all as $key => $label) {
-                $checked = empty($prefs) || in_array($key, $prefs, true);
-                echo '<label style="display:block;margin-bottom:4px;"><input type="checkbox" class="tap-push-pref" value="' . esc_attr($key) . '" ' . checked($checked, true, false) . '> ' . esc_html($label) . '</label>';
+            if (!is_array($prefs)) {
+                $prefs = [];
             }
-            echo '<button type="button" class="tap-btn tap-btn-sm tap-btn-primary" id="tap-save-push-prefs" style="margin-top:8px;">' . esc_html__('Guardar preferencias', 'travel-agency-platform') . '</button>';
-            echo '<span id="tap-push-prefs-status" class="tap-agency-meta" style="margin-left:8px;"></span>';
-            echo '</div>';
-            echo '<script>
-            (function(){
-                var btn = document.getElementById("tap-save-push-prefs");
-                if (!btn) return;
-                btn.addEventListener("click", function(){
-                    var prefs = [];
-                    document.querySelectorAll(".tap-push-pref:checked").forEach(function(cb){ prefs.push(cb.value); });
-                    var fd = new FormData();
-                    prefs.forEach(function(p){ fd.append("prefs[]", p); });
-                    fd.append("action", "tap_save_push_prefs");
-                    fd.append("nonce", (window.tapDash && window.tapDash.nonce) || "");
-                    fetch((window.tapDash && window.tapDash.ajax_url) || "/wp-admin/admin-ajax.php", {method:"POST", body:fd, credentials:"same-origin"})
-                    .then(function(r){ return r.json(); })
-                    .then(function(res){
-                        var st = document.getElementById("tap-push-prefs-status");
-                        if (res && res.success) st.textContent = (res.data && res.data.message) || "Guardado.";
-                        else st.textContent = (res.data && res.data.message) || "Error.";
-                    })
-                    .catch(function(){ var st = document.getElementById("tap-push-prefs-status"); if (st) st.textContent = "Error de conexión."; });
-                });
-            })();
-            </script>';
-            echo '</div>';
-        }
+            $all = [
+                'new_booking' => __('Nuevas reservas', 'travel-agency-platform'),
+                'payment'     => __('Pagos', 'travel-agency-platform'),
+                'chat'        => __('Mensajes', 'travel-agency-platform'),
+                'reminder'    => __('Recordatorios', 'travel-agency-platform'),
+                'followers'   => __('Nuevos seguidores', 'travel-agency-platform'),
+            ];
+            ?>
+            <div class="tap-dash-section tap-push-card">
+                <div class="tap-dash-section-header">
+                    <h2><?php esc_html_e('Notificaciones push', 'travel-agency-platform'); ?></h2>
+                    <div class="tap-push-head"><?php echo TAP_Push::render_subscribe_button([]); ?></div>
+                </div>
+                <p class="tap-push-prefs-title"><?php esc_html_e('Elige qué notificaciones recibir:', 'travel-agency-platform'); ?></p>
+                <div class="tap-push-prefs">
+                    <?php foreach ($all as $key => $label) : ?>
+                        <?php $checked = empty($prefs) || in_array($key, $prefs, true); ?>
+                        <label class="tap-push-pref-row">
+                            <input type="checkbox" class="tap-push-pref" value="<?php echo esc_attr($key); ?>" <?php checked($checked, true); ?>>
+                            <span><?php echo esc_html($label); ?></span>
+                        </label>
+                    <?php endforeach; ?>
+                </div>
+                <div class="tap-push-actions">
+                    <button type="button" class="tap-btn tap-btn-sm tap-btn-primary" id="tap-save-push-prefs"><?php esc_html_e('Guardar preferencias', 'travel-agency-platform'); ?></button>
+                    <span id="tap-push-prefs-status" class="tap-push-prefs-status" role="status" aria-live="polite"></span>
+                </div>
+            </div>
+        <?php endif; ?>
 
+        <?php
         return ob_get_clean();
     }
 
@@ -462,7 +514,7 @@ class TAP_Front_Dash_Client {
                             <div class="tap-dash-booking-meta">
                                 <span>
                                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-                                    <?php echo esc_html($b->check_in . ($b->check_out ? ' → ' . $b->check_out : '—')); ?>
+                                    <?php echo esc_html(self::format_date($b->check_in) . ($b->check_out ? ' → ' . self::format_date($b->check_out) : ' —')); ?>
                                 </span>
                                 <span>
                                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
@@ -694,6 +746,15 @@ class TAP_Front_Dash_Client {
         $level = TAP_Loyalty::level($user->ID);
         $info  = TAP_Loyalty::levels()[$level];
         $hist  = TAP_Loyalty::history($user->ID, 20);
+        $next_level_label = '';
+        $next_level_min   = 0;
+        foreach (TAP_Loyalty::levels() as $level_info) {
+            if ((int) $level_info['min'] > $bal) {
+                $next_level_label = (string) $level_info['label'];
+                $next_level_min   = (int) $level_info['min'];
+                break;
+            }
+        }
         ob_start();
         ?>
         <div class="tap-dash-header">
@@ -720,9 +781,34 @@ class TAP_Front_Dash_Client {
                     <span class="tap-stat-label"><?php esc_html_e('Descuento por nivel', 'travel-agency-platform'); ?></span>
                 </div>
             </div>
+            <?php if ($next_level_label) : ?>
+                <p class="tap-loyalty-next">
+                    <?php
+                    echo esc_html(sprintf(
+                        /* translators: 1: puntos faltantes, 2: nombre del siguiente nivel */
+                        __('Te faltan %1$d puntos para el nivel %2$s.', 'travel-agency-platform'),
+                        max(0, $next_level_min - $bal),
+                        $next_level_label
+                    ));
+                    ?>
+                </p>
+            <?php endif; ?>
             <p class="tap-agency-meta" style="margin-top:12px;">
                 <?php echo esc_html(sprintf(__('Ganas %s punto(s) por cada unidad de moneda gastada. 100 puntos = 1 de descuento.', 'travel-agency-platform'), number_format(TAP_Loyalty::points_per_unit(), 2))); ?>
             </p>
+            <?php if (class_exists('TAP_Community')): ?>
+            <?php
+                $tap_points_cfg = TAP_Community::points_config();
+                $tap_points_msg = sprintf(
+                    /* translators: 1: points for a review, 2: extra points for a photo, 3: points for completing the public profile */
+                    __('Gana %1$d puntos por cada reseña verificada aprobada (+%2$d si incluye foto) y %3$d puntos la primera vez que completás tu perfil público.', 'travel-agency-platform'),
+                    (int) $tap_points_cfg['review'],
+                    (int) $tap_points_cfg['photo'],
+                    (int) $tap_points_cfg['profile']
+                );
+            ?>
+            <p class="tap-agency-meta tap-loyalty-earn"><?php echo esc_html($tap_points_msg); ?></p>
+            <?php endif; ?>
 
             <div class="tap-dash-section-header" style="margin-top:24px;">
                 <h3><?php esc_html_e('Historial de puntos', 'travel-agency-platform'); ?></h3>
@@ -739,9 +825,9 @@ class TAP_Front_Dash_Client {
                 <tbody>
                 <?php foreach ($hist as $h): ?>
                     <tr>
-                        <td><?php echo esc_html($h->created_at); ?></td>
+                        <td><?php echo esc_html(self::format_date($h->created_at, true)); ?></td>
                         <td class="tap-loyalty-points <?php echo $h->points >= 0 ? 'is-plus' : 'is-minus'; ?>"><?php echo ($h->points >= 0 ? '+' : '') . (int) $h->points; ?></td>
-                        <td><?php echo esc_html($h->source); ?></td>
+                        <td><?php echo esc_html(class_exists('TAP_Community') ? TAP_Community::points_source_label($h->source) : $h->source); ?></td>
                     </tr>
                 <?php endforeach; ?>
                 </tbody>
@@ -786,6 +872,17 @@ class TAP_Front_Dash_Client {
                 <?php
                 foreach ($reviews as $r) :
                     $svc = $r->service_id ? get_post($r->service_id) : null;
+                    $mod = (string) ($r->mod_status ?? 'ok');
+                    if ('block' === $mod) {
+                        $status_label = __('Oculta', 'travel-agency-platform');
+                        $status_class = 'cancelled';
+                    } elseif (empty($r->is_approved) || 'review' === $mod) {
+                        $status_label = __('En revisión', 'travel-agency-platform');
+                        $status_class = 'pending';
+                    } else {
+                        $status_label = __('Publicada', 'travel-agency-platform');
+                        $status_class = 'confirmed';
+                    }
                     ?>
                     <div class="tap-dash-review-card">
                         <div class="tap-dash-review-header">
@@ -794,9 +891,15 @@ class TAP_Front_Dash_Client {
                                     <span class="tap-star <?php echo $i <= $r->rating ? 'tap-star-filled' : ''; ?>">★</span>
                                 <?php endfor; ?>
                             </div>
-                            <span class="tap-dash-review-date"><?php echo esc_html(gmdate('d/m/Y', strtotime($r->created_at))); ?></span>
+                            <div class="tap-dash-review-meta">
+                                <?php if (!empty($r->images)) : ?>
+                                    <span class="tap-dash-review-photo"><?php esc_html_e('Con foto', 'travel-agency-platform'); ?></span>
+                                <?php endif; ?>
+                                <span class="tap-status tap-status-<?php echo esc_attr($status_class); ?>"><?php echo esc_html($status_label); ?></span>
+                                <span class="tap-dash-review-date"><?php echo esc_html(self::format_date($r->created_at)); ?></span>
+                            </div>
                         </div>
-                        <h3><?php echo $svc ? esc_html($svc->post_title) : 'Servicio eliminado'; ?></h3>
+                        <h3><?php echo $svc ? esc_html($svc->post_title) : esc_html__('Servicio eliminado', 'travel-agency-platform'); ?></h3>
                         <?php if ($r->title) : ?>
                             <p class="tap-dash-review-title"><?php echo esc_html($r->title); ?></p>
                         <?php endif; ?>
@@ -876,8 +979,18 @@ class TAP_Front_Dash_Client {
                     <h2><?php esc_html_e('Perfil público', 'travel-agency-platform'); ?></h2>
                     <a class="tap-btn tap-btn-ghost tap-btn-sm tap-social-view-link" href="<?php echo esc_url($social_url ?: '#'); ?>" target="_blank" rel="noopener"<?php echo $social_url ? '' : ' hidden'; ?>><?php esc_html_e('Ver mi perfil', 'travel-agency-platform'); ?></a>
                 </div>
-                <p class="tap-field-hint"><?php esc_html_e('Activa un perfil público para que otros viajeros y agencias puedan seguirte. Nunca mostramos tu correo.', 'travel-agency-platform'); ?></p>
+                <p class="tap-field-hint"><?php esc_html_e('Si lo activas, serán públicos tu nombre, foto, ciudad, bio, nivel, insignias, reseñas, recomendaciones y las agencias o viajeros que seguís. Nunca mostramos tu correo.', 'travel-agency-platform'); ?></p>
                 <form class="tap-social-profile-form">
+                    <div class="tap-social-avatar-row">
+                        <img class="tap-social-avatar-preview" src="<?php echo esc_url(TAP_Social_Profiles::avatar_url($user->ID, 72)); ?>" alt="" width="72" height="72">
+                        <div class="tap-social-avatar-controls">
+                            <label class="tap-btn tap-btn-outline tap-btn-sm" for="tap-public-avatar-input"><?php esc_html_e('Subir foto', 'travel-agency-platform'); ?></label>
+                            <input type="file" id="tap-public-avatar-input" class="tap-social-avatar-input" accept="image/jpeg,image/png,image/webp" hidden>
+                            <button type="button" class="tap-btn tap-btn-ghost tap-btn-sm tap-social-avatar-remove"<?php echo TAP_Social_Profiles::avatar_id($user->ID) ? '' : ' hidden'; ?>><?php esc_html_e('Quitar foto', 'travel-agency-platform'); ?></button>
+                            <span class="tap-field-hint"><?php esc_html_e('JPG, PNG o WebP hasta 2 MB.', 'travel-agency-platform'); ?></span>
+                            <span class="tap-social-avatar-msg" role="status" aria-live="polite"></span>
+                        </div>
+                    </div>
                     <label class="tap-check-label tap-social-toggle">
                         <input type="checkbox" name="public_profile" value="1" <?php checked($social['enabled'], true); ?>>
                         <span><?php esc_html_e('Activar mi perfil público', 'travel-agency-platform'); ?></span>

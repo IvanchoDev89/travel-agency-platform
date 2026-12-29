@@ -606,6 +606,62 @@ window.tapToast = function(msg, type) {
     window._tapToastTimer = setTimeout(function() { $t.removeClass('show'); }, 2200);
 };
 
+/* Global accessible confirm (same modal language as the dashboard).
+   dashboard.js replaces it with its own version when loaded. */
+window.tapConfirm = window.tapConfirm || function (title, message, onAccept) {
+    var overlay = document.createElement('div');
+    overlay.className = 'tap-modal-overlay';
+    overlay.setAttribute('role', 'presentation');
+    overlay.innerHTML = '<div class="tap-modal" role="dialog" aria-modal="true" aria-labelledby="tap-public-modal-title">'
+        + '<div class="tap-modal-head"><h3 class="tap-modal-title" id="tap-public-modal-title"></h3></div>'
+        + '<div class="tap-modal-body"><p class="tap-modal-message"></p></div>'
+        + '<div class="tap-modal-foot">'
+        + '<button type="button" class="tap-btn tap-btn-sm" data-act="cancel"></button>'
+        + '<button type="button" class="tap-btn tap-btn-sm tap-btn-primary" data-act="ok"></button>'
+        + '</div></div>';
+    overlay.querySelector('.tap-modal-title').textContent = title || '';
+    overlay.querySelector('.tap-modal-message').textContent = message || '';
+    var cancelBtn = overlay.querySelector('[data-act="cancel"]');
+    var okBtn = overlay.querySelector('[data-act="ok"]');
+    cancelBtn.textContent = (window.tapI18n && window.tapI18n.confirmNo) || 'Cancelar';
+    okBtn.textContent = (window.tapI18n && window.tapI18n.confirmYes) || 'Confirmar';
+    function close() {
+        document.removeEventListener('keydown', onKey);
+        if (overlay.parentNode) { overlay.parentNode.removeChild(overlay); }
+    }
+    function onKey(e) {
+        if (e.key === 'Escape') { close(); }
+    }
+    overlay.addEventListener('click', function (e) {
+        if (e.target === overlay) { close(); return; }
+        var act = e.target.getAttribute('data-act');
+        if (act === 'ok') { close(); onAccept(); }
+        if (act === 'cancel') { close(); }
+    });
+    document.addEventListener('keydown', onKey);
+    document.body.appendChild(overlay);
+    okBtn.focus();
+};
+
+/* Opt-in QR for the referral widget: the external image is only requested
+   after an explicit click (no automatic third-party request on page load). */
+(function () {
+    document.addEventListener('click', function (e) {
+        var btn = e.target.closest('.tap-referral-qr-load');
+        if (!btn) { return; }
+        var src = btn.getAttribute('data-qr-src');
+        if (!src || !btn.parentNode) { return; }
+        var img = document.createElement('img');
+        img.src = src;
+        img.alt = btn.getAttribute('data-qr-alt') || '';
+        img.width = 150;
+        img.height = 150;
+        img.loading = 'lazy';
+        img.referrerPolicy = 'no-referrer';
+        btn.parentNode.replaceChild(img, btn);
+    });
+})();
+
 // Generic data-action handlers (CSP hardening: replaces inline onclick/onchange).
 (function () {
     document.addEventListener('click', function (e) {

@@ -130,6 +130,12 @@ tap_t_assert(false !== strpos($wizard, 'tap-itin-side'), 'itinerary summary pane
 tap_t_assert(false !== strpos($wizard, 'data-itin-view'), 'share-your-itinerary button present');
 $itinJs = file_get_contents(__DIR__ . '/../app/public/wp-content/plugins/travel-agency-platform/assets/js/itinerary.js');
 tap_t_assert(false !== strpos($itinJs, 'itin='), 'share URL scheme built by JS');
+tap_t_assert(false === strpos($itinJs, 'box.innerHTML =') && false === strpos($itinJs, 'cat.innerHTML ='), 'itinerary JS renders chips through jQuery .html() (not .innerHTML on a jQuery object)');
+tap_t_assert(false !== strpos($itinJs, "box.html(DATA.interests.map(") && false !== strpos($itinJs, 'box.html(list.map('), 'interests and destinations are rendered with .html()');
+tap_t_assert(false !== strpos($itinJs, 'tapItinerary.currency_symbol') && false === strpos($itinJs, 'tapItinerary.currencySymbol'), 'itinerary JS reads the localized currency_symbol key');
+$itin_data = TAP_Itinerary::terms_data();
+$cat_names = array_column($itin_data['categories'], 'name');
+tap_t_assert(in_array('Bienestar & Spa', $cat_names, true) && !in_array('Bienestar &amp; Spa', $cat_names, true), 'itinerary terms decode HTML entities in names');
 
 // ---- i18n presence ----
 TAP_Localization::set_lang('en');

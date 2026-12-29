@@ -673,6 +673,7 @@ class TAP_Privacy {
                 'tap_public_slug'    => __('Nombre público', 'travel-agency-platform'),
                 'tap_public_city'    => __('Ciudad', 'travel-agency-platform'),
                 'tap_public_bio'     => __('Biografía pública', 'travel-agency-platform'),
+                'tap_public_avatar_id' => __('Avatar público', 'travel-agency-platform'),
             ];
             $social_data = [];
             foreach ($social_meta as $meta_key => $label) {
@@ -687,6 +688,22 @@ class TAP_Privacy {
                 $followers = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$follows_tbl} WHERE target_type = 'user' AND target_id = %d", $user_id));
                 $social_data[] = ['name' => __('Cuentas que sigue', 'travel-agency-platform'), 'value' => (string) $following];
                 $social_data[] = ['name' => __('Seguidores', 'travel-agency-platform'), 'value' => (string) $followers];
+            }
+            $rec_tbl = $wpdb->prefix . 'tap_recommendations';
+            if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $rec_tbl)) === $rec_tbl) {
+                $rec_count = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$rec_tbl} WHERE user_id = %d", $user_id));
+                $social_data[] = ['name' => __('Recomendaciones de servicios', 'travel-agency-platform'), 'value' => (string) $rec_count];
+            }
+            $blocked = get_user_meta($user_id, 'tap_blocked_users', true);
+            if (is_array($blocked) && $blocked) {
+                $social_data[] = ['name' => __('Usuarios bloqueados', 'travel-agency-platform'), 'value' => (string) count($blocked)];
+            }
+            $rep_tbl = $wpdb->prefix . 'tap_profile_reports';
+            if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $rep_tbl)) === $rep_tbl) {
+                $rep_count = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$rep_tbl} WHERE reporter_id = %d OR target_user_id = %d", $user_id, $user_id));
+                if ($rep_count > 0) {
+                    $social_data[] = ['name' => __('Reportes de perfiles', 'travel-agency-platform'), 'value' => (string) $rep_count];
+                }
             }
             if ($social_data) {
                 $social_items[] = [
@@ -927,8 +944,20 @@ class TAP_Privacy {
                     }
                 }
             }
-            foreach (['tap_public_profile', 'tap_public_slug', 'tap_public_city', 'tap_public_bio'] as $social_meta_key) {
+            $rec_tbl = $wpdb->prefix . 'tap_recommendations';
+            if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $rec_tbl)) === $rec_tbl) {
+                $removed += (int) $wpdb->delete($rec_tbl, ['user_id' => $user_id], ['%d']);
+            }
+            if (class_exists('TAP_Social_Profiles')) {
+                TAP_Social_Profiles::remove_avatar($user_id);
+            }
+            foreach (['tap_public_profile', 'tap_public_slug', 'tap_public_city', 'tap_public_bio', 'tap_public_avatar_id', 'tap_blocked_users'] as $social_meta_key) {
                 delete_user_meta($user_id, $social_meta_key);
+            }
+            $rep_tbl = $wpdb->prefix . 'tap_profile_reports';
+            if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $rep_tbl)) === $rep_tbl) {
+                $removed += (int) $wpdb->delete($rep_tbl, ['reporter_id' => $user_id], ['%d']);
+                $removed += (int) $wpdb->delete($rep_tbl, ['target_user_id' => $user_id], ['%d']);
             }
         }
 

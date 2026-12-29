@@ -600,6 +600,30 @@ class TAP_Installer {
                 UNIQUE KEY follower_target (follower_id, target_type, target_id),
                 KEY target (target_type, target_id)
             ) $charset;",
+            "CREATE TABLE {$wpdb->prefix}tap_recommendations (
+                id bigint(20) NOT NULL AUTO_INCREMENT,
+                user_id bigint(20) NOT NULL,
+                service_type varchar(50) NOT NULL,
+                service_id bigint(20) NOT NULL,
+                created_at datetime DEFAULT CURRENT_TIMESTAMP,
+                PRIMARY KEY (id),
+                UNIQUE KEY user_service (user_id, service_id),
+                KEY user_created (user_id, created_at),
+                KEY service (service_type, service_id)
+            ) $charset;",
+            "CREATE TABLE {$wpdb->prefix}tap_profile_reports (
+                id bigint(20) NOT NULL AUTO_INCREMENT,
+                reporter_id bigint(20) NOT NULL,
+                target_user_id bigint(20) NOT NULL,
+                reason text NOT NULL,
+                status varchar(20) NOT NULL DEFAULT 'pending',
+                admin_note varchar(255) DEFAULT NULL,
+                created_at datetime DEFAULT CURRENT_TIMESTAMP,
+                resolved_at datetime DEFAULT NULL,
+                PRIMARY KEY (id),
+                KEY target_status (target_user_id, status),
+                KEY status_created (status, created_at)
+            ) $charset;",
         ];
 
         require_once ABSPATH . 'wp-admin/includes/upgrade.php';

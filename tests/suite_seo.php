@@ -112,18 +112,9 @@ tap_t_assert(strpos($out, 'rel="canonical"') !== false && preg_match('/<meta nam
 // 5) Search results shortcode: nonempty state + empty state + no-keyword prompt
 // Pick a keyword from an ACTIVE listing (the search filters by _is_active=1),
 // so the test never depends on a stale/inactive leftover listing.
-$kw       = '';
-$searched = get_posts(['post_type' => $service_types, 'post_status' => 'publish', 'posts_per_page' => 100]);
-foreach ($searched as $p) {
-    $pre = TAP_Post_Types::meta_prefix($p->post_type);
-    if ('1' === get_post_meta($p->ID, '_tap_' . $pre . '_is_active', true) && trim($p->post_title) !== '') {
-        $kw = $p->post_title;
-        break;
-    }
-}
-if ($kw === '') {
-    tap_t_fail('[conversion] no ACTIVE listing exists to use as a search keyword');
-}
+$kw = 'SEO Search ' . tap_t_suffix();
+$seo_kw_post = wp_insert_post(['post_type' => 'tap_tour', 'post_status' => 'publish', 'post_title' => $kw]);
+update_post_meta($seo_kw_post, '_tap_tour_is_active', '1');
 $_GET['keyword'] = $kw;
 $out = do_shortcode('[tap_search_results]');
 tap_t_assert(strpos($out, 'tap-service-card') !== false, "[conversion] search_results renders result cards ($kw)");
@@ -131,6 +122,7 @@ tap_t_assert(strpos($out, 'resultado') !== false, "[conversion] search_results s
 tap_t_assert(strpos($out, 'tap-search-filters') !== false, "[conversion] search_results filter bar present");
 
 unset($_GET['keyword']);
+wp_delete_post($seo_kw_post, true);
 $out = do_shortcode('[tap_search_results]');
 tap_t_assert(strpos($out, 'Busca servicios') !== false, "[conversion] search_results shows prompt without keyword");
 

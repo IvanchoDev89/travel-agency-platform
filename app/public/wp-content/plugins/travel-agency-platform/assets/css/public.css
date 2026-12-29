@@ -3494,7 +3494,7 @@ html.dark .tap-listing-toolbar .tap-listing-search { background: var(--tap-surfa
 
 /* Notification center */
 .tap-notif-wrap { position: relative; }
-.tap-notif-bell { background: none; border: none; cursor: pointer; color: var(--tap-neutral-600); position: relative; padding: 6px; border-radius: 8px; transition: background .15s ease; }
+.tap-notif-bell { display: inline-flex; align-items: center; justify-content: center; min-width: 40px; min-height: 40px; background: none; border: none; cursor: pointer; color: var(--tap-neutral-600); position: relative; padding: 6px; border-radius: 8px; transition: background .15s ease; }
 .tap-notif-bell:hover { background: var(--tap-neutral-100); }
 .tap-notif-badge { position: absolute; top: 2px; right: 2px; background: #ef4444; color: #fff; font-size: 10px; font-weight: 700; padding: 1px 5px; border-radius: 999px; min-width: 16px; text-align: center; }
 .tap-notif-dropdown { position: absolute; right: 0; top: 40px; width: 300px; max-height: 360px; overflow: auto; background: var(--tap-surface, #fff); border: 1px solid var(--tap-neutral-200); border-radius: 12px; box-shadow: 0 12px 40px rgba(0,0,0,0.15); z-index: 100; padding: 8px; }
@@ -5056,11 +5056,11 @@ html.dark .tap-tour-hero .tap-fav-btn:not(.active) { background: rgba(17, 26, 46
 .tap-tour-hero-img { cursor: zoom-in; transition: opacity .16s ease; }
 .tap-tour-hero-img.is-swapping { opacity: .55; }
 .tap-tour-hero-nav { position: absolute; top: 16px; right: 16px; z-index: 3; display: inline-flex; align-items: center; gap: 8px; }
-.tap-tour-hero-nav-btn { width: 38px; height: 38px; border-radius: 50%; border: 1px solid rgba(255,255,255,.3); background: rgba(2,6,23,.45); color: #fff; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); transition: background .15s ease, transform .12s ease; }
+.tap-tour-hero-nav-btn { width: 40px; height: 40px; border-radius: 50%; border: 1px solid rgba(255,255,255,.3); background: rgba(2,6,23,.45); color: #fff; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); transition: background .15s ease, transform .12s ease; }
 .tap-tour-hero-nav-btn:hover { background: rgba(2,6,23,.72); }
 .tap-tour-hero-nav-btn:active { transform: scale(.94); }
 .tap-tour-hero-counter { padding: 4px 10px; border-radius: 999px; background: rgba(2,6,23,.55); color: #fff; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.tap-tour-hero-zoom { position: absolute; top: 16px; left: 16px; z-index: 3; width: 38px; height: 38px; padding: 0; border-radius: 50%; border: 1px solid rgba(255,255,255,.3); background: rgba(2,6,23,.45); color: #fff; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); transition: background .15s ease; }
+.tap-tour-hero-zoom { position: absolute; top: 16px; left: 16px; z-index: 3; width: 40px; height: 40px; padding: 0; border-radius: 50%; border: 1px solid rgba(255,255,255,.3); background: rgba(2,6,23,.45); color: #fff; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); transition: background .15s ease; }
 .tap-tour-hero-zoom:hover { background: rgba(2,6,23,.72); }
 
 .tap-tour-hero-thumbs button.tap-tour-hero-thumb { padding: 0; border: 0; background: none; font: inherit; appearance: none; -webkit-appearance: none; }
@@ -5082,8 +5082,8 @@ body.tap-gallery-open { overflow: hidden; }
 
 @media (max-width: 768px) {
   .tap-tour-hero-nav { top: 12px; right: 12px; }
-  .tap-tour-hero-zoom { top: 12px; left: 12px; width: 34px; height: 34px; }
-  .tap-tour-hero-nav-btn { width: 34px; height: 34px; }
+  .tap-tour-hero-zoom { top: 12px; left: 12px; width: 40px; height: 40px; }
+  .tap-tour-hero-nav-btn { width: 40px; height: 40px; }
   .tap-tour-gallery-modal { padding: 56px 12px; }
   .tap-tour-gallery-prev { left: 6px; }
   .tap-tour-gallery-next { right: 6px; }
@@ -5134,3 +5134,75 @@ html.dark .tap-extra-price small { color: #94a3b8; }
   .tap-acc-layout > .tap-acc-main,
   .tap-acc-layout > .tap-acc-sidebar { grid-column: auto; grid-row: auto; }
 }
+
+/* ── Voucher detail: contrast, mobile table and actions ─────────── */
+/* The theme's dark-mode `html.dark .tap-btn { color: #fff }` turned the
+   danger button text white on its own white background. */
+html.dark .tap-btn.tap-btn-danger {
+    background: rgba(220, 38, 38, .16);
+    color: #fca5a5;
+    border-color: rgba(248, 113, 113, .45);
+}
+html.dark .tap-btn.tap-btn-danger:hover {
+    background: var(--tap-danger, #dc2626);
+    color: #fff;
+}
+.tap-voucher-head .tap-voucher-copy {
+    background: rgba(255, 255, 255, .16);
+    color: #fff;
+    border-color: rgba(255, 255, 255, .4);
+}
+.tap-voucher-head .tap-voucher-copy:hover {
+    background: rgba(255, 255, 255, .28);
+    color: #fff;
+}
+@media (max-width: 640px) {
+    .tap-voucher-tools { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .tap-voucher-tools .tap-btn { width: 100%; justify-content: center; text-align: center; }
+    .tap-voucher-tools .tap-refund-note { grid-column: 1 / -1; }
+    .tap-voucher-head { padding: var(--tap-space-4); }
+    .tap-voucher-body { padding: var(--tap-space-4); }
+
+    /* Stack each voucher line so prices never break mid-number. */
+    .tap-voucher-table thead { display: none; }
+    .tap-voucher-table,
+    .tap-voucher-table tbody,
+    .tap-voucher-table tfoot { display: block; width: 100%; }
+    .tap-voucher-table tbody tr {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 4px 10px;
+        padding: 10px 0;
+        border-bottom: 1px solid var(--tap-border);
+    }
+    .tap-voucher-table tbody td { display: block; padding: 0; border: 0; font-size: .85rem; }
+    .tap-voucher .tap-table-scroll::after { display: none; }
+    .tap-voucher-table tbody td:first-child { grid-column: 1 / -1; margin-bottom: 2px; font-weight: 700; }
+    .tap-voucher-table tbody td::before {
+        content: attr(data-label);
+        display: block;
+        font-size: 10px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: .04em;
+        color: var(--tap-neutral-500);
+    }
+    .tap-voucher-table tbody td:first-child::before { display: none; }
+    .tap-voucher-table tfoot tr { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding-top: 8px; }
+    .tap-voucher-table tfoot td { display: block; padding: 0; border: 0; }
+    .tap-voucher-total { font-size: 16px; text-align: right; }
+
+    .tap-voucher-chat .tap-chat-input { flex-direction: column; align-items: stretch; }
+    .tap-voucher-chat .tap-chat-input textarea { width: 100%; }
+    .tap-voucher-chat .tap-chat-input .tap-btn { width: 100%; justify-content: center; }
+}
+
+/* ── Public confirm modal (mirrors the dashboard modal) ─────────── */
+.tap-modal-message { margin: 0; color: var(--tap-neutral-600, #475569); font-size: .92rem; line-height: 1.5; }
+html.dark .tap-modal { background: var(--tap-surface, #1e293b); }
+html.dark .tap-modal-title { color: var(--tap-surface-muted, #f8fafc); }
+html.dark .tap-modal-message { color: var(--tap-border-strong, #cbd5e1); }
+html.dark .tap-modal-foot { background: var(--tap-surface-muted, #0f172a); border-color: var(--tap-border, #334155); }
+
+/* Referral QR is loaded on demand. */
+.tap-referral-qr-load { white-space: nowrap; }

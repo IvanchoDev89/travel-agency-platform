@@ -238,6 +238,48 @@ class TAP_Emails_Send {
         self::send($email, $subject, $body);
     }
 
+    /** Notify a traveller / agency owner that someone started following them. */
+    public static function send_new_follower($target_user_id, $follower_user_id, $profile_url = '') {
+        $target   = get_userdata((int) $target_user_id);
+        $follower = get_userdata((int) $follower_user_id);
+        if (!$target || !$follower) {
+            return false;
+        }
+        $follower_name = (string) ($follower->display_name ?: __('Un viajero', 'travel-agency-platform'));
+        $follower_url = (class_exists('TAP_Social_Profiles') ? TAP_Social_Profiles::public_url((int) $follower->ID) : '');
+        $title = __('Nuevo seguidor', 'travel-agency-platform');
+        $body_short = sprintf(/* translators: %s: follower name */ __('%s empezó a seguirte.', 'travel-agency-platform'), $follower_name);
+        // Push first when the visitor has a subscription and did not opt out.
+        if (class_exists('TAP_Push') && TAP_Push::is_ready() && TAP_Push::for_user((int) $target->ID)) {
+            $prefs = get_user_meta((int) $target->ID, '_tap_push_prefs', true);
+            if (!is_array($prefs) || empty($prefs) || in_array('followers', $prefs, true)) {
+                $pushed = (int) TAP_Push::send((int) $target->ID, $title, $body_short, $profile_url ?: home_url('/mi-cuenta/'), 'followers');
+                if ($pushed > 0) {
+                    return true;
+                }
+            }
+        }
+        if (!is_email($target->user_email)) {
+            return false;
+        }
+        /* translators: %s: follower name */
+        $subject = sprintf(__('Nuevo seguidor: %s', 'travel-agency-platform'), $follower_name);
+        $body = '<p>' . sprintf(/* translators: %s: user name */ esc_html__('Hola %s,', 'travel-agency-platform'), esc_html($target->display_name)) . '</p>'
+            . '<p>' . sprintf(/* translators: 1: follower name, 2: site name */ esc_html__('%1$s empezó a seguirte en %2$s.', 'travel-agency-platform'), esc_html($follower_name), esc_html(get_bloginfo('name'))) . '</p>';
+        if ('' !== $follower_url) {
+            $body .= '<p><a href="' . esc_url($follower_url) . '">' . esc_html__('Ver su perfil público', 'travel-agency-platform') . '</a></p>';
+        }
+        if ('' !== (string) $profile_url) {
+            $body .= '<p><a href="' . esc_url((string) $profile_url) . '">' . esc_html__('Ver mi perfil', 'travel-agency-platform') . '</a></p>';
+        }
+        $body .= '<p><a href="' . esc_url(home_url('/mi-cuenta/?seccion=profile')) . '">' . esc_html__('Gestionar mi perfil público', 'travel-agency-platform') . '</a></p>';
+        return (bool) self::send_templated('new_follower', $target->user_email, [
+            'follower_name' => $follower_name,
+            'user_name'     => $target->display_name,
+            'profile_url'   => $follower_url,
+        ], $subject, $body);
+    }
+
     /** Notify a referrer that they earned points. */
     public static function send_referral_reward($referrer_user_id, $points, $booking_id) {
         $referrer_user_id = (int) $referrer_user_id;

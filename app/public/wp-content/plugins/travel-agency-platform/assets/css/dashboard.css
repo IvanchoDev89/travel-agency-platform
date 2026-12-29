@@ -1898,3 +1898,147 @@ html.dark .tap-dash-more-panel .tap-dash-nav-item.tap-dash-nav-active { color: #
 .tap-dash-more-panel .tap-dash-nav-item:hover { color: #fff; }
 .tap-dash-more-panel .tap-dash-nav-item.tap-dash-nav-active { color: #5eead4 !important; }
 .tap-my-contracts .tap-dash-empty { margin-top: 0; }
+
+/* ================================================================
+   Traveller panel polish (2026-12)
+   ================================================================ */
+
+/* Local avatars only (never Gravatar: its URL embeds md5(email)). */
+.tap-dash-avatar {
+    width: 48px; height: 48px;
+    border-radius: 50%;
+    object-fit: cover;
+    flex: none;
+    background: var(--tap-neutral-100, #f1f5f9);
+    border: 2px solid rgba(255, 255, 255, .15);
+}
+.tap-dash-header-avatar .tap-dash-avatar {
+    width: 72px; height: 72px;
+    border: 3px solid var(--tap-border, #e2e8f0);
+}
+.tap-dash-stat-card { text-decoration: none; color: inherit; }
+
+/* Overview: compact referral summary (full widget lives in Puntos y referidos) */
+.tap-dash-invite-card {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 1.25rem; flex-wrap: wrap;
+    padding: 1.25rem 1.5rem;
+    border-radius: 16px;
+    border: 1px solid var(--tap-primary-border, #99f6e4);
+    background: linear-gradient(135deg, var(--tap-primary-bg, #f0fdfa) 0%, var(--tap-surface, #fff) 65%);
+}
+.tap-dash-invite-text { flex: 1 1 280px; min-width: 0; }
+.tap-dash-invite-eyebrow {
+    display: block; font-size: .72rem; font-weight: 700;
+    letter-spacing: .08em; text-transform: uppercase;
+    color: var(--tap-primary-text, #0f766e);
+}
+.tap-dash-invite-text h2 { margin: .2rem 0 .35rem; font-size: 1.25rem; color: var(--tap-neutral-900, #0f172a); }
+.tap-dash-invite-text p { margin: 0; font-size: .9rem; line-height: 1.5; color: var(--tap-neutral-600, #475569); }
+.tap-dash-invite-side { display: flex; flex-direction: column; align-items: flex-start; gap: .4rem; }
+.tap-dash-invite-label {
+    font-size: .72rem; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .06em; color: var(--tap-neutral-500, #64748b);
+}
+.tap-dash-invite-code { font-size: 1.35rem; font-weight: 800; letter-spacing: .08em; line-height: 1.1; color: var(--tap-primary-text, #0f766e); }
+html.dark .tap-dash-invite-card { background: linear-gradient(135deg, rgba(13, 148, 136, .16) 0%, #111a2e 70%); border-color: rgba(45, 212, 191, .3); }
+html.dark .tap-dash-invite-text h2 { color: #f8fafc; }
+html.dark .tap-dash-invite-text p { color: #cbd5e1; }
+html.dark .tap-dash-invite-code { color: #5eead4; }
+
+/* Following cards: allow the full name on two lines instead of cutting it */
+.tap-social-following .tap-social-follow-name {
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    line-height: 1.25;
+}
+
+/* Push preferences */
+.tap-push-head { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; justify-content: flex-end; }
+.tap-push-prefs-title { margin: .25rem 0 .75rem; font-size: .86rem; color: var(--tap-neutral-500, #64748b); }
+.tap-push-prefs { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: .5rem .75rem; }
+.tap-push-pref-row {
+    display: flex; align-items: center; gap: .5rem;
+    padding: .55rem .75rem;
+    border: 1px solid var(--tap-border, #e2e8f0);
+    border-radius: 10px;
+    background: var(--tap-surface, #fff);
+    color: var(--tap-neutral-700, #334155);
+    font-size: .88rem;
+    cursor: pointer;
+}
+.tap-push-pref-row input { accent-color: var(--tap-primary, #0d9488); flex: none; }
+.tap-push-actions { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; margin-top: .85rem; }
+.tap-push-prefs-status { font-size: .82rem; font-weight: 600; color: var(--tap-success-dark, #047857); }
+.tap-push-prefs-status.is-error { color: var(--tap-danger, #dc2626); }
+html.dark .tap-push-pref-row { background: #0f172a; border-color: #334155; color: #cbd5e1; }
+html.dark .tap-push-prefs-title { color: #94a3b8; }
+html.dark .tap-push-prefs-status { color: #6ee7b7; }
+html.dark .tap-push-prefs-status.is-error { color: #fca5a5; }
+
+/* Loyalty: next level hint + review meta */
+.tap-loyalty-next { margin: .35rem 0 0; font-size: .86rem; font-weight: 600; color: var(--tap-primary-text, #0f766e); }
+html.dark .tap-loyalty-next { color: #5eead4; }
+.tap-dash-review-meta { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; justify-content: flex-end; }
+.tap-dash-review-photo { font-size: .72rem; font-weight: 700; color: var(--tap-primary-text, #0f766e); }
+html.dark .tap-dash-review-photo { color: #5eead4; }
+
+/* Mobile "Más" sheet: backdrop + title */
+.tap-dash-more-backdrop { position: fixed; inset: 0; z-index: 55; background: rgba(15, 23, 42, .55); }
+.tap-dash-more-backdrop[hidden] { display: none !important; }
+.tap-dash-more-head {
+    grid-column: 1 / -1;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 .35rem .35rem;
+}
+.tap-dash-more-head strong { color: #f8fafc; font-size: .9rem; }
+.tap-dash-more-close {
+    width: 32px; height: 32px; border: 0; border-radius: 8px;
+    background: rgba(255, 255, 255, .08); color: #e2e8f0;
+    font-size: 1.2rem; line-height: 1; cursor: pointer;
+}
+.tap-dash-more-close:hover { background: rgba(255, 255, 255, .16); color: #fff; }
+.tap-dash-more-panel .tap-dash-nav-item.tap-dash-nav-logout { grid-column: 1 / -1; }
+
+@media (max-width: 1024px) {
+    /* Four primary traveller tabs + "Más" share the width evenly. */
+    .tap-dash-sidebar-nav .tap-dash-nav-item {
+        flex: 1 1 0;
+        width: auto;
+        min-width: 0;
+        margin: 0;
+        padding: .45rem .2rem;
+    }
+    .tap-dash-sidebar-nav .tap-dash-nav-more { flex: 0 0 auto; min-width: 52px; padding: .45rem .35rem; }
+    .tap-dash-sidebar-nav .tap-dash-nav-item > span:not(.tap-chat-global-badge) { font-size: 10.5px; max-width: 100%; }
+}
+
+@media (max-width: 640px) {
+    /* 2x2 stats instead of four full-width rows */
+    .tap-dash-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+    .tap-dash-stat-card { padding: .8rem .7rem; gap: .55rem; border-radius: 12px; }
+    .tap-dash-stat-icon { width: 34px; height: 34px; border-radius: 10px; }
+    .tap-dash-stat-icon svg { width: 17px; height: 17px; }
+    .tap-dash-stat-value { font-size: 1.12rem; }
+    .tap-dash-stat-label { font-size: .68rem; }
+
+    /* Greeting on the left, bell + compact avatar on the right */
+    .tap-dash-header { position: relative; flex-direction: column; align-items: flex-start; gap: .25rem; padding-bottom: 1rem; margin-bottom: 1.25rem; }
+    .tap-dash-header:has(.tap-dash-header-avatar) { padding-right: 104px; }
+    .tap-dash-header-avatar { position: absolute; top: 0; right: 0; gap: .35rem; }
+    .tap-dash-header-avatar .tap-dash-avatar { width: 48px; height: 48px; border-width: 2px; }
+    .tap-dash-header h1 { font-size: 1.25rem; }
+    .tap-dash-header p { margin-top: .25rem; font-size: .82rem; line-height: 1.45; }
+
+    .tap-dash-invite-card { padding: 1rem; gap: .85rem; }
+    .tap-dash-invite-side { flex-direction: row; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; width: 100%; }
+    .tap-dash-invite-side .tap-btn { flex: 1 1 100%; justify-content: center; }
+    .tap-dash-more-panel { padding-bottom: 1.25rem; }
+    .tap-push-head { justify-content: flex-start; }
+    .tap-dash-recent-cards { margin-top: 0; }
+}
+@media (max-width: 360px) {
+    .tap-dash-stats { grid-template-columns: 1fr; }
+}

@@ -103,9 +103,10 @@
                         <span class="nav-user-name"><?php echo esc_html($current_user->display_name); ?></span>
                     </button>
                     <div class="nav-user-dropdown" id="nav-user-dropdown">
-                        <a href="<?php echo esc_url(home_url('/dashboard')); ?>"><?php esc_html_e('Dashboard', 'travel-agency-platform'); ?></a>
-                        <a href="<?php echo esc_url(home_url('/my-bookings')); ?>"><?php esc_html_e('My Bookings', 'travel-agency-platform'); ?></a>
-                        <a href="<?php echo esc_url(home_url('/favorites')); ?>"><?php esc_html_e('Favorites', 'travel-agency-platform'); ?></a>
+                        <a href="<?php echo esc_url(home_url('/mi-cuenta/')); ?>"><?php esc_html_e('Dashboard', 'travel-agency-platform'); ?></a>
+                        <a href="<?php echo esc_url(add_query_arg('seccion', 'bookings', home_url('/mi-cuenta/'))); ?>"><?php esc_html_e('My Bookings', 'travel-agency-platform'); ?></a>
+                        <a href="<?php echo esc_url(add_query_arg('seccion', 'favorites', home_url('/mi-cuenta/'))); ?>"><?php esc_html_e('Favorites', 'travel-agency-platform'); ?></a>
+                        <a href="<?php echo esc_url(add_query_arg('seccion', 'profile', home_url('/mi-cuenta/'))); ?>"><?php esc_html_e('Mi perfil', 'travel-agency-platform'); ?></a>
                         <a href="<?php echo esc_url(wp_logout_url(home_url())); ?>"><?php esc_html_e('Log Out', 'travel-agency-platform'); ?></a>
                     </div>
                 </div>

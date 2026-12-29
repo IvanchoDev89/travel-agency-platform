@@ -96,7 +96,7 @@ if ($deepest && class_exists('TAP_Destinations')) {
 }
 ?>
 
-<div class="tap-container" id="main-content">
+<div class="tap-container">
     <div class="tap-acc-main">
       <?php if (has_post_thumbnail()): ?>
         <div class="tap-acc-gallery">
@@ -109,6 +109,7 @@ if ($deepest && class_exists('TAP_Destinations')) {
         <div class="tap-acc-description">
           <?php the_content(); ?>
         </div>
+        <?php if (class_exists('TAP_Community')) { echo TAP_Community::recommend_box($id); } ?>
         <?php
         $specs = [];
         if ('tap_tour' === $pt) {
@@ -546,7 +547,7 @@ if ($deepest && class_exists('TAP_Destinations')) {
             <?php if ('tap_tour' === $pt): ?>
             <input type="hidden" name="slot_id" id="bw-slot-id" value="">
             <div class="tap-bw-field">
-              <label><?php esc_html_e('Fecha del tour', 'travel-agency-platform'); ?></label>
+              <label for="bw-tour-date"><?php esc_html_e('Fecha del tour', 'travel-agency-platform'); ?></label>
               <select name="bw_tour_date" id="bw-tour-date" class="tap-input" required>
                 <option value=""><?php esc_html_e('— Selecciona fecha —', 'travel-agency-platform'); ?></option>
                 <?php
@@ -569,7 +570,7 @@ if ($deepest && class_exists('TAP_Destinations')) {
               </select>
             </div>
             <div class="tap-bw-field">
-              <label><?php esc_html_e('Horario', 'travel-agency-platform'); ?></label>
+              <label for="bw-tour-slot"><?php esc_html_e('Horario', 'travel-agency-platform'); ?></label>
               <select name="bw_tour_slot" id="bw-tour-slot" class="tap-input" required disabled>
                 <option value=""><?php esc_html_e('— Selecciona fecha primero —', 'travel-agency-platform'); ?></option>
               </select>
@@ -579,12 +580,12 @@ if ($deepest && class_exists('TAP_Destinations')) {
             <?php else: ?>
             <div class="tap-bw-dates <?php echo $needs_out ? '' : 'tap-bw-single'; ?>">
               <div class="tap-bw-field">
-                <label><?php echo 'tap_car_rental' === $pt ? __('Recogida', 'travel-agency-platform') : __('Fecha', 'travel-agency-platform'); ?></label>
+                <label for="bw-check-in"><?php echo 'tap_car_rental' === $pt ? __('Recogida', 'travel-agency-platform') : __('Fecha', 'travel-agency-platform'); ?></label>
                 <input type="date" name="check_in" id="bw-check-in" class="tap-input" min="<?php echo esc_attr(date('Y-m-d')); ?>">
               </div>
               <?php if ($needs_out): ?>
               <div class="tap-bw-field">
-                <label><?php esc_html_e('Devolución', 'travel-agency-platform'); ?></label>
+                <label for="bw-check-out"><?php esc_html_e('Devolución', 'travel-agency-platform'); ?></label>
                 <input type="date" name="check_out" id="bw-check-out" class="tap-input" min="<?php echo esc_attr(date('Y-m-d', strtotime('+1 day'))); ?>">
               </div>
               <?php endif; ?>
@@ -595,11 +596,11 @@ if ($deepest && class_exists('TAP_Destinations')) {
             <?php if ($needs_guests): ?>
             <div class="tap-bw-guests">
               <div class="tap-bw-field">
-                <label><?php esc_html_e('Adults', 'travel-agency-platform'); ?></label>
+                <label for="bw-adults"><?php esc_html_e('Adults', 'travel-agency-platform'); ?></label>
                 <input type="number" name="adults" id="bw-adults" class="tap-input" value="1" min="1" max="20">
               </div>
               <div class="tap-bw-field">
-                <label><?php esc_html_e('Children', 'travel-agency-platform'); ?></label>
+                <label for="bw-children"><?php esc_html_e('Children', 'travel-agency-platform'); ?></label>
                 <input type="number" name="children" id="bw-children" class="tap-input" value="0" min="0" max="10">
               </div>
             </div>
@@ -607,16 +608,16 @@ if ($deepest && class_exists('TAP_Destinations')) {
 
             <div class="tap-bw-guests tap-bw-guest-data">
               <div class="tap-bw-field tap-bw-field-full">
-                <label><?php esc_html_e('Nombre del huésped principal', 'travel-agency-platform'); ?></label>
+                <label for="bw-guest-name"><?php esc_html_e('Nombre del huésped principal', 'travel-agency-platform'); ?></label>
                 <input type="text" name="guest_name" id="bw-guest-name" class="tap-input" autocomplete="name" placeholder="<?php esc_attr_e('Tu nombre', 'travel-agency-platform'); ?>" value="<?php echo esc_attr(wp_get_current_user()->display_name ?? ''); ?>">
               </div>
               <div class="tap-bw-field">
-                <label><?php esc_html_e('Email de contacto', 'travel-agency-platform'); ?></label>
+                <label for="bw-guest-email"><?php esc_html_e('Email de contacto', 'travel-agency-platform'); ?></label>
                 <input type="email" name="guest_email" id="bw-guest-email" class="tap-input" autocomplete="email" value="<?php echo esc_attr(wp_get_current_user()->user_email ?? ''); ?>">
                 <span class="tap-field-error" id="bw-email-error"><?php esc_html_e('Introduce un email válido', 'travel-agency-platform'); ?></span>
               </div>
               <div class="tap-bw-field">
-                <label><?php esc_html_e('Teléfono', 'travel-agency-platform'); ?></label>
+                <label for="bw-guest-phone"><?php esc_html_e('Teléfono', 'travel-agency-platform'); ?></label>
                 <input type="tel" name="guest_phone" id="bw-guest-phone" class="tap-input" autocomplete="tel" placeholder="<?php esc_attr_e('Opcional', 'travel-agency-platform'); ?>">
               </div>
             </div>

@@ -169,6 +169,9 @@ class TAP_Moderation {
         if ('approve' === $action) {
             if ('review' === $kind) {
                 $wpdb->update($table, ['is_approved' => 1, 'mod_status' => self::OK, 'mod_reason' => null], ['id' => $id]);
+                if (class_exists('TAP_Community')) {
+                    TAP_Community::on_review_status_changed($id, true);
+                }
             } elseif ('forum' === $kind) {
                 $wpdb->update($table, ['is_approved' => 1, 'status' => 'approved', 'mod_status' => self::OK, 'mod_reason' => null], ['id' => $id]);
             } elseif ('qa' === $kind) {
@@ -183,6 +186,9 @@ class TAP_Moderation {
             }
             if ('review' === $kind) {
                 $data['is_approved'] = 0;
+                if (class_exists('TAP_Community')) {
+                    TAP_Community::on_review_status_changed($id, false);
+                }
             } elseif ('forum' === $kind) {
                 $data['status'] = 'rejected';
                 $data['is_approved'] = 0;
@@ -191,6 +197,9 @@ class TAP_Moderation {
             }
             $wpdb->update($table, $data, ['id' => $id]);
         } elseif ('delete' === $action) {
+            if ('review' === $kind && class_exists('TAP_Community')) {
+                TAP_Community::on_review_status_changed($id, false);
+            }
             $wpdb->delete($table, ['id' => $id]);
         }
         wp_safe_redirect(admin_url('admin.php?page=tap-moderation'));

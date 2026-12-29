@@ -317,6 +317,9 @@ continue;
             wp_send_json_error(['message' => __('Reseña no encontrada.', 'travel-agency-platform')], 404);
         }
 
+        if (class_exists('TAP_Community')) {
+            TAP_Community::on_review_status_changed((int) $review_id, false);
+        }
         $wpdb->delete(
             "{$wpdb->prefix}tap_reviews",
             ['id' => $review_id],
@@ -728,11 +731,16 @@ continue;
         if (is_wp_error($res)) {
             wp_send_json_error(['message' => $res->get_error_message()], 400);
         }
+        $message = __('Perfil público actualizado.', 'travel-agency-platform');
+        if (!empty($res['points_awarded'])) {
+            $message .= ' ' . sprintf(/* translators: %d: puntos obtenidos */ __('Ganaste %d puntos.', 'travel-agency-platform'), (int) $res['points_awarded']);
+        }
         wp_send_json_success([
-            'message' => __('Perfil público actualizado.', 'travel-agency-platform'),
-            'enabled' => (bool) $res['enabled'],
-            'slug'    => (string) $res['slug'],
-            'url'     => (string) $res['url'],
+            'message'        => $message,
+            'enabled'        => (bool) $res['enabled'],
+            'slug'           => (string) $res['slug'],
+            'url'            => (string) $res['url'],
+            'points_awarded' => (int) ($res['points_awarded'] ?? 0),
         ]);
     }
 
@@ -758,5 +766,86 @@ continue;
             'following' => !empty($res['following']),
             'followers' => (int) ($res['followers'] ?? 0),
         ]);
+    }
+
+    public static function ajax_social_avatar_upload() {
+        check_ajax_referer('tap_social_nonce', 'nonce');
+        $user = wp_get_current_user();
+        if (!$user || !$user->ID) {
+            wp_send_json_error(['message' => __('No autenticado.', 'travel-agency-platform')], 401);
+        }
+        if (TAP_Rate_Limit::too_many('social_avatar', 10, HOUR_IN_SECONDS, 'u' . (int) $user->ID)) {
+            wp_send_json_error(['message' => __('Demasiadas acciones. Espera un minuto e inténtalo de nuevo.', 'travel-agency-platform')], 429);
+        }
+        if (empty($_FILES['avatar'])) {
+            wp_send_json_error(['message' => __('Selecciona una imagen.', 'travel-agency-platform')], 400);
+        }
+        if (!class_exists('TAP_Social_Profiles')) {
+            wp_send_json_error(['message' => __('Módulo no disponible.', 'travel-agency-platform')], 500);
+        }
+        $res = TAP_Social_Profiles::save_avatar_upload((int) $user->ID, $_FILES['avatar']); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- validated inside save_avatar_upload().
+        if (is_wp_error($res)) {
+            wp_send_json_error(['message' => $res->get_error_message()], 400);
+        }
+        wp_send_json_success([
+            'message' => __('Foto actualizada.', 'travel-agency-platform'),
+            'url'     => (string) $res['url'],
+            'id'      => (int) $res['id'],
+        ]);
+    }
+
+    public static function ajax_social_avatar_remove() {
+        check_ajax_referer('tap_social_nonce', 'nonce');
+        $user = wp_get_current_user();
+        if (!$user || !$user->ID) {
+            wp_send_json_error(['message' => __('No autenticado.', 'travel-agency-platform')], 401);
+        }
+        $res = TAP_Social_Profiles::remove_avatar((int) $user->ID);
+        wp_send_json_success([
+            'message' => __('Foto eliminada.', 'travel-agency-platform'),
+            'url'     => (string) ($res['url'] ?? ''),
+        ]);
+    }
+
+    public static function ajax_block_toggle() {
+        check_ajax_referer('tap_social_nonce', 'nonce');
+        $user = wp_get_current_user();
+        if (!$user || !$user->ID) {
+            wp_send_json_error(['message' => __('No autenticado.', 'travel-agency-platform')], 401);
+        }
+        if (TAP_Rate_Limit::too_many('social_block', 30, 60)) {
+            wp_send_json_error(['message' => __('Demasiadas acciones. Espera un minuto e inténtalo de nuevo.', 'travel-agency-platform')], 429);
+        }
+        $target = absint($_POST['target_id'] ?? 0);
+        if ($target === (int) $user->ID) {
+            wp_send_json_error(['message' => __('No puedes bloquearte a ti mismo.', 'travel-agency-platform')], 400);
+        }
+        if (TAP_Social_Profiles::is_blocked((int) $user->ID, $target)) {
+            TAP_Social_Profiles::unblock((int) $user->ID, $target);
+            wp_send_json_success(['blocked' => false, 'message' => __('Usuario desbloqueado.', 'travel-agency-platform')]);
+        }
+        $res = TAP_Social_Profiles::block((int) $user->ID, $target);
+        if (is_wp_error($res)) {
+            wp_send_json_error(['message' => $res->get_error_message()], 400);
+        }
+        wp_send_json_success(['blocked' => true, 'message' => __('Usuario bloqueado.', 'travel-agency-platform')]);
+    }
+
+    public static function ajax_report_profile() {
+        check_ajax_referer('tap_social_nonce', 'nonce');
+        $user = wp_get_current_user();
+        if (!$user || !$user->ID) {
+            wp_send_json_error(['message' => __('No autenticado.', 'travel-agency-platform')], 401);
+        }
+        if (TAP_Rate_Limit::too_many('social_report', 10, HOUR_IN_SECONDS, 'u' . (int) $user->ID)) {
+            wp_send_json_error(['message' => __('Demasiados reportes. Intenta más tarde.', 'travel-agency-platform')], 429);
+        }
+        $target = absint($_POST['target_id'] ?? 0);
+        $reason = sanitize_textarea_field(wp_unslash($_POST['reason'] ?? ''));
+        $res = TAP_Social_Profiles::report((int) $user->ID, $target, $reason);
+        if (is_wp_error($res)) {
+            wp_send_json_error(['message' => $res->get_error_message()], 400);
+        }
+        wp_send_json_success(['message' => __('Reporte enviado. Gracias por avisarnos.', 'travel-agency-platform'), 'id' => (int) $res]);
     }
 }

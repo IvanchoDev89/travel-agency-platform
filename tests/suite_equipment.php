@@ -29,10 +29,11 @@ foreach ($agency_keys as $kt => $kv) {
 
 // Fixture.
 $agency = tap_t_test_agency();
+$eq_title = 'Kayak Equipo ' . wp_generate_password(5, false);
 $eq = wp_insert_post([
     'post_type'   => 'tap_equipment',
     'post_status' => 'publish',
-    'post_title'  => 'Kayak E2E ' . wp_generate_password(5, false),
+    'post_title'  => $eq_title,
 ]);
 if ($eq && !is_wp_error($eq)) {
     $created_posts[] = (int) $eq;
@@ -52,7 +53,7 @@ $out3 = gmdate('Y-m-d', strtotime('+33 days'));  // 3 days
 tap_t_assert(25.0 === TAP_Booking_Pricing::calculate_price('tap_equipment', $eq, $in, $out), 'equipment price = price_day x 1 day');
 tap_t_assert(75.0 === TAP_Booking_Pricing::calculate_price('tap_equipment', $eq, $in, $out3), 'equipment price = price_day x 3 days');
 
-$eq_hourly = wp_insert_post(['post_type' => 'tap_equipment', 'post_status' => 'publish', 'post_title' => 'Hourly E2E']);
+$eq_hourly = wp_insert_post(['post_type' => 'tap_equipment', 'post_status' => 'publish', 'post_title' => 'Equipo por hora ' . wp_generate_password(5, false)]);
 if ($eq_hourly && !is_wp_error($eq_hourly)) {
     $created_posts[] = (int) $eq_hourly;
     update_post_meta($eq_hourly, '_tap_eq_is_active', '1');
@@ -84,7 +85,7 @@ if (!is_wp_error($b) && !empty($b['booking_id'])) {
 }
 
 // REST default search exposes the equipment catalog.
-$resp = tap_t_rest('GET', '/tap/v1/search', ['keyword' => 'Kayak E2E']);
+$resp = tap_t_rest('GET', '/tap/v1/search', ['keyword' => $eq_title]);
 $data = tap_t_rest_data($resp);
 $ids = array_column((array) $data['results'] ?? [], 'id');
 tap_t_assert(in_array((int) $eq, array_map('intval', $ids), true), 'REST search returns equipment listing');

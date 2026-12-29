@@ -6,6 +6,122 @@ The format follows [Keep a Changelog](https://keepachangelog.com/) and the proje
 
 ---
 
+## [1.39.43] — 2026-12-29
+
+### Armá tu viaje, planes y soporte
+- **Itinerario (`/armar-mi-viaje/`) reparado**: `itinerary.js` asignaba `box.innerHTML = …` sobre objetos jQuery, por lo que no se renderizaban los chips de intereses, destinos ni tipos de servicio. Ahora usa `.html()`, y el total lee la clave localizada `currency_symbol` (antes `currencySymbol`, que daba `undefined`). El paso 1 muestra los 12 intereses, el paso 2 los destinos y el paso 4 los tipos.
+- **Nombres con entidades HTML**: `TAP_Itinerary::terms_data()` decodifica entidades (`Bienestar &amp; Spa` → `Bienestar & Spa`).
+- **Planes (`/planes/`)**: `TAP_Subscriptions::get_plans()` excluye planes de prueba (`Pay E2E%`, `Test Plan%`, `E2E%`) sin borrar filas de la base; la página pública queda con Gratis, Básico y Pro.
+- **Soporte (`/centro-de-soporte/`)**: `page.php` omite el título genérico cuando el contenido tiene `[tap_support_center]`, porque el hero del centro de soporte ya tiene su propio H1; queda un solo H1 visible.
+- Tests nuevos en `tests/suite_itinerary.php` y `tests/suite_dashboard_ui.php`.
+- **Tema 2.0.68 / plugin 1.39.43**.
+
+## [1.39.42] — 2026-12-29
+
+### Búsqueda, QR y modal accesible en el voucher
+- **Resultados de búsqueda sin fixtures**: `[tap_search_results]` y `GET /tap/v1/search` ahora aplican `tap_exclude_test_listings` (antes `/search-results/?keyword=tour` devolvía solo `Pay E2E Tour`, `Tour Parity`, `Parity E2E`). La clave de caché incluye los patrones de `TAP_Archive_Query::TEST_TITLE_PATTERNS` para no reutilizar IDs cacheados con fixtures.
+- **QR de referidos opt-in**: el widget ya no incrusta automáticamente una imagen de `api.qrserver.com` al cargar (evita enviar el enlace del viajero a un tercero y una petición externa innecesaria). Ahora muestra el botón "Mostrar código QR" y el script `public.js` carga la imagen solo al hacer clic, con `referrerpolicy="no-referrer"`.
+- **Cancelar reserva en el voucher**: se reemplazaron `confirm()`/`alert()` nativos por un modal accesible (`.tap-modal-overlay`) y `tapToast` para errores, con textos localizados en `tapI18n` (`confirmYes`/`confirmNo`).
+- **Título duplicado fuera del DOM**: `page.php` ya no imprime el `.tap-page-header` en `/comunidad/` ni en el panel del viajero (mantiene el encabezado en el panel de agencias), así que queda un solo `<h1>` real en el documento; se quitaron los parches CSS que solo lo ocultaban.
+- 1 cadena nueva traducida ("Mostrar código QR" → "Show QR code"). Tests nuevos en `tests/suite_dashboard_ui.php`.
+- **Tema 2.0.67 / plugin 1.39.42**.
+
+## [1.39.41] — 2026-12-28
+
+### Catálogo y detalle de servicio: limpieza visual y accesibilidad
+- **Listados de prueba fuera de las vistas públicas**: se agregaron los patrones `TAP Map Fixture%`, `Req Acc%` y `SB acc%` a `TAP_Archive_Query::TEST_TITLE_PATTERNS`; el archivo de alojamientos (`/accommodation/`) y el shortcode `[tap_services]` ahora también aplican `tap_exclude_test_listings`, y los "Alojamientos similares" excluyen fixtures. `/tours/` y `/accommodation/` ya no muestran `TAP Map Fixture`, `Req Acc`, `SB acc` ni `Hotel de prueba`.
+- **Etiquetas de formularios accesibles**: los `<label>` de los widgets de reserva de tour, alojamiento y servicios genéricos, y del formulario "Solicitar información", ahora tienen `for` apuntando al `id` de su campo. En el formulario de leads los IDs son únicos por render (`wp_unique_id`).
+- **ID duplicado**: se quitó el `id="main-content"` repetido de `single-tap_tour.php` y `templates/single-service.php` (el `<main id="main-content">` real está en `header.php`).
+- **Objetivos táctiles**: botones de galería del tour (flechas/zoom), campana de notificaciones y botones del buscador del header pasaron a ≥40 px.
+- Tests nuevos en `tests/suite_dashboard_ui.php`.
+- **Tema 2.0.66 / plugin 1.39.41**.
+
+## [1.39.40] — 2026-12-28
+
+### Navegación del viajero y voucher: segunda ronda de UI/UX
+- **Menú de cuenta en móvil**: tocar el nombre de usuario en el drawer no hacía nada porque `main.js` retornaba en anchos < 769 px. Ahora abre el menú de cuenta, lo desplaza a la vista y se cierra al cerrar el drawer; cuando está cerrado no reserva espacio vacío.
+- **Enlaces del menú de usuario al panel unificado**: Panel → `/mi-cuenta/`, Mis reservas → `/mi-cuenta/?seccion=bookings`, Favoritos → `/mi-cuenta/?seccion=favorites`, Mi perfil → `/mi-cuenta/?seccion=profile`, Cerrar sesión. Las páginas viejas `/my-bookings/` y `/favorites/` redirigen 301 a su sección del panel (igual que `/dashboard/`); también se eliminó la redirección innecesaria de `/dashboard/` en el enlace.
+- **Comunidad (`/comunidad/`)**: se oculta el título genérico "Comunidad" del tema que duplicaba el hero "Comunidad de viajeros" (146 px menos y un solo H1 visible).
+- **Detalle de reserva / voucher**:
+  - Botón "Copiar" legible sobre el encabezado teal (antes texto oscuro sobre fondo oscuro).
+  - Tabla del voucher adaptada a móvil: cada línea apila descripción y columnas Cant./Precio/Total con etiquetas, sin partir montos como `$ 650.00`.
+  - Botones de acción en grilla de 2 columnas en móvil y chat con textarea/botón a ancho completo.
+  - El enlace "← Mis reservas" lleva a `/mi-cuenta/?seccion=bookings` para usuarios logueados (mantiene `/my-bookings/` para invitados).
+- **"Explora experiencias"**: se excluye el listado de prueba "Hotel de prueba" mediante `TEST_TITLE_PATTERNS`.
+- **Tema 2.0.65 / plugin 1.39.40**; tests nuevos en `suite_login_ui` y `suite_dashboard_ui`.
+
+## [1.39.39] — 2026-12-28
+
+### Panel del viajero (`/mi-cuenta/`): mejoras de UI/UX
+- **Navegación móvil**: la barra inferior del viajero ahora muestra 4 pestañas primarias con ancho parejo (Resumen, Mis reservas, Favoritos, Mi perfil) + "Más"; el resto (Mis viajes, Mis reseñas, Puntos y referidos, Mis contratos, Cerrar sesión) vive en la hoja "Más", que ahora tiene fondo oscurecido, título, botón de cierre y cierre con Escape/backdrop.
+- **Menos ruido vertical**: se oculta el título genérico de página "Mi Cuenta" en el panel (el panel ya tiene saludo/encabezado de sección). En móvil desaparecen ~180 px de arriba y la barra de navegación queda a 168 px del borde superior (antes 242 px).
+- **Resumen más compacto**: las 4 tarjetas de estadísticas ahora son enlaces a Mis reservas / Favoritos; en móvil se muestran en grilla 2×2; el widget completo "Invita y gana" se reemplazó por una tarjeta compacta con código y enlace a Puntos y referidos (la página de resumen pasó de 2948 px a 1878 px en escritorio y de 4472 px a 3112 px en móvil).
+- **Reservas recientes en móvil**: se muestran como tarjetas (código, estado, servicio, fechas, total) en vez de tabla ancha; en escritorio la tabla sigue igual. Fechas formateadas `dd/mm/aaaa`.
+- **Reseñas**: badge de estado (Publicada / En revisión / Oculta), chip "Con foto", fecha formateada y texto alternativo traducido ("Servicio eliminado").
+- **Fidelidad**: aviso de puntos faltantes para el siguiente nivel y fechas del historial formateadas.
+- **Avatares sin Gravatar**: la barra lateral y el encabezado usan el avatar local/upload (`TAP_Social_Profiles::public_avatar_url`), nunca Gravatar (elimina el hash md5 del email); al subir/quitar la foto en "Mi perfil" se actualiza en vivo.
+- **Notificaciones push**: se quitó el script inline y los estilos inline; la preferencia se guarda desde `dashboard.js`. Corregido un bug real: el checkbox "Nuevos seguidores" no se guardaba porque `followers` faltaba en la lista blanca de `TAP_Ajax_Public::save_push_prefs()`.
+- **Icono**: "Puntos y referidos" usa el icono `award` (antes repetía la estrella de "Mis reseñas").
+- 8 cadenas nuevas traducidas (4758 msgids). Tests nuevos en `tests/suite_dashboard_ui.php`.
+- **Plugin 1.39.39**.
+
+## [1.39.38] — 2026-12-28
+
+### Login de viajeros y agencias: redirección a `/mi-cuenta/`
+- Corregido: al iniciar sesión, WordPress enviaba a los usuarios sin permiso de edición de entradas (viajeros `tap_client`, suscriptores y personal de agencia) a `wp-admin/profile.php` (comportamiento por defecto de `wp-login.php`).
+- Nuevo filtro `login_redirect` en `TAP_Front_Dash::login_redirect()`: los no administradores van directo a `/mi-cuenta/`; los administradores conservan el destino por defecto; un `redirect_to` explícito del front-end se respeta (por ejemplo, volver a la página de reseña o a `/comunidad/`), pero un `redirect_to` hacia `wp-admin` para un no administrador se reenvía a `/mi-cuenta/`.
+- Tests nuevos en `tests/suite_dashboard.php` (viajero, administrador, agencia y suscriptor).
+- **Plugin 1.39.38**.
+
+## [1.39.37] — 2026-12-27
+
+### Página de registro (`/register/`): segunda pasada de UI/UX
+- Hero con chips de confianza ("Registro gratuito", "Sin tarjeta de crédito", "Atención en español").
+- Tarjetas con icono propio (viajero/agencia), beneficios del viajero con iconos y título "Con tu cuenta podés:", placeholders y atributos `autocomplete`/`autocapitalize` en los campos, y nota legal con enlaces a Términos y Aviso de Privacidad.
+- Wizard de agencia: barra de progreso en el stepper (avanza según el paso activo), toggle Mostrar/Ocultar contraseña con accesibilidad (`aria-pressed`), hint de contraseña y usuario, placeholders y autocomplete en todos los campos, y estados `aria-label` en los pasos.
+- Estado para usuario ya logueado: en vez de mostrar los formularios, se muestra una tarjeta "Ya tenés una cuenta iniciada" con enlaces a Mi cuenta y Cerrar sesión; el mensaje del shortcode `[tap_agency_register]` también quedó en español.
+- 28 cadenas nuevas traducidas en `es_ES`/`en_US` (total 4750 msgids).
+- **Tema 2.0.64 / plugin 1.39.37**; tests actualizados en `suite_login_ui` y `suite_agency_panel`.
+
+## [1.39.36] — 2026-12-27
+
+### Página de registro (`/register/`)
+- Corregido el título: el H1 y `<title>` decían "Registra tu agencia" aunque la página permite registrarse como viajero o como agencia; ahora es "Creá tu cuenta" con subtítulo general.
+- Tarjeta del viajero: lista de beneficios (reservas, favoritos/agencias, perfil público), aviso de que se enviará un correo para crear la contraseña y botón `<button>` estilizado.
+- Corregido en modo oscuro el botón primario `<input type="submit">`, que quedaba oscuro porque la regla global `html.dark input` le pisaba el fondo teal.
+- Formulario de agencia convertido en un **wizard real de 4 pasos** (Cuenta → Contacto → Ubicación → Verificación) con stepper clickeable, botones Atrás/Siguiente, validación por paso, Enter avanza y el envío final envía todos los campos.
+- El bloque de comisiones ahora está fuera de los pasos (visible siempre) y los fieldsets ocupan todo el ancho, en lugar de dos columnas de ~185px con una tarjeta de 2.186px de alto.
+- El JavaScript inline del shortcode `[tap_agency_register]` se movió a `assets/js/register.js` (enqueued en `functions.php` con `tapRegister` localizado) y el honeypot usa `.tap-hp-field` sin estilos inline.
+- Tema 2.0.63 / plugin 1.39.36; tests en `suite_login_ui` y `suite_agency_panel`.
+
+## [1.39.35] — 2026-12-27
+
+### Comunidad de viajeros (Fase 3: actividad, notificaciones, avatar, bloqueo y moderación)
+- **Feed de actividad** en `/comunidad/` y en `GET /tap/v1/community`: mezcla recomendaciones y reseñas aprobadas de viajeros con perfil público (`TAP_Community::review_activity()` / `activity_feed()`), ordenado de más reciente a más antiguo. La página ahora muestra "Actividad reciente" con ambos tipos (`data-activity-type`).
+- **Notificación de nuevo seguidor**: al seguir a un viajero o a una agencia se dispara `tap_follow_created` → `TAP_Emails_Send::send_new_follower()` (email HTML con el nombre del seguidor y enlaces; respeta `_tap_push_prefs` categoría `followers` y usa push si hay suscripción). No se reenvía en intentos duplicados. Nueva preferencia "Nuevos seguidores" en el panel del viajero.
+- **Avatar propio**: subida desde `Mi perfil` (AJAX `tap_social_avatar_upload` / `tap_social_avatar_remove`) con validación de MIME real (`jpg/jpeg/png/webp`), tamaño máximo 2 MB, redimensionado/crop 256×256, almacenado como attachment del usuario y aplicado en todo el sitio mediante `pre_get_avatar_data`; fallback a Gravatar. Se borra el attachment anterior si pertenece al usuario.
+- **Bloquear / desbloquear usuarios**: `TAP_Social_Profiles::block()/unblock()` con meta `tap_blocked_users`; al bloquear se eliminan los follows en ambas direcciones, se ocultan los perfiles mutuamente (404 para el bloqueado, aviso para quien bloqueó) y se impide seguir. Botón en el perfil público.
+- **Reportar perfiles**: formulario en el perfil público (AJAX `tap_report_profile`, rate limit 10/hora por usuario) → tabla `wp_tap_profile_reports`; la página de Moderación de admin lista los reportes pendientes con acciones "Marcar resuelto", "Descartar" y "Desactivar perfil público".
+- **Panel de agencia**: tarjeta "Seguidores" en Perfil de la agencia con contador y lista de seguidores con perfil público, enlace al perfil público y badge de seguidores en `[tap_agency_profile]`.
+- **Privacidad**: avatar, usuarios bloqueados y reportes incluidos en la exportación/borrado de `TAP_Privacy` y en `TAP_PII_Inventory`.
+- **Tests**: nueva `tests/suite_community_social.php` (incluida en `tests/run.sh`) y 49 cadenas nuevas en es_ES/en_US.
+
+## [1.39.34] — 2026-12-27
+
+### Comunidad de viajeros (Fase 2: recomendaciones, puntos e insignias)
+- **Recomendar servicios**: botón "Recomendar" en fichas de tour, alojamiento y servicios genéricos (`TAP_Community::recommend_box()`), con URL de referido `?ref=CODE&service=ID`, botones WhatsApp/Email/Copiar y registro en la nueva tabla `wp_tap_recommendations` (idempotente por usuario + servicio). Se muestra en el perfil público ("Recomendaciones") y en `/comunidad/`.
+- **Puntos solo por actividad verificada** (`TAP_Loyalty::award()` idempotente):
+  - Reseña verificada aprobada: `+25` puntos (configurable) y `+10` extra si incluye foto (`source='review'`, `source_id=review_id`). Al desaprobar/eliminar la reseña se descuentan los puntos una sola vez (`review_clawback`). Enganchado en aprobación/desaprobación/borrado de admin, moderación y borrado del viajero.
+  - Perfil público completo (ciudad + bio): `+10` puntos una sola vez (`source='profile'`, `source_id=user_id`).
+  - Los puntos por reserva referida pagada siguen como estaban (5% configurable, revisión manual ≥ 500 puntos, clawback por reembolso). No se otorgan puntos por clicks, follows ni compartidos.
+- **Insignias**: "Embajador" (al menos un referido recompensado) y "Organizador" (recomendación convertida en reserva mediante el código del usuario), sumadas a las de reseñas existentes ("Viajero verificado", "Top reviewer", "Fotógrafo"). Se muestran en el perfil público.
+- **Atribución de invitados al registrarse**: `TAP_Customer_Referrals::on_user_register()` vincula al nuevo usuario con el referidor (campo oculto `tap_registration_ref` o cookie `tap_referral_code`) con estado `registered`; al reservar se reutiliza esa fila como `booked` en vez de duplicarla. El registro con `/register/?ref=CODE` muestra "Te invitó {nombre}" y el descuento.
+- **Ranking**: `[tap_referral_leaderboard]` ahora enlaza a perfiles públicos y muestra avatar; se incluye en la nueva página pública `/comunidad/` (`[tap_community]`, auto-creada): viajeros públicos, top referidores y últimas recomendaciones. Nuevo REST público `GET /tap/v1/community`.
+- **Panel del viajero**: sección "Recomendaciones" y contadores en el perfil público; sección "Siguiendo" con enlace "Ver comunidad"; fidelidad muestra los valores de puntos y traduce el origen del historial.
+- **Admin**: página de Referidos con los 3 valores de puntos configurables; nuevos handlers en el inventario de endpoints (`tap_recommend_service`) y nuevos datos en exportación/borrado de privacidad e inventario PII.
+- **Assets/tema**: `assets/css/social.css`, `assets/js/social.js`, plantilla `templates/social/traveler-profile.php`, tema 2.0.62.
+- **Tests**: nueva `tests/suite_community.php` (50+ aserciones) incluida en `tests/run.sh`.
+
 ## [1.39.33] — 2026-12-27
 
 ### Rendimiento

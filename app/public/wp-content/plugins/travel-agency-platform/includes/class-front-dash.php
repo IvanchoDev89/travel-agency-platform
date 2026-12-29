@@ -32,6 +32,11 @@ class TAP_Front_Dash {
         add_action('wp_ajax_tap_dash_client_profile_save', ['TAP_Ajax_Dash', 'ajax_client_profile_save']);
         add_action('wp_ajax_tap_social_profile_save', ['TAP_Ajax_Dash', 'ajax_social_profile_save']);
         add_action('wp_ajax_tap_follow_toggle', ['TAP_Ajax_Dash', 'ajax_follow_toggle']);
+        add_action('wp_ajax_tap_recommend_service', ['TAP_Community', 'ajax_recommend_service']);
+        add_action('wp_ajax_tap_social_avatar_upload', ['TAP_Ajax_Dash', 'ajax_social_avatar_upload']);
+        add_action('wp_ajax_tap_social_avatar_remove', ['TAP_Ajax_Dash', 'ajax_social_avatar_remove']);
+        add_action('wp_ajax_tap_block_toggle', ['TAP_Ajax_Dash', 'ajax_block_toggle']);
+        add_action('wp_ajax_tap_report_profile', ['TAP_Ajax_Dash', 'ajax_report_profile']);
         add_action('wp_ajax_tap_dash_delete_review', ['TAP_Ajax_Dash', 'ajax_delete_review']);
         add_action('admin_post_tap_agency_review_reply', [__CLASS__, 'handle_review_reply']);
 
@@ -54,6 +59,7 @@ class TAP_Front_Dash {
         add_action('template_redirect', [__CLASS__, 'dashboard_redirect']);
         add_action('admin_init', [__CLASS__, 'restrict_agency_admin_access']);
         add_filter('show_admin_bar', [__CLASS__, 'maybe_hide_admin_bar']);
+        add_filter('login_redirect', [__CLASS__, 'login_redirect'], 10, 3);
 
         // Enqueue dashboard CSS on front-end dashboard pages
         add_action('wp_enqueue_scripts', [__CLASS__, 'enqueue_assets'], 20);
@@ -62,9 +68,19 @@ class TAP_Front_Dash {
     /* ── legacy dashboard redirect ────────────────────────────── */
 
     public static function dashboard_redirect() {
-        if (is_page('dashboard') && !is_admin() && !empty($_SERVER['REQUEST_METHOD']) && $_SERVER['REQUEST_METHOD'] === 'GET') {
-            wp_safe_redirect(home_url('/mi-cuenta/'), 301);
-            exit;
+        if (is_admin() || empty($_SERVER['REQUEST_METHOD']) || $_SERVER['REQUEST_METHOD'] !== 'GET') {
+            return;
+        }
+        $legacy = [
+            'dashboard'   => home_url('/mi-cuenta/'),
+            'my-bookings' => add_query_arg('seccion', 'bookings', home_url('/mi-cuenta/')),
+            'favorites'   => add_query_arg('seccion', 'favorites', home_url('/mi-cuenta/')),
+        ];
+        foreach ($legacy as $slug => $target) {
+            if (is_page($slug)) {
+                wp_safe_redirect($target, 301);
+                exit;
+            }
         }
     }
 
@@ -89,6 +105,41 @@ class TAP_Front_Dash {
 
         wp_safe_redirect(home_url('/mi-cuenta/'));
         exit;
+    }
+
+    /**
+     * Send travellers and agency staff to the front-end panel right after
+     * logging in. Without this, wp-login.php sends every user who cannot
+     * edit posts to wp-admin/profile.php. Administrators keep the default
+     * destination; an explicit redirect_to is respected unless it points to
+     * wp-admin for a non-administrator.
+     *
+     * @param string         $redirect_to           Redirect destination.
+     * @param string         $requested_redirect_to Requested redirect destination.
+     * @param WP_User|mixed $user                  Logged-in user.
+     * @return string
+     */
+    public static function login_redirect($redirect_to, $requested_redirect_to, $user) {
+        if (!$user instanceof WP_User) {
+            return $redirect_to;
+        }
+        if (user_can($user, 'manage_options')) {
+            return $redirect_to;
+        }
+
+        $panel = home_url('/mi-cuenta/');
+        $requested = (string) $requested_redirect_to;
+
+        if ('' === $requested) {
+            return $panel;
+        }
+
+        // Non-administrators never land inside wp-admin after logging in.
+        if (preg_match('#(^|/)wp-admin(/|$)#', $requested)) {
+            return $panel;
+        }
+
+        return $redirect_to;
     }
 
     public static function maybe_hide_admin_bar($show) {
@@ -587,7 +638,11 @@ class TAP_Front_Dash {
         }
         $grouped = !empty($sections) && isset($sections[0]['items']);
         $flat = $grouped ? TAP_Dashboard_Nav::flatten($sections) : $sections;
-        $primary_keys = array_flip(TAP_Dashboard_Nav::primary_keys());
+        $primary_list = $grouped ? TAP_Dashboard_Nav::primary_keys() : TAP_Dashboard_Nav::client_primary_keys();
+        $primary_keys = array_flip($primary_list);
+        $avatar_url = class_exists('TAP_Social_Profiles')
+            ? TAP_Social_Profiles::public_avatar_url((int) $user->ID, 48)
+            : get_avatar_url((int) $user->ID, ['size' => 48]);
 
         $render_link = static function ($s) use ($active_section, $primary_keys) {
             $is_active = ($s['key'] === $active_section);
@@ -607,7 +662,7 @@ class TAP_Front_Dash {
         ?>
         <aside class="tap-dash-sidebar">
             <div class="tap-dash-sidebar-header">
-                <?php echo get_avatar($user->ID, 48); ?>
+                <img class="tap-dash-avatar" src="<?php echo esc_url($avatar_url); ?>" alt="" width="48" height="48">
                 <div class="tap-dash-sidebar-user">
                     <strong><?php echo esc_html($user->display_name); ?></strong>
                     <span class="tap-dash-sidebar-role"><?php echo esc_html($role_labels[$role] ?? __('Usuario', 'travel-agency-platform')); ?></span>
@@ -642,7 +697,12 @@ class TAP_Front_Dash {
             </div>
         </aside>
         <?php /* The mobile "Más" sheet lives outside the sidebar: the sidebar is a masked, scrollable strip on mobile and would clip a fixed child. */ ?>
+        <div class="tap-dash-more-backdrop" hidden></div>
         <div class="tap-dash-more-panel" id="tap-dash-more-panel" hidden>
+            <div class="tap-dash-more-head">
+                <strong><?php esc_html_e('Más', 'travel-agency-platform'); ?></strong>
+                <button type="button" class="tap-dash-more-close" aria-label="<?php esc_attr_e('Cerrar', 'travel-agency-platform'); ?>">&times;</button>
+            </div>
             <?php foreach ($flat as $item) { if (!isset($primary_keys[$item['key']])) { $render_link($item); } } ?>
             <a href="<?php echo esc_url(wp_logout_url(home_url('/'))); ?>" class="tap-dash-nav-item tap-dash-nav-logout">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>

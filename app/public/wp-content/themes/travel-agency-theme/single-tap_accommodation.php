@@ -184,6 +184,7 @@ while (have_posts()): the_post();
       <div class="tap-acc-section">
         <h2><?php _e('About this property', 'travel-agency-platform'); ?></h2>
         <div class="tap-acc-description"><?php the_content(); ?></div>
+        <?php if (class_exists('TAP_Community')) { echo TAP_Community::recommend_box($id); } ?>
       </div>
 
       <!-- Amenities -->
@@ -368,38 +369,38 @@ while (have_posts()): the_post();
 
             <div class="tap-bw-dates">
               <div class="tap-bw-field">
-                <label><?php esc_html_e('Entrada', 'travel-agency-platform'); ?></label>
+                <label for="bw-check-in"><?php esc_html_e('Entrada', 'travel-agency-platform'); ?></label>
                 <input type="date" name="check_in" id="bw-check-in" class="tap-input" min="<?php echo esc_attr(date('Y-m-d')); ?>">
               </div>
               <div class="tap-bw-field">
-                <label><?php esc_html_e('Salida', 'travel-agency-platform'); ?></label>
+                <label for="bw-check-out"><?php esc_html_e('Salida', 'travel-agency-platform'); ?></label>
                 <input type="date" name="check_out" id="bw-check-out" class="tap-input" min="<?php echo esc_attr(date('Y-m-d', strtotime('+1 day'))); ?>">
               </div>
             </div>
 
             <div class="tap-bw-guests">
               <div class="tap-bw-field">
-                <label><?php esc_html_e('Adultos', 'travel-agency-platform'); ?></label>
+                <label for="bw-adults"><?php esc_html_e('Adultos', 'travel-agency-platform'); ?></label>
                 <input type="number" name="adults" id="bw-adults" class="tap-input" value="2" min="1" max="20">
               </div>
               <div class="tap-bw-field">
-                <label><?php esc_html_e('Niños', 'travel-agency-platform'); ?></label>
+                <label for="bw-children"><?php esc_html_e('Niños', 'travel-agency-platform'); ?></label>
                 <input type="number" name="children" id="bw-children" class="tap-input" value="0" min="0" max="10">
               </div>
             </div>
 
             <div class="tap-bw-guests tap-bw-guest-data">
               <div class="tap-bw-field tap-bw-field-full">
-                <label><?php _e('Nombre del huésped principal', 'travel-agency-platform'); ?></label>
+                <label for="bw-guest-name"><?php _e('Nombre del huésped principal', 'travel-agency-platform'); ?></label>
                 <input type="text" name="guest_name" id="bw-guest-name" class="tap-input" autocomplete="name" value="<?php echo esc_attr(wp_get_current_user()->display_name ?? ''); ?>">
               </div>
               <div class="tap-bw-field">
-                <label><?php _e('Email de contacto', 'travel-agency-platform'); ?></label>
+                <label for="bw-guest-email"><?php _e('Email de contacto', 'travel-agency-platform'); ?></label>
                 <input type="email" name="guest_email" id="bw-guest-email" class="tap-input" autocomplete="email" value="<?php echo esc_attr(wp_get_current_user()->user_email ?? ''); ?>">
                 <span class="tap-field-error" id="bw-email-error"><?php esc_html_e('Introduce un email válido', 'travel-agency-platform'); ?></span>
               </div>
               <div class="tap-bw-field">
-                <label><?php _e('Teléfono', 'travel-agency-platform'); ?></label>
+                <label for="bw-guest-phone"><?php _e('Teléfono', 'travel-agency-platform'); ?></label>
                 <input type="tel" name="guest_phone" id="bw-guest-phone" class="tap-input" autocomplete="tel" placeholder="<?php esc_attr_e('Opcional', 'travel-agency-platform'); ?>">
               </div>
             </div>
@@ -675,6 +676,8 @@ $similar_args = [
     'posts_per_page' => 3,
     'post__not_in'   => [$id],
     'orderby'        => 'rand',
+    'suppress_filters' => false,
+    'tap_exclude_test_listings' => 1,
 ];
 if ($city) {
     $similar_args['meta_query'] = [[
@@ -691,6 +694,8 @@ if (count($similar) < 3) {
         'post_type' => 'tap_accommodation', 'post_status' => 'publish',
         'posts_per_page' => 3 - count($similar), 'post__not_in' => $exclude,
         'orderby' => 'modified', 'order' => 'DESC',
+        'suppress_filters' => false,
+        'tap_exclude_test_listings' => 1,
     ]);
     $similar = array_merge($similar, $fill);
 }

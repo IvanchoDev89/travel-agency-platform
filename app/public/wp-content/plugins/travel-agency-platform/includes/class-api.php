@@ -405,6 +405,7 @@ class TAP_API {
                 'posts_per_page' => 20,
                 'post_status'    => 'publish',
                 's'              => $keyword,
+                'tap_exclude_test_listings' => 1,
                 'meta_query'     => [
                     ['key' => '_tap_' . TAP_Post_Types::meta_prefix($pt) . '_is_active', 'value' => '1'],
                 ],

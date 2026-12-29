@@ -113,6 +113,10 @@ foreach ($gallery_ids as $gimg) {
 }
 $hero_main_id = !empty($hero_gallery_ids) ? (int) $hero_gallery_ids[0] : 0;
 $hero_gallery_count = count($hero_gallery_ids);
+
+// Needed by the booking widget, which is printed before the main content on
+// the page (sidebar first avoids the mobile layout shift).
+$tour_has_slots = ('tap_tour' === $pt) && class_exists('TAP_Tour_Availability') && TAP_Tour_Availability::has_slots('tap_tour', $id);
 ?>
 
 <div class="tap-tour-hero">
@@ -198,7 +202,7 @@ $hero_gallery_count = count($hero_gallery_ids);
     </div>
 <?php endif; ?>
 
-<div class="tap-container" id="main-content">
+<div class="tap-container">
     <div class="tap-acc-layout">
     <div class="tap-acc-sidebar">
       <div class="tap-acc-booking-widget tap-widget-accordion" id="tap-booking-widget">
@@ -233,7 +237,7 @@ $hero_gallery_count = count($hero_gallery_ids);
             <input type="hidden" name="service_id" value="<?php echo esc_attr($id); ?>">
             <input type="hidden" name="referral_code" value="<?php echo esc_attr(class_exists('TAP_Customer_Referrals') ? TAP_Customer_Referrals::active_code() : ''); ?>">
             <div class="tap-bw-field tap-bw-field-full" style="margin-bottom:8px;">
-                <label><?php esc_html_e('Código de cupón', 'travel-agency-platform'); ?></label>
+                <label for="bw-coupon-code"><?php esc_html_e('Código de cupón', 'travel-agency-platform'); ?></label>
                 <div class="tap-bw-coupon-input-row">
                     <input type="text" name="coupon_code" id="bw-coupon-code" class="tap-input" placeholder="<?php esc_attr_e('Ingresa tu cupón', 'travel-agency-platform'); ?>">
                     <button type="button" class="tap-btn tap-btn-sm" id="bw-apply-coupon"><?php esc_html_e('Aplicar', 'travel-agency-platform'); ?></button>
@@ -245,7 +249,7 @@ $hero_gallery_count = count($hero_gallery_ids);
             <?php if ('tap_tour' === $pt): ?>
             <input type="hidden" name="slot_id" id="bw-slot-id" value="">
             <div class="tap-bw-field">
-              <label><?php esc_html_e('Fecha del tour', 'travel-agency-platform'); ?></label>
+              <label for="bw-tour-date"><?php esc_html_e('Fecha del tour', 'travel-agency-platform'); ?></label>
               <?php if ($tour_has_slots): ?>
               <select name="bw_tour_date" id="bw-tour-date" class="tap-input" required>
                 <option value=""><?php esc_html_e('— Selecciona fecha —', 'travel-agency-platform'); ?></option>
@@ -273,7 +277,7 @@ $hero_gallery_count = count($hero_gallery_ids);
             </div>
             <?php if ($tour_has_slots): ?>
             <div class="tap-bw-field">
-              <label><?php esc_html_e('Horario', 'travel-agency-platform'); ?></label>
+              <label for="bw-tour-slot"><?php esc_html_e('Horario', 'travel-agency-platform'); ?></label>
               <select name="bw_tour_slot" id="bw-tour-slot" class="tap-input" required disabled>
                 <option value=""><?php esc_html_e('— Selecciona fecha primero —', 'travel-agency-platform'); ?></option>
               </select>
@@ -284,12 +288,12 @@ $hero_gallery_count = count($hero_gallery_ids);
             <?php else: ?>
             <div class="tap-bw-dates <?php echo $needs_out ? '' : 'tap-bw-single'; ?>">
               <div class="tap-bw-field">
-                <label><?php echo 'tap_car_rental' === $pt ? __('Recogida', 'travel-agency-platform') : __('Fecha', 'travel-agency-platform'); ?></label>
+                <label for="bw-check-in"><?php echo 'tap_car_rental' === $pt ? __('Recogida', 'travel-agency-platform') : __('Fecha', 'travel-agency-platform'); ?></label>
                 <input type="date" name="check_in" id="bw-check-in" class="tap-input" min="<?php echo esc_attr(date('Y-m-d')); ?>">
               </div>
               <?php if ($needs_out): ?>
               <div class="tap-bw-field">
-                <label><?php esc_html_e('Devolución', 'travel-agency-platform'); ?></label>
+                <label for="bw-check-out"><?php esc_html_e('Devolución', 'travel-agency-platform'); ?></label>
                 <input type="date" name="check_out" id="bw-check-out" class="tap-input" min="<?php echo esc_attr(date('Y-m-d', strtotime('+1 day'))); ?>">
               </div>
               <?php endif; ?>
@@ -300,11 +304,11 @@ $hero_gallery_count = count($hero_gallery_ids);
             <?php if ($needs_guests): ?>
             <div class="tap-bw-guests">
               <div class="tap-bw-field">
-                <label><?php esc_html_e('Adults', 'travel-agency-platform'); ?></label>
+                <label for="bw-adults"><?php esc_html_e('Adults', 'travel-agency-platform'); ?></label>
                 <input type="number" name="adults" id="bw-adults" class="tap-input" value="<?php echo esc_attr($prefill_adults); ?>" min="1" max="20">
               </div>
               <div class="tap-bw-field">
-                <label><?php esc_html_e('Children', 'travel-agency-platform'); ?></label>
+                <label for="bw-children"><?php esc_html_e('Children', 'travel-agency-platform'); ?></label>
                 <input type="number" name="children" id="bw-children" class="tap-input" value="<?php echo esc_attr($prefill_children); ?>" min="0" max="10">
               </div>
             </div>
@@ -312,15 +316,15 @@ $hero_gallery_count = count($hero_gallery_ids);
 
             <div class="tap-bw-guests tap-bw-guest-data">
               <div class="tap-bw-field tap-bw-field-full">
-                <label><?php esc_html_e('Nombre del huésped principal', 'travel-agency-platform'); ?></label>
+                <label for="bw-guest-name"><?php esc_html_e('Nombre del huésped principal', 'travel-agency-platform'); ?></label>
                 <input type="text" name="guest_name" id="bw-guest-name" class="tap-input" autocomplete="name" placeholder="<?php esc_attr_e('Tu nombre', 'travel-agency-platform'); ?>" value="<?php echo esc_attr(wp_get_current_user()->display_name ?? ''); ?>" <?php if (!is_user_logged_in()): ?>required<?php endif; ?>>
               </div>
               <div class="tap-bw-field">
-                <label><?php esc_html_e('Email de contacto', 'travel-agency-platform'); ?></label>
+                <label for="bw-guest-email"><?php esc_html_e('Email de contacto', 'travel-agency-platform'); ?></label>
                 <input type="email" name="guest_email" id="bw-guest-email" class="tap-input" autocomplete="email" value="<?php echo esc_attr(wp_get_current_user()->user_email ?? ''); ?>" <?php if (!is_user_logged_in()): ?>required<?php endif; ?>>
               </div>
               <div class="tap-bw-field">
-                <label><?php esc_html_e('Teléfono', 'travel-agency-platform'); ?></label>
+                <label for="bw-guest-phone"><?php esc_html_e('Teléfono', 'travel-agency-platform'); ?></label>
                 <input type="tel" name="guest_phone" id="bw-guest-phone" class="tap-input" autocomplete="tel" placeholder="<?php esc_attr_e('Opcional', 'travel-agency-platform'); ?>">
               </div>
             </div>
@@ -413,6 +417,7 @@ $hero_gallery_count = count($hero_gallery_ids);
         <div class="tap-acc-description">
           <?php the_content(); ?>
         </div>
+        <?php if (class_exists('TAP_Community')) { echo TAP_Community::recommend_box($id); } ?>
         <?php
         $specs = [];
         if ('tap_tour' === $pt) {
@@ -657,7 +662,6 @@ $hero_gallery_count = count($hero_gallery_ids);
         $cal_month = isset($_GET['cal_month']) ? sanitize_text_field(wp_unslash($_GET['cal_month'])) : current_time('Y-m');
         if (!preg_match('/^\d{4}-\d{2}$/', $cal_month)) $cal_month = current_time('Y-m');
         list($cal_y, $cal_m) = array_map('intval', explode('-', $cal_month));
-        $tour_has_slots = class_exists('TAP_Tour_Availability') && TAP_Tour_Availability::has_slots('tap_tour', $id);
         $cal = TAP_Tour_Availability::calendar_month($id, $cal_y, $cal_m);
         ?>
         <details class="tap-acc-section tap-avcal-wrap tap-collapse" data-tour="<?php echo esc_attr($id); ?>" data-month="<?php echo esc_attr($cal['month']); ?>" open>

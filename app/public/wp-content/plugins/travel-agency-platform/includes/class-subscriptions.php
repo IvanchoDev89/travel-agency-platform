@@ -16,13 +16,21 @@ class TAP_Subscriptions {
         return $wpdb->prefix . 'tap_agency_subscriptions';
     }
 
+    /** Titles left by automated suites; hidden from public plan pickers without deleting rows. */
+    const TEST_PLAN_PATTERNS = ['Pay E2E%', 'Test Plan%', 'E2E%'];
+
     public static function get_plans($include_inactive = false) {
         global $wpdb;
-        $sql = 'SELECT * FROM ' . self::plans_table();
+        $where = [];
         if (!$include_inactive) {
-            $sql .= ' WHERE is_active = 1';
+            $where[] = 'is_active = 1';
         }
-        $sql .= ' ORDER BY price_monthly ASC, id ASC';
+        foreach (self::TEST_PLAN_PATTERNS as $pattern) {
+            $where[] = $wpdb->prepare('name NOT LIKE %s', $pattern);
+        }
+        $sql = 'SELECT * FROM ' . self::plans_table()
+            . ' WHERE ' . implode(' AND ', $where)
+            . ' ORDER BY price_monthly ASC, id ASC';
         return $wpdb->get_results($sql);
     }
 

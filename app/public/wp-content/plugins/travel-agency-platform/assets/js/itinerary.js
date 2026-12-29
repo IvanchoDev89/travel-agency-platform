@@ -46,16 +46,16 @@
     function renderInterests() {
         var box = $('[data-role="interests"]', root);
         if (box && DATA.interests.length) {
-            box.innerHTML = DATA.interests.map(function (t) {
+            box.html(DATA.interests.map(function (t) {
                 return '<button type="button" class="tap-itin-chip' + (state.interests.indexOf(t.slug) !== -1 ? ' is-on' : '') + '" data-value="' + esc(t.slug) + '">' + esc(t.name) + (t.count ? ' <span class="tap-itin-chip-count">' + esc(t.count) + '</span>' : '') + '</button>';
-            }).join('');
+            }).join(''));
         }
         var cat = $('[data-role="categories"]', root);
         if (cat) {
             if (DATA.categories.length) {
-                cat.innerHTML = DATA.categories.map(function (t) {
+                cat.html(DATA.categories.map(function (t) {
                     return '<span class="tap-itin-chip-label">' + esc(t.name) + '</span><button type="button" class="tap-itin-chip tap-itin-chip-inline' + (state.categories.indexOf(t.slug) !== -1 ? ' is-on' : '') + '" data-value="' + esc(t.slug) + '" data-kind="category">' + esc(t.name) + '</button>';
-                }).join('');
+                }).join(''));
             } else {
                 cat.style.display = 'none';
             }
@@ -67,28 +67,28 @@
         if (!box) { return; }
         var list = DATA.destinations || [];
         if (!list.length) {
-            box.innerHTML = '<p class="tap-itin-dest-empty">' + esc(tapItinerary.emptyDestMsg) + '</p>';
+            box.html('<p class="tap-itin-dest-empty">' + esc(tapItinerary.emptyDestMsg) + '</p>');
             return;
         }
-        box.innerHTML = list.map(function (d) {
+        box.html(list.map(function (d) {
             var on = state.locations.indexOf(d.id) !== -1;
             return '<button type="button" class="tap-itin-dest' + (on ? ' is-on' : '') + '" data-value="' + d.id + '">' +
                 '<strong>' + esc(d.name) + '</strong>' +
                 (d.parent ? '<span>' + esc(d.parent) + '</span>' : '') +
                 (d.count ? '<em>' + esc(d.count) + '</em>' : '') +
                 '</button>';
-        }).join('');
+        }).join(''));
     }
 
     function renderTypes() {
         var box = $('[data-role="types"]', root);
         if (!box) { return; }
-        box.innerHTML = (DATA.types || []).map(function (t) {
+        box.html((DATA.types || []).map(function (t) {
             var on = state.types.length === 0 || state.types.indexOf(t.value) !== -1;
             return '<label class="tap-itin-type">' +
                 '<input type="checkbox" value="' + esc(t.value) + '"' + (on ? ' checked' : '') + '>' +
                 '<span>' + esc(t.label) + '</span></label>';
-        }).join('');
+        }).join(''));
     }
 
     function sync() {
@@ -132,7 +132,7 @@
         });
         $('[data-itin-empty]', root).toggle(state.picks.length === 0);
         var totalBox = $('[data-itin-total]', root);
-        totalBox.text(tapItinerary.currencySymbol + ' ' + total.toLocaleString());
+        totalBox.text((tapItinerary.currency_symbol || '$') + ' ' + total.toLocaleString());
         $('[data-itin-side-total]', root).attr('hidden', state.picks.length === 0 ? '' : null);
         var view = $('[data-itin-view]', root);
         if (state.picks.length) {

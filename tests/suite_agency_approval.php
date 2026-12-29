@@ -70,7 +70,7 @@ $fields = TAP_Approval::kyc_fields();
 tap_t_assert(!empty($fields['legal_name']) && !empty($fields['doc_type']), 'kyc_fields() exposes legal fields');
 
 /* --- Services under a pending agency are hidden. --- */
-$tour_title = 'Tour Pending E2E ' . wp_generate_password(6, false);
+$tour_title = 'Tour Pendiente ' . wp_generate_password(6, false);
 $tour = $mk_service($tour_title, $pending);
 update_post_meta($tour, '_tap_tour_is_featured', '1');
 tap_t_assert((int) TAP_Approval::listing_agency_id($tour, 'tap_tour') === (int) $pending, 'listing_agency_id resolves owner from meta');

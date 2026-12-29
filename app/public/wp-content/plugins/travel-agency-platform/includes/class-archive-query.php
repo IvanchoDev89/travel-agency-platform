@@ -14,6 +14,10 @@ class TAP_Archive_Query {
     const TEST_TITLE_PATTERNS = [
         'TAP Invoice Seed%',
         'Tour Parity%',
+        'Hotel de prueba%',
+        'TAP Map Fixture%',
+        'Req Acc%',
+        'SB acc%',
         '%E2E%',
         'TAP waiver service%',
         'TAP Test%',
@@ -196,6 +200,7 @@ class TAP_Archive_Query {
             }
             $meta_query[] = ['key' => '_tap_tour_is_active', 'value' => '1'];
         } else {
+            $query->set('tap_exclude_test_listings', 1);
             $stars = intval($_GET['stars'] ?? 0);
             if ($stars > 0) {
                 $meta_query[] = ['key' => '_tap_acc_stars', 'value' => $stars, 'type' => 'NUMERIC', 'compare' => '>='];

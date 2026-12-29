@@ -13,6 +13,7 @@ class TAP_Follows {
 
     public static function init() {
         add_action('rest_api_init', [__CLASS__, 'register_routes']);
+        add_action('tap_follow_created', [__CLASS__, 'notify_followed'], 10, 3);
     }
 
     public static function table() {
@@ -73,6 +74,7 @@ class TAP_Follows {
             return new WP_Error('tap_follow_db', __('No se pudo guardar tu seguimiento.', 'travel-agency-platform'));
         }
         self::invalidate($target_type, $target_id);
+        do_action('tap_follow_created', $target_type, $target_id, $follower_id);
         return true;
     }
 
@@ -86,6 +88,14 @@ class TAP_Follows {
             }
             if (!get_userdata((int) $target_id)) {
                 return new WP_Error('tap_follow_missing', __('Viajero no encontrado.', 'travel-agency-platform'));
+            }
+            if (class_exists('TAP_Social_Profiles')) {
+                if (TAP_Social_Profiles::is_blocked((int) $target_id, (int) $follower_id)) {
+                    return new WP_Error('tap_follow_private', __('Este viajero no tiene perfil público.', 'travel-agency-platform'));
+                }
+                if (TAP_Social_Profiles::is_blocked((int) $follower_id, (int) $target_id)) {
+                    return new WP_Error('tap_follow_blocked', __('Has bloqueado a este viajero. Desbloquéalo para seguirlo.', 'travel-agency-platform'));
+                }
             }
             if (!TAP_Social_Profiles::is_public((int) $target_id)) {
                 return new WP_Error('tap_follow_private', __('Este viajero no tiene perfil público.', 'travel-agency-platform'));
@@ -237,6 +247,42 @@ class TAP_Follows {
 
     public static function invalidate($target_type, $target_id) {
         delete_transient(self::cache_key($target_type, $target_id));
+    }
+
+    /** Notify the followed traveller or agency owner (email + push if subscribed). */
+    public static function notify_followed($target_type, $target_id, $follower_id) {
+        $target_type = (string) $target_type;
+        $target_id   = (int) $target_id;
+        $follower_id = (int) $follower_id;
+        if ($target_id <= 0 || $follower_id <= 0) {
+            return;
+        }
+        $recipient_id = 0;
+        $url = home_url('/mi-cuenta/');
+        if ('user' === $target_type) {
+            $recipient_id = $target_id;
+            if (class_exists('TAP_Social_Profiles')) {
+                $url = TAP_Social_Profiles::public_url($recipient_id) ?: home_url('/mi-cuenta/');
+            }
+        } elseif ('agency' === $target_type) {
+            global $wpdb;
+            $recipient_id = (int) get_post_meta($target_id, '_tap_agency_user_id', true);
+            if (!$recipient_id) {
+                $recipient_id = (int) $wpdb->get_var($wpdb->prepare(
+                    "SELECT user_id FROM {$wpdb->prefix}tap_agencies WHERE name = (SELECT post_title FROM {$wpdb->posts} WHERE ID = %d) LIMIT 1",
+                    $target_id
+                ));
+            }
+            if (class_exists('TAP_Social_Profiles')) {
+                $url = TAP_Social_Profiles::agency_profile_url($target_id);
+            }
+        }
+        if ($recipient_id <= 0 || $recipient_id === $follower_id) {
+            return;
+        }
+        if (class_exists('TAP_Emails_Send') && method_exists('TAP_Emails_Send', 'send_new_follower')) {
+            TAP_Emails_Send::send_new_follower($recipient_id, $follower_id, $url);
+        }
     }
 
     /* ── UI helpers ───────────────────────────────────────────────── */
