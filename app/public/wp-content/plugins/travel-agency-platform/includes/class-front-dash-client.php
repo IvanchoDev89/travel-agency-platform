@@ -47,9 +47,10 @@ class TAP_Front_Dash_Client {
 
     private static function client_nav($active) {
         $base = home_url('/mi-cuenta/');
+        $unread_messages = class_exists('TAP_Chat') ? TAP_Chat::unread_total_for_client((int) get_current_user_id()) : 0;
         $nav = [
             ['key' => 'overview', 'label' => __('Resumen', 'travel-agency-platform'), 'icon' => 'home', 'url' => $base],
-            ['key' => 'bookings', 'label' => __('Mis reservas', 'travel-agency-platform'), 'icon' => 'calendar', 'url' => add_query_arg('seccion', 'bookings', $base)],
+            ['key' => 'bookings', 'label' => __('Mis reservas', 'travel-agency-platform'), 'icon' => 'calendar', 'url' => add_query_arg('seccion', 'bookings', $base), 'badge' => (int) $unread_messages],
             ['key' => 'trips', 'label' => __('Mis viajes', 'travel-agency-platform'), 'icon' => 'map', 'url' => add_query_arg('seccion', 'trips', $base)],
             ['key' => 'favorites', 'label' => __('Favoritos', 'travel-agency-platform'), 'icon' => 'heart', 'url' => add_query_arg('seccion', 'favorites', $base)],
             ['key' => 'reviews', 'label' => __('Mis reseñas', 'travel-agency-platform'), 'icon' => 'star', 'url' => add_query_arg('seccion', 'reviews', $base)],
@@ -209,6 +210,66 @@ class TAP_Front_Dash_Client {
                 </div>
             </a>
         </div>
+
+        <?php
+        // Next upcoming trip (first one by check-in date).
+        $next_booking = null;
+        $today = current_time('Y-m-d');
+        foreach ($bookings as $b) {
+            if (!in_array($b->status, ['pending', 'confirmed', 'request'], true)) {
+                continue;
+            }
+            $d = (string) ($b->check_in ?? '');
+            if ('' === $d || $d < $today) {
+                continue;
+            }
+            if (null === $next_booking || $d < (string) $next_booking->check_in) {
+                $next_booking = $b;
+            }
+        }
+        if ($next_booking) :
+            $next_svc = get_post((int) $next_booking->service_id);
+            $next_agency = !empty($next_booking->agency_id) ? get_post((int) $next_booking->agency_id) : null;
+            $next_days = (int) floor((strtotime((string) $next_booking->check_in) - strtotime($today)) / DAY_IN_SECONDS);
+            if ($next_days <= 0) {
+                $next_when = __('Hoy', 'travel-agency-platform');
+            } elseif (1 === $next_days) {
+                $next_when = __('Mañana', 'travel-agency-platform');
+            } else {
+                /* translators: %d: días faltantes para el viaje */
+                $next_when = sprintf(__('En %d días', 'travel-agency-platform'), $next_days);
+            }
+            $next_voucher = home_url('/booking-detail/?code=' . rawurlencode($next_booking->booking_code));
+            $next_chat = add_query_arg('seccion', 'bookings', $base) . '#booking-' . (int) $next_booking->id;
+            $next_cal = add_query_arg(['action' => 'tap_calendar_download', 'code' => $next_booking->booking_code, 'nonce' => wp_create_nonce('tap_front_dash_nonce')], admin_url('admin-ajax.php'));
+            ?>
+            <div class="tap-dash-section tap-next-trip-section">
+                <div class="tap-next-trip">
+                    <div class="tap-next-trip-main">
+                        <span class="tap-next-trip-eyebrow"><?php esc_html_e('Tu próximo viaje', 'travel-agency-platform'); ?></span>
+                        <h2><?php echo $next_svc ? esc_html($next_svc->post_title) : '—'; ?></h2>
+                        <p class="tap-next-trip-meta">
+                            <span class="tap-next-trip-date">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                                <strong><?php echo esc_html(self::format_date($next_booking->check_in)); ?></strong>
+                                <span class="tap-next-trip-when"><?php echo esc_html($next_when); ?></span>
+                            </span>
+                            <?php if ($next_agency) : ?>
+                                <span><?php esc_html_e('Operada por', 'travel-agency-platform'); ?> <strong><?php echo esc_html($next_agency->post_title); ?></strong></span>
+                            <?php endif; ?>
+                        </p>
+                    </div>
+                    <div class="tap-next-trip-side">
+                        <span class="tap-status tap-status-<?php echo esc_attr($next_booking->status); ?>"><?php echo esc_html(TAP_Emails_Send::status_label($next_booking->status)); ?></span>
+                        <div class="tap-next-trip-actions">
+                            <a class="tap-btn tap-btn-primary tap-btn-sm" href="<?php echo esc_url($next_voucher); ?>"><?php esc_html_e('Ver voucher', 'travel-agency-platform'); ?></a>
+                            <a class="tap-btn tap-btn-outline tap-btn-sm" href="<?php echo esc_url($next_chat); ?>"><?php esc_html_e('Chat con la agencia', 'travel-agency-platform'); ?></a>
+                            <a class="tap-btn tap-btn-ghost tap-btn-sm" href="<?php echo esc_url($next_cal); ?>" download><?php esc_html_e('Añadir a calendario', 'travel-agency-platform'); ?></a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        <?php endif; ?>
 
         <?php
         // Recent bookings (last 5)
@@ -497,7 +558,7 @@ class TAP_Front_Dash_Client {
                     $can_cancel = TAP_Booking::can_cancel_booking($b);
                     $can_pay = TAP_Booking::is_payable($b);
                     ?>
-                    <div class="tap-dash-booking-card">
+                    <div class="tap-dash-booking-card" id="booking-<?php echo (int) $b->id; ?>">
                         <?php if ($img) : ?>
                             <div class="tap-dash-booking-img">
                                 <img src="<?php echo esc_url($img); ?>" alt="" loading="lazy">
@@ -708,19 +769,35 @@ class TAP_Front_Dash_Client {
                     $price_key = TAP_API::get_price_key($p->post_type);
                     $price = $price_key ? floatval(get_post_meta($p->ID, $price_key, true)) : 0;
                     ?>
+                    <?php
+                    $type_labels = class_exists('TAP_Post_Types') ? TAP_Post_Types::get_service_types() : [];
+                    $type_label = $type_labels[$p->post_type] ?? '';
+                    ?>
                     <div class="tap-dash-fav-card">
-                        <a href="<?php echo esc_url(get_permalink($p->ID)); ?>">
+                        <a class="tap-dash-fav-media" href="<?php echo esc_url(get_permalink($p->ID)); ?>">
                             <?php if ($img) : ?>
                                 <img src="<?php echo esc_url($img); ?>" alt="<?php echo esc_attr($p->post_title); ?>" loading="lazy">
+                            <?php else : ?>
+                                <span class="tap-dash-fav-placeholder" aria-hidden="true">
+                                    <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+                                </span>
                             <?php endif; ?>
                         </a>
                         <div class="tap-dash-fav-body">
                             <a href="<?php echo esc_url(get_permalink($p->ID)); ?>"><h3><?php echo esc_html($p->post_title); ?></h3></a>
-                            <?php if ($price > 0) : ?>
-                                <span class="tap-dash-fav-price"><?php echo esc_html(TAP_Currency::fmt($price)); ?></span>
-                            <?php endif; ?>
-                            <button type="button" class="tap-dash-fav-remove tap-btn tap-btn-ghost tap-btn-sm" data-id="<?php echo (int) $fav_id; ?>" title="<?php esc_attr_e('Quitar de favoritos', 'travel-agency-platform'); ?>">
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                            <div class="tap-dash-fav-meta">
+                                <?php if ($type_label) : ?>
+                                    <span class="tap-dash-fav-type"><?php echo esc_html($type_label); ?></span>
+                                <?php endif; ?>
+                                <?php if ($price > 0) : ?>
+                                    <span class="tap-dash-fav-price"><?php echo esc_html(TAP_Currency::fmt($price)); ?></span>
+                                <?php else : ?>
+                                    <span class="tap-dash-fav-price tap-dash-fav-price--ask"><?php esc_html_e('Consultar precio', 'travel-agency-platform'); ?></span>
+                                <?php endif; ?>
+                            </div>
+                            <button type="button" class="tap-dash-fav-remove" data-id="<?php echo (int) $fav_id; ?>" aria-label="<?php echo esc_attr(sprintf(/* translators: %s: nombre del servicio */ __('Quitar %s de favoritos', 'travel-agency-platform'), $p->post_title)); ?>">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                                <span><?php esc_html_e('Quitar', 'travel-agency-platform'); ?></span>
                             </button>
                         </div>
                     </div>
@@ -825,9 +902,9 @@ class TAP_Front_Dash_Client {
                 <tbody>
                 <?php foreach ($hist as $h): ?>
                     <tr>
-                        <td><?php echo esc_html(self::format_date($h->created_at, true)); ?></td>
-                        <td class="tap-loyalty-points <?php echo $h->points >= 0 ? 'is-plus' : 'is-minus'; ?>"><?php echo ($h->points >= 0 ? '+' : '') . (int) $h->points; ?></td>
-                        <td><?php echo esc_html(class_exists('TAP_Community') ? TAP_Community::points_source_label($h->source) : $h->source); ?></td>
+                        <td data-label="<?php esc_attr_e('Fecha', 'travel-agency-platform'); ?>"><?php echo esc_html(self::format_date($h->created_at, true)); ?></td>
+                        <td data-label="<?php esc_attr_e('Puntos', 'travel-agency-platform'); ?>" class="tap-loyalty-points <?php echo $h->points >= 0 ? 'is-plus' : 'is-minus'; ?>"><?php echo ($h->points >= 0 ? '+' : '') . (int) $h->points; ?></td>
+                        <td data-label="<?php esc_attr_e('Origen', 'travel-agency-platform'); ?>"><?php echo esc_html(class_exists('TAP_Community') ? TAP_Community::points_source_label($h->source) : $h->source); ?></td>
                     </tr>
                 <?php endforeach; ?>
                 </tbody>

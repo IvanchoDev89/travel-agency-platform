@@ -420,6 +420,7 @@ class TAP_Front_Dash {
         <div class="tap-dash tap-dash-agency" id="tap-dash-content">
             <?php self::render_sidebar($user, $sections, $section); ?>
             <main class="tap-dash-main">
+                <h1 class="screen-reader-text"><?php esc_html_e('Panel de agencia', 'travel-agency-platform'); ?></h1>
                 <?php
                 $ctx_agency = (int) TAP_Booking::get_agency_for_user($user->ID);
                 $ctx_post   = $ctx_agency ? get_post($ctx_agency) : null;
@@ -698,7 +699,7 @@ class TAP_Front_Dash {
         </aside>
         <?php /* The mobile "Más" sheet lives outside the sidebar: the sidebar is a masked, scrollable strip on mobile and would clip a fixed child. */ ?>
         <div class="tap-dash-more-backdrop" hidden></div>
-        <div class="tap-dash-more-panel" id="tap-dash-more-panel" hidden>
+        <div class="tap-dash-more-panel" id="tap-dash-more-panel" role="dialog" aria-modal="true" aria-label="<?php esc_attr_e('Más', 'travel-agency-platform'); ?>" hidden>
             <div class="tap-dash-more-head">
                 <strong><?php esc_html_e('Más', 'travel-agency-platform'); ?></strong>
                 <button type="button" class="tap-dash-more-close" aria-label="<?php esc_attr_e('Cerrar', 'travel-agency-platform'); ?>">&times;</button>

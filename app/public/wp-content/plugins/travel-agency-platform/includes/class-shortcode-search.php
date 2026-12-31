@@ -1652,10 +1652,10 @@ endif;
             $active_type = sanitize_title($atts['type']);
         }
 
+        // The full destination set is embedded so the type chips can filter
+        // instantly on the client (no reload, shareable URL). The initial
+        // ?spot_type= is applied by destinations-map.js on boot.
         $query_args = [];
-        if ('' !== $active_type) {
-            $query_args['type'] = $active_type;
-        }
         if ((int) $atts['limit'] > 0) {
             $query_args['posts_per_page'] = (int) $atts['limit'];
         }
@@ -1723,7 +1723,7 @@ endif;
             <section class="tap-destmap" data-center="<?php echo esc_attr($center['lat'] . ',' . $center['lng']); ?>" data-zoom="<?php echo esc_attr($center['zoom']); ?>">
                 <header class="tap-destmap-intro">
                     <p class="tap-destmap-eyebrow"><?php esc_html_e('Mapa interactivo', 'travel-agency-platform'); ?></p>
-                    <h2><?php esc_html_e('Destinos y servicios en un solo mapa', 'travel-agency-platform'); ?></h2>
+                    <h1 class="tap-destmap-title"><?php esc_html_e('Destinos y servicios en un solo mapa', 'travel-agency-platform'); ?></h1>
                     <p class="tap-destmap-lead"><?php esc_html_e('Explora parques, reservas y sitios protegidos de Costa Rica junto con los alojamientos, tours y paquetes que puedes reservar. Cambia de capa para ver solo destinos, solo servicios o todo.', 'travel-agency-platform'); ?></p>
                 </header>
 
@@ -1739,19 +1739,23 @@ endif;
                             <span class="tap-destmap-layer-count"><?php echo (int) $total_services; ?></span>
                         </button>
                     </div>
-                    <button type="button" class="tap-destmap-share" data-role="share">
+                    <button type="button" class="tap-destmap-share" data-role="share" aria-label="<?php esc_attr_e('Compartir vista', 'travel-agency-platform'); ?>" title="<?php esc_attr_e('Compartir vista', 'travel-agency-platform'); ?>">
                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.6" y1="10.5" x2="15.4" y2="6.5"/><line x1="8.6" y1="13.5" x2="15.4" y2="17.5"/></svg>
-                        <?php esc_html_e('Compartir vista', 'travel-agency-platform'); ?>
+                        <span class="tap-destmap-share-label"><?php esc_html_e('Compartir vista', 'travel-agency-platform'); ?></span>
                     </button>
 
                     <?php if (!empty($types)): ?>
                         <nav class="tap-destmap-filters tap-destmap-filters--spots" aria-label="<?php esc_attr_e('Filtrar por tipo de destino', 'travel-agency-platform'); ?>">
+                            <a class="tap-destmap-chip<?php echo '' === $active_type ? ' is-active' : ''; ?>" href="<?php echo esc_url($base); ?>" data-spot-type="" <?php echo '' === $active_type ? 'aria-current="true"' : 'aria-current="false"'; ?>>
+                                <?php esc_html_e('Todos', 'travel-agency-platform'); ?>
+                                <span class="tap-destmap-chip-count"><?php echo (int) $total; ?></span>
+                            </a>
                             <?php foreach ($types as $type): ?>
                                 <?php
                                 $is_active = ($type['slug'] === $active_type);
                                 $url       = $is_active ? $base : add_query_arg('spot_type', $type['slug'], $base);
                                 ?>
-                                <a class="tap-destmap-chip <?php echo $is_active ? 'is-active' : ''; ?>" href="<?php echo esc_url($url); ?>" <?php echo $is_active ? 'aria-current="true"' : ''; ?>>
+                                <a class="tap-destmap-chip <?php echo $is_active ? 'is-active' : ''; ?>" href="<?php echo esc_url($url); ?>" data-spot-type="<?php echo esc_attr($type['slug']); ?>" aria-current="<?php echo $is_active ? 'true' : 'false'; ?>">
                                     <?php echo esc_html($type['name']); ?>
                                     <span class="tap-destmap-chip-count"><?php echo (int) $type['count']; ?></span>
                                 </a>

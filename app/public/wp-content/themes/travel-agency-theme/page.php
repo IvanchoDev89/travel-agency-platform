@@ -4,7 +4,7 @@
     <?php
     $tap_content = get_the_content();
     $tap_hide_title = false;
-    if (has_shortcode($tap_content, 'tap_community') || has_shortcode($tap_content, 'tap_support_center')) {
+    if (has_shortcode($tap_content, 'tap_community') || has_shortcode($tap_content, 'tap_support_center') || has_shortcode($tap_content, 'tap_destinations_map')) {
         $tap_hide_title = true;
     }
     if (has_shortcode($tap_content, 'tap_front_dash')) {

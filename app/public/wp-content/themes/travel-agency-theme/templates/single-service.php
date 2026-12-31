@@ -533,9 +533,16 @@ if ($deepest && class_exists('TAP_Destinations')) {
               <p class="tap-bw-policy"><?php echo esc_html__('Cancelación:', 'travel-agency-platform') . ' ' . esc_html($tour_policies[$tour_policy]); ?></p>
             <?php endif; ?>
           <?php endif; ?>
+          <button type="button" class="tap-btn tap-btn-primary tap-btn-block tap-bw-open-btn" data-tap-booking-open><?php esc_html_e('Reservar', 'travel-agency-platform'); ?></button>
         </div>
 
         <div class="tap-bw-body">
+          <div class="tap-bw-modal-head">
+            <h3 class="tap-bw-modal-title"><?php esc_html_e('Reservar', 'travel-agency-platform'); ?></h3>
+            <button type="button" class="tap-bw-modal-close" data-tap-bw-close aria-label="<?php esc_attr_e('Cerrar', 'travel-agency-platform'); ?>">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+          </div>
           <form id="tap-booking-form" class="tap-bw-form">
             <div style="position:absolute;left:-9999px;top:-9999px;" aria-hidden="true">
               <input type="text" name="tap_hp" tabindex="-1" autocomplete="off" value="">
@@ -782,11 +789,13 @@ jQuery(document).ready(function($) {
 });
 
 // Inline email validation.
-$('#bw-guest-email').on('blur', function() {
-  var val = $(this).val().trim();
-  var isValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val) || val === '';
-  $(this).toggleClass('is-invalid', !isValid && val !== '');
-  $('#bw-email-error').toggleClass('is-visible', !isValid && val !== '');
+jQuery(function($) {
+  $('#bw-guest-email').on('blur', function() {
+    var val = $(this).val().trim();
+    var isValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val) || val === '';
+    $(this).toggleClass('is-invalid', !isValid && val !== '');
+    $('#bw-email-error').toggleClass('is-visible', !isValid && val !== '');
+  });
 });
 </script>
 <?php if ('tap_tour' === $pt): ?>

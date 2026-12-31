@@ -229,6 +229,12 @@ $tour_has_slots = ('tap_tour' === $pt) && class_exists('TAP_Tour_Availability') 
         </div>
 
         <div class="tap-bw-body">
+          <div class="tap-bw-modal-head">
+            <h3 class="tap-bw-modal-title"><?php esc_html_e('Reservar este tour', 'travel-agency-platform'); ?></h3>
+            <button type="button" class="tap-bw-modal-close" data-tap-bw-close aria-label="<?php esc_attr_e('Cerrar', 'travel-agency-platform'); ?>">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+          </div>
           <form id="tap-booking-form" class="tap-bw-form">
             <div class="tap-hp-field" aria-hidden="true">
               <input type="text" name="tap_hp" tabindex="-1" autocomplete="off" value="">

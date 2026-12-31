@@ -165,7 +165,8 @@ html.dark .tap-social-following .tap-social-followers-count { color: #5eead4; ba
 .tap-community-traveler-link strong { font-size: .9rem; color: var(--tap-neutral-900, #0f172a); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tap-community-traveler-link small { font-size: .76rem; color: var(--tap-neutral-500, #64748b); }
 .tap-community-traveler-card .tap-follow-btn { flex: none; }
-.tap-community-leaderboard .tap-referral-leaderboard { margin: 0; }
+.tap-community-leaderboard .tap-referral-leaderboard { max-width: none; margin: 0; padding: 0; background: transparent; border: 0; box-shadow: none; }
+html.dark .tap-community-leaderboard .tap-referral-leaderboard { background: transparent; }
 .tap-community-leaderboard .tap-referral-leaderboard h2 { margin: 0 0 4px; padding-bottom: 10px; border-bottom: 1px solid var(--tap-neutral-200, #e2e8f0); font-size: 1.05rem; font-weight: 700; color: var(--tap-neutral-900, #0f172a); }
 .tap-community-leaderboard .tap-referral-leaderboard p { margin: 0 0 8px; font-size: .85rem; color: var(--tap-neutral-500, #64748b); }
 .tap-leaderboard-avatar img { width: 36px; height: 36px; border-radius: 50%; display: block; }

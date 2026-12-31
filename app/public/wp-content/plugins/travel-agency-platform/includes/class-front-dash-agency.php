@@ -219,7 +219,7 @@ class TAP_Front_Dash_Agency {
                             <?php if ($b->guest_email): ?><br><small><?php echo esc_html($b->guest_email); ?></small><?php endif; ?>
                             <?php if ($b->guest_phone): ?><br><small><?php echo esc_html($b->guest_phone); ?></small><?php endif; ?>
                         </td>
-                        <td data-label="<?php esc_attr_e('Fechas', 'travel-agency-platform'); ?>"><?php echo esc_html($b->check_in . ($b->check_out ? ' &rarr; ' . $b->check_out : '')); ?></td>
+                        <td data-label="<?php esc_attr_e('Fechas', 'travel-agency-platform'); ?>"><?php echo esc_html($b->check_in . ($b->check_out ? ' → ' . $b->check_out : '')); ?></td>
                         <td data-label="<?php esc_attr_e('Huéspedes', 'travel-agency-platform'); ?>"><?php echo esc_html($b->adults . ' ' . __('Adults', 'travel-agency-platform') . ($b->children ? ', ' . $b->children . ' ' . __('niños', 'travel-agency-platform') : '')); ?></td>
                         <td data-label="<?php esc_attr_e('Total', 'travel-agency-platform'); ?>"><?php echo esc_html(TAP_Currency::fmt($b->total_amount)); ?></td>
                         <td data-label="<?php esc_attr_e('Pago', 'travel-agency-platform'); ?>"><?php $pay_cls = 'paid' === $b->payment_status ? 'confirmed' : ('refunded' === $b->payment_status ? 'cancelled' : 'pending'); ?><span class="tap-status tap-status-<?php echo $pay_cls; ?>"><?php echo esc_html(TAP_Emails_Send::payment_label($b->payment_status)); ?></span></td>
@@ -346,10 +346,10 @@ class TAP_Front_Dash_Agency {
                 . '</tr></thead><tbody>';
             foreach ($rows as $d) {
                 echo '<tr>';
-                echo '<td>#' . (int) ($d->booking_id ?? 0) . '</td>';
-                echo '<td>' . esc_html((string) ($d->reason ?? '')) . '</td>';
-                echo '<td>' . esc_html((string) ($d->status ?? '')) . '</td>';
-                echo '<td>' . esc_html((string) ($d->created_at ?? '')) . '</td>';
+                echo '<td data-label="' . esc_attr__('Reserva', 'travel-agency-platform') . '">#' . (int) ($d->booking_id ?? 0) . '</td>';
+                echo '<td data-label="' . esc_attr__('Motivo', 'travel-agency-platform') . '">' . esc_html((string) ($d->reason ?? '')) . '</td>';
+                echo '<td data-label="' . esc_attr__('Estado', 'travel-agency-platform') . '">' . esc_html((string) ($d->status ?? '')) . '</td>';
+                echo '<td data-label="' . esc_attr__('Fecha', 'travel-agency-platform') . '">' . esc_html((string) ($d->created_at ?? '')) . '</td>';
                 echo '</tr>';
             }
             echo '</tbody></table></div>';
@@ -420,21 +420,23 @@ class TAP_Front_Dash_Agency {
         )) ?: [];
         ob_start();
         echo '<div class="tap-dash-section"><h2>' . esc_html__('Facturas de tus reservas', 'travel-agency-platform') . '</h2>';
-        echo '<table class="tap-table tap-table-compact"><thead><tr><th>' . esc_html__('Factura', 'travel-agency-platform')
+        echo '<div class="tap-table-scroll"><table class="tap-table tap-table-compact"><thead><tr><th>' . esc_html__('Factura', 'travel-agency-platform')
             . '</th><th>' . esc_html__('Reserva', 'travel-agency-platform')
             . '</th><th>' . esc_html__('Monto', 'travel-agency-platform')
             . '</th><th>' . esc_html__('Fecha', 'travel-agency-platform')
             . '</th><th>' . esc_html__('PDF', 'travel-agency-platform') . '</th></tr></thead><tbody>';
         foreach ($rows as $inv) {
             $url = wp_nonce_url(admin_url('admin-post.php?action=tap_agency_invoice_pdf&invoice_id=' . (int) $inv->id), 'tap_agency_invoice_' . (int) $inv->id);
-            echo '<tr><td>' . esc_html($inv->invoice_number) . '</td><td>' . esc_html($inv->booking_code) . '</td><td>'
-                . esc_html(TAP_Currency::fmt((float) $inv->amount)) . '</td><td>' . esc_html(substr((string) $inv->issued_at, 0, 10))
-                . '</td><td><a class="button button-small" href="' . esc_url($url) . '" target="_blank">PDF</a></td></tr>';
+            echo '<tr><td data-label="' . esc_attr__('Factura', 'travel-agency-platform') . '">' . esc_html($inv->invoice_number) . '</td>'
+                . '<td data-label="' . esc_attr__('Reserva', 'travel-agency-platform') . '">' . esc_html($inv->booking_code) . '</td>'
+                . '<td data-label="' . esc_attr__('Monto', 'travel-agency-platform') . '">' . esc_html(TAP_Currency::fmt((float) $inv->amount)) . '</td>'
+                . '<td data-label="' . esc_attr__('Fecha', 'travel-agency-platform') . '">' . esc_html(substr((string) $inv->issued_at, 0, 10)) . '</td>'
+                . '<td data-label="PDF"><a class="button button-small" href="' . esc_url($url) . '" target="_blank">PDF</a></td></tr>';
         }
         if (!$rows) {
             echo '<tr><td colspan="5">' . esc_html__('Aún no hay facturas.', 'travel-agency-platform') . '</td></tr>';
         }
-        echo '</tbody></table></div>';
+        echo '</tbody></table></div></div>';
         return ob_get_clean();
     }
 
@@ -547,7 +549,7 @@ exit; }
             echo '<a class="button button-small" href="' . esc_url(add_query_arg(['seccion' => 'bo-calendar', 'month' => $link[0]], $base)) . '">' . esc_html($link[1]) . '</a>';
         }
         echo '</div></div>';
-        echo '<table class="tap-table tap-table-compact"><thead><tr><th>' . esc_html__('Día', 'travel-agency-platform')
+        echo '<div class="tap-table-scroll"><table class="tap-table tap-table-compact"><thead><tr><th>' . esc_html__('Día', 'travel-agency-platform')
             . '</th><th>' . esc_html__('Entradas', 'travel-agency-platform')
             . '</th><th>' . esc_html__('Salidas', 'travel-agency-platform') . '</th></tr></thead><tbody>';
         $days = (int) gmdate('t', strtotime($start));
@@ -558,7 +560,7 @@ exit; }
             $out = $by_day[$day]['out'] ?? [];
             if (!$in && !$out) { continue; }
             $found = true;
-            echo '<tr' . ($day === $today ? ' class="is-today"' : '') . '><td><strong>' . esc_html($day) . '</strong></td><td>';
+            echo '<tr' . ($day === $today ? ' class="is-today"' : '') . '><td data-label="' . esc_attr__('Día', 'travel-agency-platform') . '"><strong>' . esc_html($day) . '</strong></td><td data-label="' . esc_attr__('Entradas', 'travel-agency-platform') . '">';
             foreach ($in as $b) {
                 $voucher = home_url('/booking-detail/?code=' . rawurlencode($b->booking_code));
                 echo '<div><a href="' . esc_url($voucher) . '">' . esc_html($b->booking_code) . '</a> · '
@@ -570,7 +572,7 @@ exit; }
                 }
                 echo '</div>';
             }
-            echo '</td><td>';
+            echo '</td><td data-label="' . esc_attr__('Salidas', 'travel-agency-platform') . '">';
             foreach ($out as $b) {
                 echo '<div>' . esc_html($b->booking_code) . ' · '
                     . esc_html($b->guest_name ?: __('Invitado', 'travel-agency-platform')) . '</div>';
@@ -580,7 +582,7 @@ exit; }
         if (!$found) {
             echo '<tr><td colspan="3">' . esc_html__('No hay reservas para este mes.', 'travel-agency-platform') . '</td></tr>';
         }
-        echo '</tbody></table></div>';
+        echo '</tbody></table></div></div>';
         return ob_get_clean();
     }
 
@@ -674,10 +676,16 @@ exit; }
                 ?>
                 <div class="tap-panel-section tap-section-spaced">
                     <h3><?php esc_html_e('Tus ingresos', 'travel-agency-platform'); ?></h3>
+                    <?php
+                    $tap_neg_money = static function ($amount) {
+                        $amount = (float) $amount;
+                        return $amount > 0 ? '-' . TAP_Currency::fmt($amount) : TAP_Currency::fmt(0);
+                    };
+                    ?>
                     <div class="tap-stats-grid">
                         <div class="tap-stat-card"><span class="tap-stat-number"><?php echo esc_html(TAP_Currency::fmt($earn['gross'])); ?></span><span class="tap-stat-label"><?php esc_html_e('Ingreso bruto', 'travel-agency-platform'); ?></span></div>
-                        <div class="tap-stat-card"><span class="tap-stat-number tap-stat-warn">-<?php echo esc_html(TAP_Currency::fmt($earn['fees'])); ?></span><span class="tap-stat-label"><?php esc_html_e('Tarifa de plataforma', 'travel-agency-platform'); ?></span></div>
-                        <div class="tap-stat-card"><span class="tap-stat-number tap-stat-warn">-<?php echo esc_html(TAP_Currency::fmt($earn['commission'])); ?></span><span class="tap-stat-label"><?php esc_html_e('Comisión de plataforma', 'travel-agency-platform'); ?></span></div>
+                        <div class="tap-stat-card"><span class="tap-stat-number tap-stat-warn"><?php echo esc_html($tap_neg_money($earn['fees'])); ?></span><span class="tap-stat-label"><?php esc_html_e('Tarifa de plataforma', 'travel-agency-platform'); ?></span></div>
+                        <div class="tap-stat-card"><span class="tap-stat-number tap-stat-warn"><?php echo esc_html($tap_neg_money($earn['commission'])); ?></span><span class="tap-stat-label"><?php esc_html_e('Comisión de plataforma', 'travel-agency-platform'); ?></span></div>
                         <div class="tap-stat-card"><span class="tap-stat-number tap-stat-success"><?php echo esc_html(TAP_Currency::fmt($earn['net'])); ?></span><span class="tap-stat-label"><?php esc_html_e('Neto para tu agencia', 'travel-agency-platform'); ?></span></div>
                         <div class="tap-stat-card"><span class="tap-stat-number tap-stat-success"><?php echo esc_html(TAP_Currency::fmt($earn['available'])); ?></span><span class="tap-stat-label"><?php esc_html_e('Disponible para cobrar', 'travel-agency-platform'); ?></span></div>
                     </div>
@@ -717,13 +725,13 @@ exit; }
                         <p class="tap-agency-meta tap-text-danger"><?php echo esc_html($payout_errors[$payout_error] ?? __('No se pudo procesar la solicitud de liquidación. Intenta de nuevo.', 'travel-agency-platform')); ?></p>
                     <?php endif; ?>
                     <?php if ($payouts): ?>
-                        <table class="tap-table tap-table-compact tap-table-spaced"><thead><tr>
+                        <div class="tap-table-scroll"><table class="tap-table tap-table-compact tap-table-spaced"><thead><tr>
                             <th><?php esc_html_e('Solicitud', 'travel-agency-platform'); ?></th><th><?php esc_html_e('Monto', 'travel-agency-platform'); ?></th><th><?php esc_html_e('Estado', 'travel-agency-platform'); ?></th><th><?php esc_html_e('Fecha', 'travel-agency-platform'); ?></th>
                         </tr></thead><tbody>
                             <?php foreach ($payouts as $po): ?>
-                                <tr><td>#<?php echo (int) $po->id; ?></td><td><?php echo esc_html(TAP_Currency::fmt((float) $po->amount)); ?></td><td><?php echo esc_html($po->status); ?></td><td><?php echo esc_html(substr((string) $po->requested_at, 0, 10)); ?></td></tr>
+                                <tr><td data-label="<?php esc_attr_e('Solicitud', 'travel-agency-platform'); ?>">#<?php echo (int) $po->id; ?></td><td data-label="<?php esc_attr_e('Monto', 'travel-agency-platform'); ?>"><?php echo esc_html(TAP_Currency::fmt((float) $po->amount)); ?></td><td data-label="<?php esc_attr_e('Estado', 'travel-agency-platform'); ?>"><?php echo esc_html($po->status); ?></td><td data-label="<?php esc_attr_e('Fecha', 'travel-agency-platform'); ?>"><?php echo esc_html(substr((string) $po->requested_at, 0, 10)); ?></td></tr>
                             <?php endforeach; ?>
-                        </tbody></table>
+                        </tbody></table></div>
                     <?php endif; ?>
                 </div>
             <?php endif; ?>
@@ -819,9 +827,9 @@ exit; }
                 <tbody>
                 <?php foreach ($rows as $r): ?>
                     <tr>
-                        <td><?php echo $r->referred_agency_id ? esc_html(get_the_title((int) $r->referred_agency_id)) : esc_html__('—', 'travel-agency-platform'); ?></td>
-                        <td><span class="tap-status tap-status-<?php echo in_array($r->status, ['converted'], true) ? 'confirmed' : 'pending'; ?>"><?php echo esc_html($r->status); ?></span></td>
-                        <td><?php echo esc_html($r->created_at); ?></td>
+                        <td data-label="<?php esc_attr_e('Agencia referida', 'travel-agency-platform'); ?>"><?php echo $r->referred_agency_id ? esc_html(get_the_title((int) $r->referred_agency_id)) : esc_html__('—', 'travel-agency-platform'); ?></td>
+                        <td data-label="<?php esc_attr_e('Estado', 'travel-agency-platform'); ?>"><span class="tap-status tap-status-<?php echo in_array($r->status, ['converted'], true) ? 'confirmed' : 'pending'; ?>"><?php echo esc_html($r->status); ?></span></td>
+                        <td data-label="<?php esc_attr_e('Fecha', 'travel-agency-platform'); ?>"><?php echo esc_html($r->created_at); ?></td>
                     </tr>
                 <?php endforeach; ?>
                 </tbody>
@@ -921,8 +929,8 @@ exit; }
                     <tbody>
                     <?php foreach ($stats['top_services'] as $ts): ?>
                         <tr>
-                            <td><?php echo esc_html($ts['title']); ?></td>
-                            <td><?php echo (int) $ts['views']; ?></td>
+                            <td data-label="<?php esc_attr_e('Servicio', 'travel-agency-platform'); ?>"><?php echo esc_html($ts['title']); ?></td>
+                            <td data-label="<?php esc_attr_e('Vistas', 'travel-agency-platform'); ?>"><?php echo (int) $ts['views']; ?></td>
                         </tr>
                     <?php endforeach; ?>
                     </tbody>
@@ -966,16 +974,16 @@ exit; }
                 <tbody>
                 <?php foreach ($logs as $l): ?>
                     <tr>
-                        <td><?php echo esc_html($l->created_at); ?></td>
-                        <td>
+                        <td data-label="<?php esc_attr_e('Fecha', 'travel-agency-platform'); ?>"><?php echo esc_html($l->created_at); ?></td>
+                        <td data-label="<?php esc_attr_e('Usuario', 'travel-agency-platform'); ?>">
                         <?php
                         $u = get_userdata((int) $l->user_id);
 						echo esc_html($u ? $u->display_name : '#' . $l->user_id);
 						?>
                         </td>
-                        <td><?php echo esc_html(self::audit_action_label($l->action)); ?></td>
-                        <td><?php echo esc_html(($l->object_type ?: '') . ($l->object_id ? ' #' . $l->object_id : '')); ?></td>
-                        <td><?php echo esc_html($l->details ?: '—'); ?></td>
+                        <td data-label="<?php esc_attr_e('Acción', 'travel-agency-platform'); ?>"><?php echo esc_html(self::audit_action_label($l->action)); ?></td>
+                        <td data-label="<?php esc_attr_e('Objeto', 'travel-agency-platform'); ?>"><?php echo esc_html(($l->object_type ?: '') . ($l->object_id ? ' #' . $l->object_id : '')); ?></td>
+                        <td data-label="<?php esc_attr_e('Detalles', 'travel-agency-platform'); ?>"><?php echo esc_html($l->details ?: '—'); ?></td>
                     </tr>
                 <?php endforeach; ?>
                 </tbody>
@@ -1403,9 +1411,9 @@ exit; }
                 <tbody>
                 <?php foreach ($staff as $member): ?>
                     <tr>
-                        <td><?php echo esc_html($member->display_name); ?></td>
-                        <td><?php echo esc_html($member->user_email); ?></td>
-                        <td>
+                        <td data-label="<?php esc_attr_e('Nombre', 'travel-agency-platform'); ?>"><?php echo esc_html($member->display_name); ?></td>
+                        <td data-label="<?php esc_attr_e('Email', 'travel-agency-platform'); ?>"><?php echo esc_html($member->user_email); ?></td>
+                        <td data-label="<?php esc_attr_e('Acciones', 'travel-agency-platform'); ?>">
                             <button class="tap-btn tap-btn-sm tap-btn-danger tap-team-remove" data-id="<?php echo (int) $member->ID; ?>" data-name="<?php echo esc_attr($member->display_name); ?>"><?php esc_html_e('Quitar', 'travel-agency-platform'); ?></button>
                         </td>
                     </tr>
@@ -1527,9 +1535,9 @@ exit; }
                         $is_pend  = in_array($row['id'], $pending_ids, true);
                         ?>
                         <tr>
-                            <td><?php echo esc_html($row['title']); ?></td>
-                            <td><?php echo esc_html($row['label']); ?></td>
-                            <td>
+                            <td data-label="<?php esc_attr_e('Listado', 'travel-agency-platform'); ?>"><?php echo esc_html($row['title']); ?></td>
+                            <td data-label="<?php esc_attr_e('Tipo', 'travel-agency-platform'); ?>"><?php echo esc_html($row['label']); ?></td>
+                            <td data-label="<?php esc_attr_e('Estado', 'travel-agency-platform'); ?>">
                                 <?php if ($is_feat && $until) : ?>
                                     <span class="tap-status tap-status-confirmed">★ <?php esc_html_e('Destacado hasta', 'travel-agency-platform'); ?> <?php echo esc_html($until); ?></span>
                                 <?php elseif ($is_pend) : ?>
@@ -1538,7 +1546,7 @@ exit; }
                                     <span class="tap-status tap-status-pending"><?php esc_html_e('No destacado', 'travel-agency-platform'); ?></span>
                                 <?php endif; ?>
                             </td>
-                            <td>
+                            <td data-label="<?php esc_attr_e('Acciones', 'travel-agency-platform'); ?>">
                                 <?php if ($is_feat) : ?>
                                     <span class="tap-promo-badge">★</span>
                                 <?php elseif ($is_pend) : ?>
@@ -2037,7 +2045,7 @@ endif;
                             <tr>
                                 <td><a class="tap-booking-code" href="<?php echo esc_url(home_url('/booking-detail/?code=' . rawurlencode($b->booking_code))); ?>"><?php echo esc_html($b->booking_code); ?></a></td>
                                 <td><?php echo esc_html($b_title); ?></td>
-                                <td><?php echo esc_html($b->check_in . ($b->check_out ? ' &rarr; ' . $b->check_out : '')); ?></td>
+                                <td><?php echo esc_html($b->check_in . ($b->check_out ? ' → ' . $b->check_out : '')); ?></td>
                                 <td><?php echo esc_html(TAP_Currency::fmt($b->total_amount)); ?></td>
                                 <td><span class="tap-status tap-status-<?php echo in_array($b->status, ['confirmed', 'completed'], true) ? 'confirmed' : 'pending'; ?>"><?php echo esc_html(TAP_Emails_Send::status_label($b->status)); ?></span></td>
                             </tr>
@@ -2096,10 +2104,10 @@ endif;
                         $ld_email   = $ld_open ? $ld->email : (class_exists('TAP_Attribution') ? TAP_Attribution::mask_email($ld->email) : $ld->email);
                         ?>
                         <tr>
-                            <td><strong><?php echo esc_html($ld_open ? $ld->name : (class_exists('TAP_Attribution') ? TAP_Attribution::mask_name($ld->name) : $ld->name)); ?></strong></td>
-                            <td><?php echo esc_html($ld_email); ?></td>
-                            <td><?php echo esc_html($ld_service); ?></td>
-                            <td><?php echo esc_html($ld->created_at); ?></td>
+                            <td data-label="<?php esc_attr_e('Nombre', 'travel-agency-platform'); ?>"><strong><?php echo esc_html($ld_open ? $ld->name : (class_exists('TAP_Attribution') ? TAP_Attribution::mask_name($ld->name) : $ld->name)); ?></strong></td>
+                            <td data-label="<?php esc_attr_e('Contacto', 'travel-agency-platform'); ?>"><?php echo esc_html($ld_email); ?></td>
+                            <td data-label="<?php esc_attr_e('Servicio', 'travel-agency-platform'); ?>"><?php echo esc_html($ld_service); ?></td>
+                            <td data-label="<?php esc_attr_e('Fecha', 'travel-agency-platform'); ?>"><?php echo esc_html($ld->created_at); ?></td>
                         </tr>
                     <?php endforeach; ?>
                     </tbody>

@@ -479,6 +479,10 @@ class TAP_Community {
                 <p><?php esc_html_e('Descubrí viajeros, sus recomendaciones y las agencias que siguen.', 'travel-agency-platform'); ?></p>
                 <div class="tap-community-hero-actions">
                     <?php if ($uid): ?>
+                        <?php $community_profile_url = TAP_Social_Profiles::public_url($uid); ?>
+                        <?php if ($community_profile_url): ?>
+                            <a class="tap-btn tap-btn-primary" href="<?php echo esc_url($community_profile_url); ?>"><?php esc_html_e('Ver mi perfil público', 'travel-agency-platform'); ?></a>
+                        <?php endif; ?>
                         <a class="tap-btn tap-btn-outline" href="<?php echo esc_url(home_url('/mi-cuenta/?seccion=profile')); ?>"><?php esc_html_e('Editar mi perfil público', 'travel-agency-platform'); ?></a>
                     <?php else: ?>
                         <a class="tap-btn tap-btn-primary" href="<?php echo esc_url(home_url('/register/')); ?>"><?php esc_html_e('Únete a la comunidad', 'travel-agency-platform'); ?></a>

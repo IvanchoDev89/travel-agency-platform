@@ -96,10 +96,13 @@
                 </button>
                 <?php if (is_user_logged_in()):
                     $current_user = wp_get_current_user();
+                    $tap_header_avatar = class_exists('TAP_Social_Profiles')
+                        ? TAP_Social_Profiles::public_avatar_url((int) $current_user->ID, 28)
+                        : get_avatar_url((int) $current_user->ID, ['size' => 28]);
                 ?>
                 <div class="nav-user-dropdown-wrapper">
                     <button class="nav-action-btn nav-user-btn" id="nav-user-btn" aria-haspopup="true" aria-expanded="false">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                        <img class="nav-user-avatar" src="<?php echo esc_url($tap_header_avatar); ?>" alt="" width="28" height="28">
                         <span class="nav-user-name"><?php echo esc_html($current_user->display_name); ?></span>
                     </button>
                     <div class="nav-user-dropdown" id="nav-user-dropdown">

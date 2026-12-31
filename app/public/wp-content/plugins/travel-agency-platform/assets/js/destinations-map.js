@@ -90,6 +90,7 @@
     var requestedLayer = urlParam('layer');
     var state = {
       layer: ['all', 'spots', 'services'].indexOf(requestedLayer) !== -1 ? requestedLayer : 'all',
+      spotType: urlParam('spot_type'),
       serviceFilter: urlParam('service_type'),
       q: norm(urlParam('q')).substring(0, 80)
     };
@@ -200,7 +201,7 @@
       if (spot.typeName) {
         html += '<span class="tap-destmap-detail-type">' + esc(spot.typeName) + '</span>';
       }
-      html += '<h3 class="tap-destmap-detail-title">' + esc(spot.title) + '</h3>';
+      html += '<h3 class="tap-destmap-detail-title" id="tap-destmap-modal-title">' + esc(spot.title) + '</h3>';
 
       var tags = [];
       if (spot.province) tags.push(spot.province);
@@ -286,7 +287,7 @@
       }
       html += '<div class="tap-destmap-detail-body">';
       html += '<span class="tap-destmap-detail-type tap-destmap-detail-type--service">' + esc(service.typeName) + '</span>';
-      html += '<h3 class="tap-destmap-detail-title">' + esc(service.title) + '</h3>';
+      html += '<h3 class="tap-destmap-detail-title" id="tap-destmap-modal-title">' + esc(service.title) + '</h3>';
       if (service.city) {
         html += '<p class="tap-destmap-detail-province">' + esc(service.city) + '</p>';
       }
@@ -361,7 +362,7 @@
       $('.tap-destmap-item-btn').attr('aria-expanded', 'false');
       var $item = $('.tap-destmap-item[data-item-id="' + id + '"][data-item-kind="' + kind + '"]');
       $item.addClass('is-active').find('.tap-destmap-item-btn').attr('aria-expanded', 'true');
-      if ($item.length) {
+      if ($item.length && !$root.hasClass('is-sheet-collapsed')) {
         try { $item[0].scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {}
       }
 
@@ -376,7 +377,23 @@
 
     /* close handlers */
     $(document).on('click', '[data-close]', closeModal);
-    $(document).on('keydown', function (e) { if (e.key === 'Escape') closeModal(); });
+    $(document).on('keydown', function (e) {
+      var $m = $('#tap-destmap-modal');
+      if ($m.length && !$m.is(':hidden')) {
+        if (e.key === 'Escape') { closeModal(); return; }
+        if (e.key === 'Tab') {
+          var $f = $m.find('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])').filter(':visible');
+          if ($f.length) {
+            var first = $f[0];
+            var last = $f[$f.length - 1];
+            if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+            else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+          }
+        }
+      } else if (e.key === 'Escape') {
+        closeModal();
+      }
+    });
     $(document).on('click', '.tap-destmap-itin-btn', function () { toggleItinerary($(this)); });
 
     /* ------------------------------------------------------------------ */
@@ -453,6 +470,7 @@
     function isVisible(item, kind) {
       if (kind === 'spot' && state.layer === 'services') return false;
       if (kind === 'service' && state.layer === 'spots') return false;
+      if (kind === 'spot' && state.spotType && item.type !== state.spotType) return false;
       if (kind === 'service' && state.serviceFilter && item.type !== state.serviceFilter) return false;
       return matchesQuery(item);
     }
@@ -503,11 +521,16 @@
       $('.tap-destmap-filters--spots').prop('hidden', !showSpots);
       $('.tap-destmap-filters--services').prop('hidden', !showServices);
 
-      $('.tap-destmap-tab').each(function () {
+      $('.tap-destmap-tab').each(function (index) {
         var active = ($(this).attr('data-tab') === state.layer);
+        var reachable = active || (state.layer === 'all' && index === 0);
         $(this).toggleClass('is-active', active)
           .attr('aria-selected', active ? 'true' : 'false')
-          .attr('tabindex', active ? '0' : '-1');
+          .attr('tabindex', reachable ? '0' : '-1');
+      });
+      $('.tap-destmap-filters--spots .tap-destmap-chip').each(function () {
+        var active = ($(this).attr('data-spot-type') || '') === state.spotType;
+        $(this).toggleClass('is-active', active).attr('aria-current', active ? 'true' : 'false');
       });
       $('.tap-destmap-layer').each(function () {
         var active = ($(this).attr('data-layer') === state.layer);
@@ -522,8 +545,11 @@
       $('#tap-destmap-count').text(String(label).replace('%d', String(shown)));
       $('#tap-destmap-no-results').prop('hidden', shown !== 0);
 
+      $root.attr('data-layer', state.layer);
+
       setUrlParams({
         layer: state.layer === 'all' ? '' : state.layer,
+        spot_type: state.spotType,
         service_type: state.serviceFilter,
         q: state.q
       });
@@ -565,6 +591,12 @@
       e.preventDefault();
       $tabs.eq(next).trigger('focus').trigger('click');
     });
+    $(document).on('click', '.tap-destmap-chip[data-spot-type]', function (e) {
+      e.preventDefault();
+      var type = String($(this).attr('data-spot-type') || '');
+      state.spotType = (state.spotType === type) ? '' : type;
+      applyFilters();
+    });
     $(document).on('click', '.tap-destmap-chip--service', function (e) {
       e.preventDefault();
       var type = String($(this).attr('data-service-type') || '');
@@ -591,18 +623,28 @@
       }
     });
 
-    /* Mobile bottom sheet toggle. */
-    $(document).on('click', '[data-role="sheet-toggle"]', function () {
-      var collapsed = $root.toggleClass('is-sheet-collapsed').hasClass('is-sheet-collapsed');
-      $(this).attr('aria-expanded', collapsed ? 'false' : 'true');
-      $(this).find('[data-role="sheet-toggle-label"]').text(
+    /* Mobile bottom sheet: map first, list on demand. */
+    function isMobileMap() {
+      return window.matchMedia ? window.matchMedia('(max-width: 900px)').matches : window.innerWidth <= 900;
+    }
+    function setSheetCollapsed(collapsed) {
+      $root.toggleClass('is-sheet-collapsed', !!collapsed);
+      var $toggle = $root.find('[data-role="sheet-toggle"]');
+      $toggle.attr('aria-expanded', collapsed ? 'false' : 'true');
+      $toggle.find('[data-role="sheet-toggle-label"]').text(
         i18n(collapsed ? 'sheetClosed' : 'sheetOpen', collapsed ? 'Mostrar lista' : 'Ocultar lista')
       );
       window.setTimeout(function () { map.invalidateSize(); }, 280);
+    }
+    $(document).on('click', '[data-role="sheet-toggle"]', function () {
+      setSheetCollapsed(!$root.hasClass('is-sheet-collapsed'));
     });
 
     /* Boot */
     applyFilters();
+    if (isMobileMap()) {
+      setSheetCollapsed(true);
+    }
     var deepSpot = urlParam('spot');
     var deepService = urlParam('service');
     if (deepSpot || deepService) {

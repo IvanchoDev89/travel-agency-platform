@@ -23,7 +23,7 @@ require_once __DIR__ . '/includes/support-email.php';
 require_once __DIR__ . '/includes/class-llms.php';
 require_once __DIR__ . '/includes/class-simple-pdf.php';
 
-define('TAP_VERSION', '1.39.43');
+define('TAP_VERSION', '1.39.51');
 define('TAP_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('TAP_PLUGIN_URL', plugin_dir_url(__FILE__));
 
@@ -489,6 +489,9 @@ final class TravelAgencyPlatform {
             wp_enqueue_script('tap-agency-profile', TAP_PLUGIN_URL . 'assets/js/agency-profile.js', [], TAP_VERSION, true);
         }
         wp_enqueue_script('tap-public', TAP_PLUGIN_URL . 'assets/js/public.js', ['jquery'], TAP_VERSION, true);
+        if (is_singular(['tap_tour', 'tap_accommodation', 'tap_transport', 'tap_car_rental', 'tap_boat', 'tap_package', 'tap_equipment'])) {
+            wp_enqueue_script('tap-booking-widget', TAP_PLUGIN_URL . 'assets/js/booking-widget.js', ['jquery'], TAP_VERSION, true);
+        }
         if (is_post_type_archive('tap_accommodation')) {
             wp_enqueue_script('tap-datepicker', TAP_PLUGIN_URL . 'assets/js/date-range-picker.js', [], TAP_VERSION, true);
         }
@@ -587,6 +590,10 @@ final class TravelAgencyPlatform {
             'linkCopied'       => __('Enlace copiado ✓', 'travel-agency-platform'),
             'confirmYes'       => __('Confirmar', 'travel-agency-platform'),
             'confirmNo'        => __('Cancelar', 'travel-agency-platform'),
+            'roomUnavailable' => __('No disponible', 'travel-agency-platform'),
+            'noRoomsForDates' => __('No hay habitaciones disponibles para estas fechas o cantidad de huéspedes.', 'travel-agency-platform'),
+            'totalForNights'  => __('Total (%d noches)', 'travel-agency-platform'),
+            'perNight'        => __('/ noche', 'travel-agency-platform'),
         ]);
     }
 

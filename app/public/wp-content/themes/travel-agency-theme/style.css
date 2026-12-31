@@ -3,7 +3,7 @@ Theme Name: Travel Agency Theme
 Theme URI: https://ivanchodev.com
 Author: IvanchoDev
 Description: Modern travel multi-agency B2B & B2C theme. Designed for Travel Agency Platform plugin.
-Version: 2.0.68
+Version: 2.0.73
 License: GPL v2 or later
 Text Domain: travel-agency-theme
 */
@@ -3031,9 +3031,9 @@ html.dark .tap-support-article-list-excerpt { color: var(--tap-neutral-600, #94a
   .tap-itin-side-card { position: static; }
 
   /* ---------- Dashboard / tables ---------- */
-  .tap-dash-main .tap-table { display: block; width: 100%; overflow-x: auto; white-space: nowrap; }
-  .tap-dash-main .tap-table th,
-  .tap-dash-main .tap-table td { white-space: nowrap; }
+  .tap-dash-main .tap-table:not(.tap-table-compact) { display: block; width: 100%; overflow-x: auto; white-space: nowrap; }
+  .tap-dash-main .tap-table:not(.tap-table-compact) th,
+  .tap-dash-main .tap-table:not(.tap-table-compact) td { white-space: nowrap; }
   .tap-dash-booking-card { border-radius: 14px; }
   .tap-profile-grid { grid-template-columns: 1fr; }
 
@@ -3409,4 +3409,43 @@ html.dark .tap-reg-legal a { color: #5eead4; }
 @media (max-width: 768px) {
   .header-center .nav-actions .nav-user-dropdown { display: none; }
   .header-center .nav-actions .nav-user-dropdown.open { display: block; }
+}
+
+/* ── Header avatar and mobile footer tap targets ─────────────────── */
+.nav-user-btn .nav-user-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex: none;
+  background: var(--tap-neutral-100);
+  border: 1px solid var(--tap-neutral-200);
+}
+@media (max-width: 768px) {
+  .site-footer ul li { margin-bottom: 0; }
+  .site-footer ul a { display: inline-block; padding: 7px 0; }
+}
+
+/* ── Visually hidden helper (used by labels and the agency H1) ────── */
+.screen-reader-text {
+  border: 0;
+  clip: rect(1px, 1px, 1px, 1px);
+  clip-path: inset(50%);
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  padding: 0;
+  position: absolute !important;
+  width: 1px;
+  word-wrap: normal !important;
+}
+.screen-reader-text:focus {
+  clip: auto !important;
+  clip-path: none;
+  display: block;
+  height: auto;
+  left: 8px;
+  top: 8px;
+  width: auto;
+  z-index: 100000;
 }

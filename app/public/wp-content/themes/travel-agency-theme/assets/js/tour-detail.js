@@ -378,31 +378,6 @@
       });
     });
 
-    /* ---- 4) Mobile booking CTA + booking widget accordion ---- */
-    (function () {
-    (function(){
-        var cta = document.getElementById('tap-bw-mobile-cta');
-        var widget = document.getElementById('tap-booking-widget');
-        if (cta && widget) {
-            cta.addEventListener('click', function(){
-                widget.classList.add('is-open');
-                var toggle = widget.querySelector('.tap-bw-toggle-btn');
-                if (toggle) toggle.setAttribute('aria-expanded', 'true');
-                widget.scrollIntoView({behavior:'smooth', block:'start'});
-                var first = widget.querySelector('select, input');
-                if (first) first.focus();
-            });
-        }
-        var toggle = document.getElementById('tap-bw-toggle');
-        if (toggle && widget) {
-            toggle.addEventListener('click', function(){
-                var isOpen = widget.classList.toggle('is-open');
-                toggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
-            });
-        }
-    })();
-    })();
-
     /* ---- 5) Hero gallery: thumbs, arrows, counter and lightbox ---- */
     (function () {
         var images = Array.isArray(cfg.gallery) ? cfg.gallery.filter(function (img) { return img && img.src; }) : [];

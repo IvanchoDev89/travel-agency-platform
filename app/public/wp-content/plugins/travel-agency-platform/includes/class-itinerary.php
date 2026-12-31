@@ -176,7 +176,8 @@ class TAP_Itinerary {
                 'post_status'       => 'publish',
                 'posts_per_page'    => 200,
                 'meta_query'        => [['key' => $keys['active_key'], 'value' => '1']],
-                'suppress_filters'  => true,
+                'suppress_filters'  => false,
+                'tap_exclude_test_listings' => 1,
             ];
 
             $tax = [];

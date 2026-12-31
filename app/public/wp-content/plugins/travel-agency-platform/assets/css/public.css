@@ -2096,7 +2096,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 @media (max-width: 480px) {
   .tap-hs-suggestions { max-height: 260px; }
   .tap-avcal-wrap { overflow-x: auto; }
-  .tap-table th, .tap-table td { padding: var(--tap-space-2) var(--tap-space-3); white-space: nowrap; }
+  .tap-table:not(.tap-table-compact) th, .tap-table:not(.tap-table-compact) td { padding: var(--tap-space-2) var(--tap-space-3); white-space: nowrap; }
 }
 
 /* ===== Fase 4 — Chat widget ([tap_chatbot]) ===== */
@@ -2423,6 +2423,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
+.tap-destmap-intro h1,
 .tap-destmap-intro h2 {
   margin: 0 0 var(--tap-space-2);
   font-size: clamp(1.5rem, 2.6vw, 1.875rem);
@@ -3148,7 +3149,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     text-transform: uppercase;
     letter-spacing: 0.06em;
 }
-.tap-field-error { display: block; margin-top: 2px; }
+.tap-field-error { margin-top: 2px; }
 .tap-manage-form button[type="submit"] {
     padding: 12px 28px;
     font-size: var(--tap-text-base);
@@ -5198,7 +5199,7 @@ html.dark .tap-btn.tap-btn-danger:hover {
 }
 
 /* ── Public confirm modal (mirrors the dashboard modal) ─────────── */
-.tap-modal-message { margin: 0; color: var(--tap-neutral-600, #475569); font-size: .92rem; line-height: 1.5; }
+.tap-modal-message { margin: 0; color: var(--tap-neutral-600, #475569); font-size: .92rem; line-height: 1.5; white-space: pre-line; }
 html.dark .tap-modal { background: var(--tap-surface, #1e293b); }
 html.dark .tap-modal-title { color: var(--tap-surface-muted, #f8fafc); }
 html.dark .tap-modal-message { color: var(--tap-border-strong, #cbd5e1); }
@@ -5206,3 +5207,311 @@ html.dark .tap-modal-foot { background: var(--tap-surface-muted, #0f172a); borde
 
 /* Referral QR is loaded on demand. */
 .tap-referral-qr-load { white-space: nowrap; }
+
+/* ══ Mobile booking modal (tour / accommodation / services) ══════ */
+.tap-bw-modal-head { display: none; }
+.tap-bw-open-btn { display: none; }
+
+@media (max-width: 768px) {
+    .tap-acc-booking-widget {
+        position: static;
+        max-height: none;
+        overflow: visible;
+    }
+    #tap-booking-widget .tap-bw-body,
+    #tap-booking-widget.tap-widget-accordion .tap-bw-body {
+        display: none;
+    }
+    #tap-booking-widget.is-open .tap-bw-body,
+    #tap-booking-widget.tap-widget-accordion.is-open .tap-bw-body {
+        display: block;
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 100001;
+        width: auto;
+        max-height: 90vh;
+        max-height: 90dvh;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        -webkit-overflow-scrolling: touch;
+        padding: 0 0 env(safe-area-inset-bottom, 0px);
+        background: var(--tap-surface, #fff);
+        border: 1px solid var(--tap-neutral-200);
+        border-bottom: 0;
+        border-radius: 22px 22px 0 0;
+        box-shadow: 0 -22px 60px rgba(15, 23, 42, .45);
+        animation: tap-bw-sheet-up .24s cubic-bezier(.22, .8, .3, 1);
+    }
+    #tap-booking-widget.is-open .tap-bw-form,
+    #tap-booking-widget.tap-widget-accordion.is-open .tap-bw-form {
+        padding: 16px 18px 22px;
+    }
+    .tap-bw-modal-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        position: sticky;
+        top: 0;
+        z-index: 3;
+        padding: 18px 18px 12px;
+        background: var(--tap-surface, #fff);
+        border-bottom: 1px solid var(--tap-neutral-200);
+        border-radius: 22px 22px 0 0;
+    }
+    .tap-bw-modal-head::before {
+        content: '';
+        position: absolute;
+        top: 7px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 42px;
+        height: 4px;
+        border-radius: 999px;
+        background: var(--tap-neutral-300, #cbd5e1);
+    }
+    .tap-bw-modal-title {
+        margin: 0;
+        padding-top: 6px;
+        font-size: 1.05rem;
+        font-weight: 800;
+        line-height: 1.25;
+        color: var(--tap-neutral-900);
+    }
+    .tap-bw-modal-close {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 40px;
+        height: 40px;
+        flex: none;
+        border: 0;
+        border-radius: 50%;
+        background: var(--tap-neutral-100);
+        color: var(--tap-neutral-700);
+        cursor: pointer;
+        transition: background .15s ease;
+    }
+    .tap-bw-modal-close:hover { background: var(--tap-neutral-200); }
+    .tap-bw-open-btn { display: inline-flex; width: 100%; justify-content: center; margin-top: 12px; }
+    body.tap-bw-modal-open { overflow: hidden; }
+
+    .tap-bw-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 100000;
+        background: rgba(15, 23, 42, .62);
+        -webkit-backdrop-filter: blur(3px);
+        backdrop-filter: blur(3px);
+        animation: tap-bw-fade-in .2s ease-out;
+    }
+
+    html.dark #tap-booking-widget.is-open .tap-bw-body,
+    html.dark #tap-booking-widget.tap-widget-accordion.is-open .tap-bw-body {
+        background: #111a2e;
+        border-color: #334155;
+    }
+    html.dark .tap-bw-modal-head { background: #111a2e; border-color: #334155; }
+    html.dark .tap-bw-modal-head::before { background: #475569; }
+    html.dark .tap-bw-modal-title { color: #f8fafc; }
+    html.dark .tap-bw-modal-close { background: #1e293b; color: #cbd5e1; }
+    html.dark .tap-bw-modal-close:hover { background: #334155; }
+}
+
+@keyframes tap-bw-sheet-up { from { transform: translateY(100%); } to { transform: translateY(0); } }
+@keyframes tap-bw-fade-in { from { opacity: 0; } to { opacity: 1; } }
+
+/* ══ Accommodation room picker inside the mobile booking modal ══════ */
+.tap-bw-room-picker { display: none; flex-direction: column; gap: .55rem; }
+.tap-bw-room-picker-label { font-size: 12.5px; font-weight: 700; color: var(--tap-neutral-700); }
+.tap-bw-room-options { display: grid; gap: .55rem; }
+.tap-bw-room-option {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: .7rem;
+    padding: .8rem .85rem;
+    border: 1.5px solid var(--tap-border, #e2e8f0);
+    border-radius: 14px;
+    background: var(--tap-surface, #fff);
+    cursor: pointer;
+    transition: border-color .15s ease, box-shadow .15s ease, background .15s ease;
+}
+.tap-bw-room-option input[type="radio"] {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    accent-color: var(--tap-primary, #0d9488);
+}
+.tap-bw-room-option-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.tap-bw-room-option-title { font-size: .92rem; font-weight: 700; line-height: 1.25; color: var(--tap-neutral-900); }
+.tap-bw-room-option-meta { font-size: .76rem; color: var(--tap-neutral-500); }
+.tap-bw-room-option-price { flex: none; display: flex; flex-direction: column; text-align: right; line-height: 1.15; }
+.tap-bw-room-price-value { font-size: .92rem; font-weight: 800; color: var(--tap-primary-text); }
+.tap-bw-room-price-note { font-size: .7rem; color: var(--tap-neutral-500); }
+.tap-bw-room-option.is-selected {
+    border-color: var(--tap-primary);
+    background: var(--tap-primary-bg, #f0fdfa);
+    box-shadow: 0 0 0 2px rgba(13, 148, 136, .14);
+}
+.tap-bw-room-option.is-unavailable { opacity: .62; cursor: not-allowed; }
+.tap-bw-room-option.is-unavailable .tap-bw-room-option-title { text-decoration: line-through; }
+.tap-bw-room-option-badge {
+    position: absolute;
+    top: .45rem;
+    right: .6rem;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    color: var(--tap-danger, #dc2626);
+}
+.tap-bw-room-availability-msg { margin: 0; font-size: .8rem; font-weight: 600; color: var(--tap-danger, #dc2626); }
+.tap-bw-room-availability-msg:empty { display: none; }
+html.dark .tap-bw-room-option { background: var(--tap-surface); border-color: var(--tap-neutral-200); }
+html.dark .tap-bw-room-option-title { color: var(--tap-neutral-900); }
+html.dark .tap-bw-room-price-value { color: var(--tap-primary-light, #2dd4bf); }
+html.dark .tap-bw-room-option.is-selected { background: rgba(13, 148, 136, .18); border-color: var(--tap-primary-light, #2dd4bf); }
+@media (max-width: 768px) {
+    #tap-booking-widget .tap-bw-room-picker { display: flex; }
+    #tap-booking-widget #bw-room-selected { display: none !important; }
+    #tap-booking-widget .tap-bw-room-picker + .tap-bw-guest-data { margin-top: 0; }
+}
+
+
+/* Checkout summary on small screens: allow wrapping (global .tap-table td
+   uses white-space: nowrap under 480px and forced the summary to 401px). */
+@media (max-width: 480px) {
+    .tap-checkout-summary { padding: var(--tap-space-4); }
+    .tap-checkout-summary table { width: 100%; table-layout: fixed; }
+    .tap-checkout-summary td,
+    .tap-checkout-summary .tap-table td {
+        padding: 8px 0;
+        white-space: normal;
+        word-break: break-word;
+        vertical-align: top;
+    }
+    .tap-checkout-summary td:first-child { width: 42%; }
+    .tap-checkout-summary td:last-child { width: 58%; }
+    .tap-checkout-summary .tap-status { white-space: normal; font-size: 12px; }
+}
+
+/* ══ Destinations map: mobile-first optimization ═══════════════════ */
+.tap-destmap-filters { scrollbar-width: none; -ms-overflow-style: none; }
+.tap-destmap-filters::-webkit-scrollbar { display: none; }
+
+/* Branded marker clusters (overrides leaflet.markercluster.default.css) */
+.tap-destmap .marker-cluster { background: transparent !important; }
+.tap-destmap .marker-cluster div {
+    width: 38px;
+    height: 38px;
+    margin: 1px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    border: 2px solid #fff;
+    color: #fff;
+    font-weight: 800;
+    font-size: 13px;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, .35);
+}
+.tap-destmap .marker-cluster.marker-cluster-small div { background: #14b8a6; }
+.tap-destmap .marker-cluster.marker-cluster-medium div { background: #0d9488; }
+.tap-destmap .marker-cluster.marker-cluster-large div { background: #0f766e; }
+
+@media (max-width: 900px) {
+    .tap-destmap { padding-top: 14px; padding-bottom: 78px; }
+    .tap-destmap-intro { padding: 12px 14px; margin-bottom: 10px; border-radius: 16px; }
+    .tap-destmap-intro h1,
+    .tap-destmap-intro h2 { font-size: 1.12rem; margin: 0 0 4px; }
+    .tap-destmap-eyebrow { margin-bottom: 4px; font-size: .66rem; }
+    .tap-destmap-lead {
+        display: block;
+        -webkit-line-clamp: unset;
+        overflow: visible;
+        font-size: .78rem;
+        line-height: 1.4;
+    }
+
+    .tap-destmap-toolbar { gap: 6px; margin-bottom: 10px; }
+    .tap-destmap-layers {
+        flex: 1 1 auto;
+        width: auto;
+        min-width: 0;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        scrollbar-width: none;
+        padding: 3px;
+        gap: 2px;
+    }
+    .tap-destmap-layers::-webkit-scrollbar { display: none; }
+    .tap-destmap-layer { flex: 1 0 auto; padding: 7px 10px; font-size: .78rem; white-space: nowrap; }
+    .tap-destmap-layer-count { min-width: 18px; padding: 0 5px; font-size: 10px; }
+    .tap-destmap-share {
+        width: 40px;
+        height: 40px;
+        padding: 0;
+        flex: none;
+        justify-content: center;
+    }
+    .tap-destmap-share-label { display: none; }
+    .tap-destmap-filters { gap: 6px; padding-bottom: 0; }
+    .tap-destmap-filters .tap-destmap-chip { padding: 7px 11px; min-height: 36px; font-size: .78rem; }
+    .tap-destmap[data-layer="all"] .tap-destmap-filters--services { display: none; }
+
+    .tap-destmap-map { height: clamp(300px, 54vh, 480px) !important; border-radius: 14px; }
+    .tap-destmap-legend {
+        top: 10px;
+        right: 10px;
+        left: auto;
+        bottom: auto;
+        padding: 6px 9px;
+        gap: 2px;
+        font-size: 10.5px;
+        background: rgba(255, 255, 255, .92);
+        -webkit-backdrop-filter: blur(4px);
+        backdrop-filter: blur(4px);
+    }
+    .tap-destmap-legend .tap-destmap-pin { width: 16px; height: 16px; }
+
+    .tap-destmap-panel {
+        max-height: 60vh;
+        padding: 0 14px max(14px, env(safe-area-inset-bottom));
+        border-radius: 18px 18px 0 0;
+    }
+    .tap-destmap-sheet-toggle { min-height: 48px; padding: 10px 0 12px; font-size: .88rem; gap: 8px; }
+    .tap-destmap-sheet-handle { width: 38px; height: 5px; }
+    .tap-destmap-panel-search { margin-bottom: 10px; }
+    .tap-destmap-panel-search input { font-size: 16px; padding: 10px 12px; }
+    .tap-destmap-item-btn { min-height: 62px; padding: 10px 8px; }
+    .tap-destmap-tab { padding: 8px 12px; font-size: .82rem; }
+
+    .tap-destmap-modal { align-items: flex-end; padding: 0; }
+    .tap-destmap-modal-dialog {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        width: 100vw;
+        max-width: 100vw;
+        max-height: 92vh;
+        padding: var(--tap-space-4);
+        border-radius: 18px 18px 0 0;
+        box-shadow: 0 -18px 50px rgba(15, 23, 42, .35);
+    }
+    .tap-destmap-modal-close { width: 40px; height: 40px; top: 8px; right: 8px; font-size: 22px; }
+    .tap-destmap-modal .tap-destmap-detail-media img { height: 170px; }
+}
+
+/* Map zoom controls: 40px touch target (Leaflet default is 30px) */
+.tap-destmap .leaflet-bar a,
+.tap-destmap .leaflet-touch .leaflet-bar a {
+    width: 40px;
+    height: 40px;
+    line-height: 40px;
+    font-size: 20px;
+}

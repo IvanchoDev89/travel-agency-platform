@@ -381,7 +381,7 @@ class TAP_Shortcode_Booking {
                                     <span class="tap-review-done"><?php esc_html_e('✓ Reseña enviada', 'travel-agency-platform'); ?></span>
                                 <?php endif; ?>
                                 <?php if (TAP_Booking::can_cancel_booking($booking)): ?>
-                                    <button type="button" class="tap-btn tap-btn-sm tap-btn-danger tap-cancel-booking-btn" data-booking-id="<?php echo (int) $booking->id; ?>" data-confirm="<?php echo esc_attr($booking->booking_code); ?>"><?php esc_html_e('Cancelar', 'travel-agency-platform'); ?></button>
+                                    <button type="button" class="tap-btn tap-btn-sm tap-btn-danger tap-cancel-booking-btn" data-booking-id="<?php echo (int) $booking->id; ?>" data-confirm="<?php echo esc_attr($booking->booking_code); ?>" data-confirm-title="<?php echo esc_attr__('Confirma la acción', 'travel-agency-platform'); ?>"><?php esc_html_e('Cancelar', 'travel-agency-platform'); ?></button>
                                 <?php endif; ?>
                             </td>
                         </tr>
@@ -401,14 +401,26 @@ class TAP_Shortcode_Booking {
                 var message = '<?php echo esc_js(__('¿Cancelar la reserva ', 'travel-agency-platform')); ?>' + code + '?\n\n'
                     + '<?php echo esc_js(__('Política aplicable:', 'travel-agency-platform')); ?> ' + policy + '\n'
                     + '<?php echo esc_js(__('Reembolso estimado:', 'travel-agency-platform')); ?> ' + refund;
-                if (!confirm(message)) return;
-                $btn.prop('disabled', true).text('...');
-                $.post(tap_ajax.ajax_url, { action: 'tap_cancel_booking', nonce: nonce, booking_id: id, booking_code: code })
-                    .done(function(res) {
-                        if (res && res.success) { location.reload(); }
-                        else { alert(res && res.data && res.data.message ? res.data.message : '<?php echo esc_js(__('Error', 'travel-agency-platform')); ?>'); $btn.prop('disabled', false).text('<?php echo esc_js(__('Cancelar', 'travel-agency-platform')); ?>'); }
-                    })
-                    .fail(function() { alert('<?php echo esc_js(__('Error', 'travel-agency-platform')); ?>'); $btn.prop('disabled', false).text('<?php echo esc_js(__('Cancelar', 'travel-agency-platform')); ?>'); });
+                var doCancel = function () {
+                    $btn.prop('disabled', true).text('...');
+                    $.post(tap_ajax.ajax_url, { action: 'tap_cancel_booking', nonce: nonce, booking_id: id, booking_code: code })
+                        .done(function(res) {
+                            if (res && res.success) { location.reload(); }
+                            else {
+                                if (window.tapToast) { window.tapToast(res && res.data && res.data.message ? res.data.message : '<?php echo esc_js(__('Error', 'travel-agency-platform')); ?>', 'error'); }
+                                $btn.prop('disabled', false).text('<?php echo esc_js(__('Cancelar', 'travel-agency-platform')); ?>');
+                            }
+                        })
+                        .fail(function() {
+                            if (window.tapToast) { window.tapToast('<?php echo esc_js(__('Error', 'travel-agency-platform')); ?>', 'error'); }
+                            $btn.prop('disabled', false).text('<?php echo esc_js(__('Cancelar', 'travel-agency-platform')); ?>');
+                        });
+                };
+                if (window.tapConfirm) {
+                    window.tapConfirm($btn.attr('data-confirm-title') || '', message, doCancel);
+                } else if (window.confirm(message)) {
+                    doCancel();
+                }
             });
         })(jQuery);
         </script>
@@ -891,6 +903,12 @@ class TAP_Shortcode_Booking {
                         TAP_Payment::get_available_gateways(),
                         ['sinpe' => true, 'manual' => true]
                     );
+                    if (isset($tap_offline['sinpe']) && '' === trim((string) get_option('tap_sinpe_phone', ''))) {
+                        unset($tap_offline['sinpe']);
+                    }
+                    if (isset($tap_offline['manual']) && '' === trim((string) get_option('tap_manual_bank_info', ''))) {
+                        unset($tap_offline['manual']);
+                    }
                     if ($tap_offline):
                     ?>
                         <div class="tap-checkout-offline">
@@ -940,7 +958,6 @@ class TAP_Shortcode_Booking {
                 </script>
                 <?php endif; ?>
         </div>
-        ?>
         <script>
         jQuery(document).ready(function($) {
             var $timer = $('#tap-hold-timer');
@@ -1164,6 +1181,21 @@ class TAP_Shortcode_Booking {
         $agency_web   = $agency ? get_post_meta($agency->ID, '_tap_agency_website', true) : '';
         $agency_city  = $agency ? get_post_meta($agency->ID, '_tap_agency_city', true) : '';
         $agency_country = $agency ? get_post_meta($agency->ID, '_tap_agency_country', true) : '';
+
+        wp_enqueue_script('tap-booking-detail', TAP_PLUGIN_URL . 'assets/js/booking-detail.js', ['jquery'], TAP_VERSION, true);
+        wp_localize_script('tap-booking-detail', 'tapBookingDetail', [
+            'ajax_url' => admin_url('admin-ajax.php'),
+            'nonce'    => wp_create_nonce('tap_booking_nonce'),
+            'i18n'     => [
+                'error'         => __('Error', 'travel-agency-platform'),
+                'cancelLabel'   => __('Cancelar reserva', 'travel-agency-platform'),
+                'confirmPrefix' => __('¿Cancelar la reserva ', 'travel-agency-platform'),
+                'copied'        => __('Copiado ✓', 'travel-agency-platform'),
+                'noMessages'    => __('Aún no hay mensajes. Escribe para coordinar horarios o detalles con tu agencia.', 'travel-agency-platform'),
+                'policy'        => __('Política aplicable:', 'travel-agency-platform'),
+                'refund'        => __('Reembolso estimado:', 'travel-agency-platform'),
+            ],
+        ]);
 
         ob_start();
         ?>
@@ -1404,16 +1436,16 @@ class TAP_Shortcode_Booking {
                                 <?php wp_nonce_field('tap_open_dispute_' . $booking->booking_code); ?>
                                 <div class="tap-form-grid">
                                     <div class="tap-field">
-                                        <label><?php esc_html_e('Motivo de la disputa', 'travel-agency-platform'); ?></label>
-                                        <select name="reason" required>
+                                        <label for="tap-dispute-reason"><?php esc_html_e('Motivo de la disputa', 'travel-agency-platform'); ?></label>
+                                        <select name="reason" id="tap-dispute-reason" required>
                                             <?php foreach (TAP_Disputes::reasons() as $rk => $rl): ?>
                                                 <option value="<?php echo esc_attr($rk); ?>"><?php echo esc_html($rl); ?></option>
                                             <?php endforeach; ?>
                                         </select>
                                     </div>
                                     <div class="tap-field tap-span-2">
-                                        <label><?php esc_html_e('Detalles', 'travel-agency-platform'); ?></label>
-                                        <textarea name="details" rows="3" required placeholder="<?php esc_attr_e('Describe el problema...', 'travel-agency-platform'); ?>"></textarea>
+                                        <label for="tap-dispute-details"><?php esc_html_e('Detalles', 'travel-agency-platform'); ?></label>
+                                        <textarea name="details" id="tap-dispute-details" rows="3" required placeholder="<?php esc_attr_e('Describe el problema...', 'travel-agency-platform'); ?>"></textarea>
                                     </div>
                                     <div class="tap-field tap-field-actions">
                                         <button type="submit" name="tap_open_dispute" value="1" class="tap-btn tap-btn-primary"><?php esc_html_e('Enviar disputa', 'travel-agency-platform'); ?></button>
@@ -1448,122 +1480,6 @@ class TAP_Shortcode_Booking {
                     </div>
             </div>
         </div>
-        <script>
-        (function($) {
-            var nonce = '<?php echo esc_js(wp_create_nonce('tap_booking_nonce')); ?>';
-            $('.tap-cancel-booking-btn').on('click', function() {
-                var $btn = $(this), id = $btn.data('booking-id');
-                var code = $btn.data('confirm') || '';
-                var doCancel = function () {
-                    $btn.prop('disabled', true).text('...');
-                    var data = { action: 'tap_cancel_booking', nonce: nonce, booking_id: id, booking_code: $btn.data('confirm') || '' };
-                    var gemail = $btn.data('guest-email') || '';
-                    if (gemail) data.guest_email = gemail;
-                    $.post(tap_ajax.ajax_url, data)
-                        .done(function(res) {
-                            if (res && res.success) { location.reload(); }
-                            else {
-                                if (window.tapToast) { window.tapToast(res && res.data && res.data.message ? res.data.message : '<?php echo esc_js(__('Error', 'travel-agency-platform')); ?>', 'error'); }
-                                $btn.prop('disabled', false).text('<?php echo esc_js(__('Cancelar reserva', 'travel-agency-platform')); ?>');
-                            }
-                        })
-                        .fail(function() {
-                            if (window.tapToast) { window.tapToast('<?php echo esc_js(__('Error', 'travel-agency-platform')); ?>', 'error'); }
-                            $btn.prop('disabled', false).text('<?php echo esc_js(__('Cancelar reserva', 'travel-agency-platform')); ?>');
-                        });
-                };
-                var title = $btn.attr('data-confirm-title') || '';
-                var message = $btn.attr('data-confirm-msg') || ('<?php echo esc_js(__('¿Cancelar la reserva ', 'travel-agency-platform')); ?>' + code + '?');
-                if (window.tapConfirm) {
-                    window.tapConfirm(title, message, doCancel);
-                } else if (window.confirm(message)) {
-                    doCancel();
-                }
-            });
-
-            $('.tap-voucher-copy').on('click', function(){
-                var code = $(this).data('code'), $btn = $(this), old = $btn.text();
-                function copied(){ $btn.text('<?php echo esc_js(__('Copiado ✓', 'travel-agency-platform')); ?>'); setTimeout(function(){ $btn.text(old); }, 2000); }
-                if (navigator.clipboard && navigator.clipboard.writeText) {
-                    navigator.clipboard.writeText(code).then(copied).catch(function(){});
-                } else {
-                    var $t = $('<textarea>').val(code).appendTo('body'); $t.select();
-                    try { document.execCommand('copy'); copied(); } catch (e) {}
-                    $t.remove();
-                }
-            });
-
-            $('.tap-chat-form').on('submit', function(e) {
-                e.preventDefault();
-                var $form = $(this),
-                    $box = $form.closest('.tap-voucher-chat').find('.tap-chat-thread'),
-                    $ta = $form.find('textarea[name=message]'),
-                    msg = $.trim($ta.val()),
-                    $btn = $form.find('button[type=submit]');
-                if (!msg) return;
-                $btn.prop('disabled', true);
-                var data = { action: 'tap_chat_client_send', nonce: nonce, booking_id: $form.data('booking-id'), booking_code: $form.data('booking-code'), message: msg };
-                var gemail = $form.data('guest-email') || '';
-                if (gemail) data.guest_email = gemail;
-                $.post(tap_ajax.ajax_url, data)
-                    .done(function(res) {
-                        if (res && res.success) {
-                            $box.find('.tap-empty').remove();
-                            $box.append(res.data.row);
-                            $ta.val('');
-                            chatCount = $box.find('.tap-chat-msg').length;
-                        } else {
-                            alert(res && res.data && res.data.message ? res.data.message : '<?php echo esc_js(__('Error', 'travel-agency-platform')); ?>');
-                        }
-                    })
-                    .fail(function() { alert('<?php echo esc_js(__('Error', 'travel-agency-platform')); ?>'); })
-                    .always(function() { $btn.prop('disabled', false); });
-            });
-
-            var $chatWrap = $('.tap-voucher-chat'),
-                chatBase = 15000,
-                chatMax = 120000,
-                chatDelay = chatBase,
-                chatTimer = null,
-                chatCount = $chatWrap.find('.tap-chat-thread .tap-chat-msg').length,
-                chatPoll = function() {
-                    var $form = $chatWrap.find('.tap-chat-form');
-                    if (!$form.length) return;
-                    var data = { action: 'tap_chat_client_thread', nonce: nonce, booking_id: $form.data('booking-id'), booking_code: $form.data('booking-code') };
-                    var gemail = $form.data('guest-email') || '';
-                    if (gemail) data.guest_email = gemail;
-                    $.post(tap_ajax.ajax_url, data)
-                        .done(function(res) {
-                            if (!res || !res.success) return;
-                            var count = parseInt(res.data.count, 10) || 0;
-                            if (count === chatCount) return;
-                            chatCount = count;
-                            var $box = $chatWrap.find('.tap-chat-thread');
-                            $box.html(res.data.html || '<p class="tap-empty"><?php echo esc_js(__('Aún no hay mensajes. Escribe para coordinar horarios o detalles con tu agencia.', 'travel-agency-platform')); ?></p>');
-                        })
-                        .always(function(xhr, status) {
-                            chatDelay = (status === 'error' || status === 'timeout') ? Math.min(chatDelay * 2, chatMax) : chatBase;
-                            chatSchedule();
-                        });
-                },
-                chatSchedule = function() {
-                    if (chatTimer) { clearTimeout(chatTimer); chatTimer = null; }
-                    if (!$chatWrap.length || document.hidden) return;
-                    chatTimer = setTimeout(chatPoll, chatDelay);
-                };
-            if ($chatWrap.length) {
-                document.addEventListener('visibilitychange', function() {
-                    if (document.hidden) {
-                        if (chatTimer) { clearTimeout(chatTimer); chatTimer = null; }
-                    } else {
-                        chatDelay = chatBase;
-                        chatPoll();
-                    }
-                });
-                chatSchedule();
-            }
-        })(jQuery);
-        </script>
         <div class="tap-print-bar" style="margin-bottom:16px;">
             <button type="button" class="tap-btn tap-btn-outline" data-tap-print><?php esc_html_e('Imprimir voucher', 'travel-agency-platform'); ?></button>
         </div>

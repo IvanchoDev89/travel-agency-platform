@@ -160,6 +160,20 @@ $spots_json = $tap_payload($html, 'tap-destmap-data');
 tap_t_assert(is_array($spots_json), 'the destinations payload is valid JSON');
 tap_t_assert(count($spots_json) >= 12, 'the destinations payload keeps every seeded spot');
 tap_t_assert(false === strpos($html, 'id="tap-destmap-data" value='), 'payloads no longer travel as HTML attributes');
+tap_t_assert(strpos($html, 'data-spot-type=') !== false && strpos($html, 'data-spot-type=""') !== false, 'destination type chips carry data-spot-type including the Todos chip');
+$_GET['spot_type'] = 'parque-nacional';
+$html_filtered = do_shortcode('[tap_destinations_map]');
+unset($_GET['spot_type']);
+$spots_filtered = $tap_payload($html_filtered, 'tap-destmap-data');
+tap_t_assert(is_array($spots_filtered) && count($spots_filtered) === count($spots_json), 'the full destination payload ships even with ?spot_type= so the client can switch filters without reloading');
+tap_t_assert(strpos($html_filtered, 'class="tap-destmap-chip is-active"') !== false && strpos($html_filtered, 'data-spot-type="parque-nacional" aria-current="true"') !== false, 'the requested spot_type chip renders active for the no-JS fallback');
+$dmap_src = (string) file_get_contents(__DIR__ . '/../app/public/wp-content/plugins/travel-agency-platform/assets/js/destinations-map.js');
+foreach (['spotType: urlParam(\'spot_type\')', "data-spot-type", "id=\"tap-destmap-modal-title\"", "e.key === 'Tab'", "state.layer === 'all' && index === 0", "spot_type: state.spotType"] as $dmap_needle) {
+    tap_t_assert(false !== strpos($dmap_src, $dmap_needle), 'destinations-map.js handles: ' . $dmap_needle);
+}
+$public_css_map = (string) file_get_contents(__DIR__ . '/../app/public/wp-content/plugins/travel-agency-platform/assets/css/public.css');
+tap_t_assert(false !== strpos($public_css_map, '.tap-destmap-map { height: clamp(300px, 54vh, 480px) !important;'), 'mobile map fits above the collapsed list bar');
+tap_t_assert(false !== strpos($public_css_map, '.tap-destmap-filters .tap-destmap-chip { padding: 7px 11px; min-height: 36px;'), 'mobile filter chips have a 36px touch target');
 
 // ---------------------------------------------------------------------------
 // 3. Enriched educational profile

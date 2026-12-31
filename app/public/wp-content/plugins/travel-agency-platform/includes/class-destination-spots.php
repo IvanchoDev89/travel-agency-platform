@@ -394,7 +394,7 @@ class TAP_Destination_Spots {
         }
 
         $ver = (int) get_option('tap_map_cache_version', 1);
-        $cache_key = 'tap_services_map_data_v4_' . $ver . '_' . md5(wp_json_encode($args));
+        $cache_key = 'tap_services_map_data_v5_' . $ver . '_' . md5(wp_json_encode($args));
         $cached = get_transient($cache_key);
         if (is_array($cached)) {
             return $cached;
@@ -412,6 +412,8 @@ class TAP_Destination_Spots {
             'fields'         => 'ids',
             'posts_per_page' => $limit,
             'no_found_rows'  => true,
+            'suppress_filters' => false,
+            'tap_exclude_test_listings' => 1,
         ];
         if ($excluded) {
             $common['post__not_in'] = array_map('intval', $excluded);
@@ -454,6 +456,8 @@ class TAP_Destination_Spots {
             'orderby'        => 'date',
             'order'          => 'DESC',
             'no_found_rows'  => true,
+            'suppress_filters' => false,
+            'tap_exclude_test_listings' => 1,
         ];
         if ($excluded) {
             $query['post__not_in'] = array_map('intval', $excluded);

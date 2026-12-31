@@ -171,27 +171,47 @@ tap_t_assert(false !== strpos($loyalty_html, 'Te faltan 500 puntos para el nivel
 tap_t_assert(false !== strpos($loyalty_html, 'tap-referral-dashboard'), 'loyalty keeps the full referral widget');
 $_GET = [];
 
+$ui_in  = gmdate('Y-m-d', strtotime('+1 day'));
+$ui_out = gmdate('Y-m-d', strtotime('+3 days'));
+$ui_in_fmt  = mysql2date('d/m/Y', $ui_in);
+$ui_out_fmt = mysql2date('d/m/Y', $ui_out);
 $ui_booking_id = tap_t_seed_booking([
     'client_id'    => $client_user_id,
     'booking_code' => 'UI-' . strtoupper($sfx),
-    'check_in'     => '2026-12-30',
-    'check_out'    => '2027-01-02',
+    'check_in'     => $ui_in,
+    'check_out'    => $ui_out,
     'adults'       => 2,
     'children'     => 1,
     'status'       => 'confirmed',
 ]);
+$wpdb->insert(TAP_Chat::table(), [
+    'booking_id'  => $ui_booking_id,
+    'author_type' => 'agency',
+    'author_id'   => 68,
+    'author_name' => 'Turismo Aventura CR',
+    'message'     => 'Hola desde la agencia',
+    'is_read'     => 0,
+    'created_at'  => current_time('mysql'),
+]);
+$ui_chat_id = (int) $wpdb->insert_id;
+tap_t_assert(1 === TAP_Chat::unread_total_for_client((int) $client_user_id), 'client unread chat total counts agency messages');
 $_GET['seccion'] = 'bookings';
 $client_bookings = TAP_Front_Dash::render([]);
-tap_t_assert(false !== strpos($client_bookings, '30/12/2026 → 02/01/2027'), 'booking dates are formatted dd/mm/yyyy');
+tap_t_assert(false !== strpos($client_bookings, $ui_in_fmt . ' → ' . $ui_out_fmt), 'booking dates are formatted dd/mm/yyyy');
+tap_t_assert(false !== strpos($client_bookings, 'tap-chat-global-badge'), 'traveller mobile nav renders the unread messages badge');
 $_GET = [];
 $client_overview_b = TAP_Front_Dash::render([]);
-tap_t_assert(false !== strpos($client_overview_b, 'tap-dash-recent-cards') && false !== strpos($client_overview_b, '30/12/2026 → 02/01/2027'), 'overview renders recent bookings as mobile cards with formatted dates');
+tap_t_assert(false !== strpos($client_overview_b, 'tap-dash-recent-cards') && false !== strpos($client_overview_b, $ui_in_fmt . ' → ' . $ui_out_fmt), 'overview renders recent bookings as mobile cards with formatted dates');
+tap_t_assert(false !== strpos($client_overview_b, 'tap-next-trip') && false !== strpos($client_overview_b, 'Tu próximo viaje') && false !== strpos($client_overview_b, 'Mañana'), 'overview highlights the next upcoming trip');
+$wpdb->delete(TAP_Chat::table(), ['id' => $ui_chat_id]);
 $wpdb->delete($wpdb->prefix . 'tap_bookings', ['id' => $ui_booking_id]);
 
 foreach (['Publicada', 'En revisión', 'Oculta', 'Servicio eliminado', 'Con foto'] as $review_label) {
     tap_t_assert(false !== strpos($client_src, $review_label), 'client reviews render status label: ' . $review_label);
 }
 tap_t_assert(false !== strpos($client_src, 'mysql2date'), 'client dates are formatted through WordPress');
+tap_t_assert(false !== strpos($client_src, 'tap-dash-fav-placeholder') && false !== strpos($client_src, 'tap-dash-fav-remove') && false !== strpos($client_src, 'Quitar %s de favoritos'), 'favorites show a placeholder and a labelled remove button');
+tap_t_assert(false !== strpos((string) file_get_contents($base . 'includes/class-chat.php'), 'function unread_total_for_client'), 'TAP_Chat exposes the client unread total');
 
 tap_t_assert(false !== strpos($js, 'tap-dash-more-backdrop') && false !== strpos($js, 'tap-dash-more-close'), 'More sheet handles backdrop and close button');
 tap_t_assert(false !== strpos($js, '#tap-save-push-prefs'), 'push preferences are handled from dashboard.js');
@@ -215,6 +235,12 @@ tap_t_assert(false !== strpos($booking_src, "add_query_arg('seccion', 'bookings'
 $public_css = (string) file_get_contents($base . 'assets/css/public.css');
 tap_t_assert(false !== strpos($public_css, '.tap-voucher-head .tap-voucher-copy') && false !== strpos($public_css, '.tap-voucher-table tbody td::before'), 'voucher copy button contrast and mobile table styles are present');
 tap_t_assert(false !== strpos($public_css, 'html.dark .tap-btn.tap-btn-danger') && false !== strpos($public_css, '.tap-voucher .tap-table-scroll::after'), 'voucher danger button stays readable in dark mode and the mobile scroll fade does not cover the total');
+tap_t_assert(false === strpos($booking_src, "        </div>\n        ?>\n        <script>"), 'checkout does not print a stray PHP close tag');
+tap_t_assert(false !== strpos($booking_src, "var \$timer = \$('#tap-hold-timer');"), 'checkout hold timer script is intact');
+tap_t_assert(false !== strpos($booking_src, "unset(\$tap_offline['sinpe'])") && false !== strpos($booking_src, "unset(\$tap_offline['manual'])"), 'offline gateways without configured details are hidden');
+tap_t_assert(false !== strpos($public_css, '.tap-checkout-summary .tap-table td') && false !== strpos($public_css, 'table-layout: fixed;'), 'checkout summary wraps on small screens');
+tap_t_assert(false !== strpos($public_css, 'white-space: pre-line; }') && false !== strpos($public_css, 'html.dark .tap-modal-message'), 'confirm modal keeps line breaks and has dark-mode colors');
+tap_t_assert(false !== strpos($css, '.tap-dash-fav-placeholder') && false !== strpos($css, 'html.dark .tap-next-trip .tap-btn-primary'), 'traveller CSS covers favorite placeholders and the dark-mode next-trip button');
 
 // Push preferences: "followers" must survive the allow-list sanitisation.
 $ajax_public_src = (string) file_get_contents($base . 'includes/class-ajax-public.php');
@@ -274,6 +300,61 @@ tap_t_assert(1 === preg_match('/\.nav-search-submit,\s*\.nav-search-close\s*\{[^
 tap_t_assert(false !== strpos($public_css, '.tap-tour-hero-nav-btn { width: 40px; height: 40px;') && false !== strpos($public_css, '.tap-tour-hero-zoom { top: 12px; left: 12px; width: 40px; height: 40px; }'), 'tour gallery controls meet the 40px touch target');
 tap_t_assert(false !== strpos($public_css, '.tap-notif-bell { display: inline-flex; align-items: center; justify-content: center; min-width: 40px; min-height: 40px;'), 'notification bell meets the 40px touch target');
 
+// Booking modal on mobile + Leaflet default assets + conditional email error.
+$leaflet_css = (string) file_get_contents($base . 'assets/leaflet/leaflet.css');
+tap_t_assert(false !== strpos($leaflet_css, 'url(marker-icon.png)') && false !== strpos($leaflet_css, 'url(layers.png)') && false === strpos($leaflet_css, 'url(images/'), 'Leaflet default marker/layer images resolve to the bundled assets/leaflet files');
+tap_t_assert(is_readable($base . 'assets/leaflet/marker-icon.png') && is_readable($base . 'assets/leaflet/marker-shadow.png'), 'Leaflet default marker images are present');
+$booking_widget_js = (string) file_get_contents($base . 'assets/js/booking-widget.js');
+foreach (['tap-bw-backdrop', 'tap-bw-modal-open', 'tap-bw-modal-title', 'data-tap-booking-open', 'data-tap-bw-close', 'aria-modal', "'Escape'", "'Tab'", '#tap-bw-mobile-cta'] as $needle) {
+    tap_t_assert(false !== strpos($booking_widget_js, $needle), 'booking-widget.js handles: ' . $needle);
+}
+tap_t_assert(false !== strpos((string) file_get_contents($base . 'travel-agency-platform.php'), "wp_enqueue_script('tap-booking-widget'"), 'booking-widget.js is enqueued for service detail pages');
+tap_t_assert(false !== strpos($tour_tpl, 'tap-bw-modal-head') && false !== strpos($tour_tpl, 'tap-bw-modal-title') && false !== strpos($tour_tpl, 'data-tap-bw-close'), 'tour template includes the booking modal header');
+tap_t_assert(false !== strpos($acc_tpl, 'tap-bw-modal-head') && false !== strpos($acc_tpl, 'tap-bw-modal-title') && false === strpos($acc_tpl, "getElementById('tap-bw-mobile-cta')"), 'accommodation template includes the booking modal header and dropped its old inline CTA script');
+tap_t_assert(false !== strpos($service_tpl, 'tap-bw-modal-head') && false !== strpos($service_tpl, 'data-tap-booking-open'), 'generic service template includes the booking modal header and trigger');
+$tour_detail_js = (string) file_get_contents($theme_dir . 'assets/js/tour-detail.js');
+tap_t_assert(false === strpos($tour_detail_js, 'tap-bw-mobile-cta'), 'tour-detail.js no longer owns the mobile CTA (booking-widget.js does)');
+foreach (['#tap-booking-widget.is-open .tap-bw-body', 'body.tap-bw-modal-open { overflow: hidden; }', '@keyframes tap-bw-sheet-up', '.tap-bw-backdrop'] as $modal_rule) {
+    tap_t_assert(false !== strpos($public_css, $modal_rule), 'booking modal CSS contains: ' . $modal_rule);
+}
+tap_t_assert(false !== strpos($public_css, '.tap-field-error { margin-top: 2px; }') && false === strpos($public_css, '.tap-field-error { display: block; margin-top: 2px; }'), 'field validation errors stay hidden until .is-visible');
+tap_t_assert(false !== strpos($service_tpl, "jQuery(function($) {" . "\n" . "  $('#bw-guest-email').on('blur'"), 'generic service email validation runs inside a jQuery scope');
+
+// Accommodation room picker inside the mobile booking modal.
+tap_t_assert(false !== strpos($acc_tpl, 'id="tap-bw-room-picker"') && false !== strpos($acc_tpl, 'name="bw_room_choice"'), 'accommodation modal renders a room picker with radio inputs');
+tap_t_assert(false !== strpos($acc_tpl, 'tap-bw-room-option-title') && false !== strpos($acc_tpl, 'tap-bw-room-option-meta') && false !== strpos($acc_tpl, 'tap-bw-room-price-value'), 'room options show title, capacity/beds and price');
+tap_t_assert(false !== strpos($acc_tpl, 'function selectRoomCard(card)') && false !== strpos($acc_tpl, 'window.tapAccSelectRoom = function(roomId)'), 'room selection is reusable from the modal');
+tap_t_assert(false !== strpos($acc_tpl, 'function tapAccBookingError(message)'), 'accommodation booking errors use the shared toast');
+foreach (['refreshModalRooms', "action: 'tap_get_rooms'", 'tap-bw-room-option', 'roomUnavailable', 'noRoomsForDates', 'totalForNights', 'updateRoomOptionSelection();', "closest('.tap-select-room')"] as $room_js_needle) {
+    tap_t_assert(false !== strpos($booking_widget_js, $room_js_needle), 'booking-widget.js handles rooms: ' . $room_js_needle);
+}
+$main_plugin_src = (string) file_get_contents($base . 'travel-agency-platform.php');
+foreach (['roomUnavailable', 'noRoomsForDates', 'totalForNights', 'perNight'] as $room_i18n_key) {
+    tap_t_assert(false !== strpos($main_plugin_src, "'" . $room_i18n_key . "'"), 'room picker i18n key localized: ' . $room_i18n_key);
+}
+foreach (['.tap-bw-room-picker', '.tap-bw-room-option.is-selected', '#tap-booking-widget .tap-bw-room-picker { display: flex; }', '#tap-booking-widget #bw-room-selected { display: none !important; }'] as $room_css_needle) {
+    tap_t_assert(false !== strpos($public_css, $room_css_needle), 'room picker CSS contains: ' . $room_css_needle);
+}
+
+// Round 6: external voucher JS, community polish, header avatar and itinerary filtering.
+$booking_detail_js = (string) file_get_contents($base . 'assets/js/booking-detail.js');
+tap_t_assert(false !== strpos($booking_src, "wp_enqueue_script('tap-booking-detail'") && false !== strpos($booking_src, "'tapBookingDetail'"), 'voucher script is enqueued externally');
+tap_t_assert(false === strpos($booking_src, "$('.tap-voucher-copy').on('click'"), 'voucher script is no longer inline');
+tap_t_assert(false !== strpos($booking_detail_js, "$('.tap-cancel-booking-btn')") && false !== strpos($booking_detail_js, "$('.tap-voucher-copy')") && false !== strpos($booking_detail_js, 'tap_chat_client_thread'), 'booking-detail.js owns cancel, copy and chat polling');
+tap_t_assert(false !== strpos($booking_detail_js, 'catch(fallbackCopy)'), 'copy falls back when the clipboard API is denied');
+tap_t_assert(false !== strpos($booking_detail_js, 'i18n.policy') && false !== strpos($booking_detail_js, 'i18n.refund'), 'voucher cancel modal shows the policy and estimated refund');
+tap_t_assert(false !== strpos($booking_src, 'window.tapConfirm(') && false !== strpos($booking_src, 'data-confirm-title'), 'legacy my-bookings cancel uses the accessible modal');
+$social_css = (string) file_get_contents($base . 'assets/css/social.css');
+$community_src = (string) file_get_contents($base . 'includes/class-community.php');
+tap_t_assert(false !== strpos($community_src, 'Ver mi perfil público') && false !== strpos($community_src, 'TAP_Social_Profiles::public_url($uid)'), 'community hero offers a shortcut to the real public profile URL');
+tap_t_assert(false !== strpos($social_css, '.tap-community-leaderboard .tap-referral-leaderboard { max-width: none;'), 'community leaderboard is not a card inside a card');
+$header_tpl = (string) file_get_contents($theme_dir . 'header.php');
+tap_t_assert(false !== strpos($header_tpl, 'nav-user-avatar') && false !== strpos($header_tpl, 'public_avatar_url'), 'header user button shows the local avatar');
+tap_t_assert(false !== strpos($theme_css, '.nav-user-btn .nav-user-avatar'), 'header avatar has dedicated styling');
+tap_t_assert(false !== strpos($theme_css, '.site-footer ul a { display: inline-block; padding: 7px 0; }'), 'mobile footer links have a larger tap area');
+$itin_src = (string) file_get_contents($base . 'includes/class-itinerary.php');
+tap_t_assert(false !== strpos($itin_src, "'tap_exclude_test_listings' => 1"), 'itinerary excludes test listings');
+
 // Search results exclude fixtures (including cache keys), QR is opt-in and voucher uses the modal.
 $ui_fixture_title = 'Hotel de prueba ' . $sfx;
 $ui_fixture_id = wp_insert_post(['post_type' => 'tap_tour', 'post_status' => 'publish', 'post_title' => $ui_fixture_title]);
@@ -293,6 +374,21 @@ tap_t_assert(false !== strpos($loyalty_html, 'tap-referral-qr-load') && false ==
 $public_js = (string) file_get_contents($base . 'assets/js/public.js');
 tap_t_assert(false !== strpos($public_js, "closest('.tap-referral-qr-load')") && false !== strpos($public_js, "img.referrerPolicy = 'no-referrer'"), 'public.js loads the QR on click without referrer');
 
+// Destinations map mobile optimization.
+$dmap_js = (string) file_get_contents($base . 'assets/js/destinations-map.js');
+$dmap_php = (string) file_get_contents($base . 'includes/class-shortcode-search.php');
+$spots_php = (string) file_get_contents($base . 'includes/class-destination-spots.php');
+tap_t_assert(false !== strpos($page_tpl, 'has_shortcode($tap_content, \'tap_destinations_map\')'), 'destinations page skips the generic page header');
+tap_t_assert(false !== strpos($dmap_php, '<h1 class="tap-destmap-title">'), 'destinations map intro uses the page H1');
+tap_t_assert(false !== strpos($dmap_php, 'tap-destmap-share-label') && false !== strpos($dmap_php, 'aria-label="<?php esc_attr_e(\'Compartir vista\''), 'share button has a hideable label and aria-label');
+foreach (['function isMobileMap()', 'function setSheetCollapsed(collapsed)', "matchMedia('(max-width: 900px)')", 'if (isMobileMap()) {', 'setSheetCollapsed(true);', "$root.attr('data-layer', state.layer);"] as $dmap_needle) {
+    tap_t_assert(false !== strpos($dmap_js, $dmap_needle), 'destinations-map.js contains: ' . $dmap_needle);
+}
+foreach (['.tap-destmap .marker-cluster.marker-cluster-small div', '.tap-destmap-share-label { display: none; }', '.tap-destmap[data-layer="all"] .tap-destmap-filters--services { display: none; }', '.tap-destmap-panel-search input { font-size: 16px;', '.tap-destmap-filters { scrollbar-width: none;', '.tap-destmap .leaflet-touch .leaflet-bar a {', '.tap-destmap-modal-dialog {'] as $dmap_css) {
+    tap_t_assert(false !== strpos($public_css, $dmap_css), 'destinations map CSS contains: ' . $dmap_css);
+}
+tap_t_assert(false !== strpos($spots_php, "tap_services_map_data_v5_") && false !== strpos($spots_php, "'tap_exclude_test_listings' => 1"), 'services map data excludes fixtures and bumped its cache key');
+
 tap_t_assert(false !== strpos($booking_src, 'data-confirm-msg=') && false !== strpos($booking_src, 'window.tapConfirm('), 'voucher cancel uses the accessible confirm modal');
 tap_t_assert(false !== strpos($public_js, 'window.tapConfirm = window.tapConfirm || function'), 'public.js provides the shared confirm modal');
 tap_t_assert(false !== strpos((string) file_get_contents($base . 'travel-agency-platform.php'), "'confirmYes'       => __('Confirmar'"), 'confirm modal strings are localized');
@@ -305,9 +401,94 @@ tap_t_assert(0 === count(array_filter($plan_names, static function ($name) { ret
 $_GET = [];
 wp_delete_user($client_user_id);
 
+/* --- 7) agency panel mobile audit: nav, cards, tables, dark mode, bell ---------- */
+wp_set_current_user($user_id);
+$ag_booking_id = tap_t_seed_booking([
+    'agency_id'    => $agency_id,
+    'booking_code' => 'UI-AG-' . strtoupper($sfx),
+    'check_in'     => $ui_in,
+    'check_out'    => $ui_out,
+    'status'       => 'confirmed',
+    'payment_status' => 'paid',
+]);
+$ag_staff_id = wp_insert_user([
+    'user_login' => 'uiag_' . strtolower($sfx), 'user_pass' => tap_t_unique_pass(),
+    'user_email' => 'uiag_' . strtolower($sfx) . '@example.test',
+    'role' => 'subscriber', 'display_name' => 'UI Staff',
+]);
+if (!is_wp_error($ag_staff_id)) {
+    update_user_meta((int) $ag_staff_id, '_tap_agency_id', $agency_id);
+}
+foreach (['bo-operations', 'bo-calendar', 'bo-finances', 'bo-invoices', 'bo-reviews', 'bo-analytics', 'bo-audit', 'bo-disputas', 'bo-promos', 'bo-referrals', 'bo-team', 'loyalty'] as $ag_section) {
+    $_GET['seccion'] = $ag_section;
+    $ag_html = TAP_Front_Dash::render([]);
+    tap_t_assert(false === strpos($ag_html, 'Warning:') && false === strpos($ag_html, 'Fatal error') && false === strpos($ag_html, 'Deprecated:'), 'agency section renders without PHP notices: ' . $ag_section);
+    tap_t_assert(false === strpos($ag_html, '&rarr;'), 'agency section does not escape the date arrow: ' . $ag_section);
+}
+$_GET['seccion'] = 'bo-finances';
+$ag_finances = TAP_Front_Dash::render([]);
+tap_t_assert(false === strpos($ag_finances, '-$ 0.00'), 'finances never renders a negative zero amount');
+tap_t_assert(false !== strpos($ag_finances, 'Tus ingresos'), 'finances renders the earnings card');
+$_GET['seccion'] = 'bo-operations';
+$ag_operations = TAP_Front_Dash::render([]);
+foreach (['Código', 'Servicio', 'Huésped', 'Fechas', 'Huéspedes', 'Total', 'Pago', 'Estado', 'Acciones'] as $ag_label) {
+    tap_t_assert(false !== strpos($ag_operations, 'data-label="' . esc_attr__($ag_label, 'travel-agency-platform') . '"'), 'operations card exposes mobile label: ' . $ag_label);
+}
+$_GET['seccion'] = 'bo-team';
+$ag_team = TAP_Front_Dash::render([]);
+foreach (['Nombre', 'Email', 'Acciones'] as $team_label) {
+    tap_t_assert(false !== strpos($ag_team, 'data-label="' . esc_attr__($team_label, 'travel-agency-platform') . '"'), 'team table exposes mobile label: ' . $team_label);
+}
+tap_t_assert(false !== strpos($ag_team, 'class="tap-bo-form"') && false !== strpos($ag_team, 'tap-dash-card'), 'team form keeps its hooks for styling and JS');
+$_GET['seccion'] = 'bo-invoices';
+tap_t_assert(false !== strpos(TAP_Front_Dash::render([]), 'tap-table-scroll'), 'invoices table is wrapped for horizontal scrolling');
+$_GET['seccion'] = 'bo-calendar';
+tap_t_assert(false !== strpos(TAP_Front_Dash::render([]), 'tap-table-scroll'), 'calendar table is wrapped for horizontal scrolling');
+tap_t_assert(false !== strpos($ag_team, 'id="tap-dash-more-panel" role="dialog" aria-modal="true"'), 'mobile More sheet is an accessible dialog');
+$_GET = [];
+
+$agency_php = (string) file_get_contents($base . 'includes/class-front-dash-agency.php');
+tap_t_assert(substr_count($agency_php, 'data-label=') >= 40, 'every agency compact-table cell exposes a mobile label');
+tap_t_assert(false !== strpos($agency_php, "' → '") && false === strpos($agency_php, 'esc_html($b->check_in . ($b->check_out ? \' &rarr; '), 'agency booking dates use a real arrow character');
+tap_t_assert(false !== strpos($agency_php, '$tap_neg_money'), 'finances formats negative amounts through a zero-safe helper');
+tap_t_assert(false !== strpos($dash_src, '<h1 class="screen-reader-text">') && false !== strpos($dash_src, 'Panel de agencia'), 'agency panel exposes an accessible page H1');
+tap_t_assert(false !== strpos($theme_css, '.screen-reader-text {') && false !== strpos($theme_css, 'clip-path: inset(50%)'), 'theme defines the screen-reader-text helper');
+
+// CSS contracts: flattened mobile nav, compact cards not forced to nowrap, dark-mode chip contrast, bell fit.
+foreach ([
+    '.tap-dash-sidebar-nav .tap-dash-nav-group { display: contents; }',
+    '.tap-dash-sidebar-nav .tap-dash-nav-more {',
+    'body.tap-more-open { overflow: hidden; }',
+    '.tap-table-compact tbody td {',
+    'white-space: normal; overflow-wrap: anywhere; word-break: break-word;',
+    'html.dark .tap-context-chip-approved {',
+    'html.dark .tap-context-chip-pending  {',
+    'html.dark .tap-notice-info {',
+    '.tap-agency-context-bar .tap-notif-dropdown {',
+    '.tap-dash-header .tap-notif-dropdown {',
+    '.tap-bo-form {',
+    '.tap-dash-agency .tap-dash-card {',
+    '@media (min-width: 641px) {',
+    '.tap-dash-main .tap-table-compact th,',
+    '.tap-table-compact .tap-booking-code {',
+] as $agency_css_needle) {
+    tap_t_assert(false !== strpos($css, $agency_css_needle), 'agency mobile CSS contains: ' . $agency_css_needle);
+}
+tap_t_assert(false === strpos($public_css, '.tap-table th, .tap-table td { padding: var(--tap-space-2) var(--tap-space-3); white-space: nowrap; }'), '480px table rule no longer forces nowrap on compact cards');
+tap_t_assert(false !== strpos($public_css, '.tap-table:not(.tap-table-compact) th, .tap-table:not(.tap-table-compact) td {'), '480px table rule is scoped to non-compact tables');
+tap_t_assert(false !== strpos($theme_css, '.tap-dash-main .tap-table:not(.tap-table-compact) {'), 'theme mobile table rule is scoped to non-compact tables');
+tap_t_assert(false !== strpos($js, 'focusables') && false !== strpos($js, "e.key === 'Tab'"), 'More sheet traps keyboard focus while open');
+tap_t_assert(false !== strpos($js, "document.body.classList.toggle('tap-more-open'"), 'More sheet toggles the scroll-lock class');
+
 /* --- cleanup ------------------------------------------------------------------ */
 $_GET = [];
 wp_set_current_user($orig_uid);
+if ($ag_booking_id) {
+    $wpdb->delete($wpdb->prefix . 'tap_bookings', ['id' => $ag_booking_id]);
+}
+if (!is_wp_error($ag_staff_id)) {
+    wp_delete_user((int) $ag_staff_id);
+}
 wp_delete_user($user_id);
 wp_delete_post($agency_id, true);
 tap_t_cleanup_test_consents();

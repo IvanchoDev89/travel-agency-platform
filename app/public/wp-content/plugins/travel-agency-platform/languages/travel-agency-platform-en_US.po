@@ -24467,3 +24467,55 @@ msgstr "Service removed"
 #: includes/class-customer-referrals.php
 msgid "Mostrar código QR"
 msgstr "Show QR code"
+
+#: includes/class-community.php
+msgid "Ver mi perfil público"
+msgstr "View my public profile"
+
+#: includes/class-front-dash-client.php
+msgid "Tu próximo viaje"
+msgstr "Your next trip"
+
+#: includes/class-front-dash-client.php
+msgid "Mañana"
+msgstr "Tomorrow"
+
+#: includes/class-front-dash-client.php
+msgid "En %d días"
+msgstr "In %d days"
+
+#: includes/class-front-dash-client.php
+msgid "Quitar %s de favoritos"
+msgstr "Remove %s from favorites"
+
+#: single-tap_tour.php
+msgid "Reservar este tour"
+msgstr "Book this tour"
+
+#: single-tap_accommodation.php
+msgid "Reservar este alojamiento"
+msgstr "Book this accommodation"
+
+#: single-tap_accommodation.php
+msgid "Introduce un email válido"
+msgstr "Enter a valid email."
+
+#: single-tap_accommodation.php
+msgid "Elige tu habitación"
+msgstr "Choose your room"
+
+#: includes/travel-agency-platform.php
+msgid "No disponible"
+msgstr "Unavailable"
+
+#: includes/travel-agency-platform.php
+msgid "No hay habitaciones disponibles para estas fechas o cantidad de huéspedes."
+msgstr "No rooms available for these dates or party size."
+
+#: includes/travel-agency-platform.php
+msgid "Total (%d noches)"
+msgstr "Total (%d nights)"
+
+#: includes/class-front-dash.php
+msgid "Panel de agencia"
+msgstr "Agency panel"

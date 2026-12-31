@@ -1657,10 +1657,8 @@ msgid ""
 "Completa estos puntos para que tu alojamiento esté listo para recibir "
 "reservas."
 msgstr ""
-"Completa estos puntos para que tu tour esté listo para recibir "
-"reservas.Completa estos puntos para que tu servicio esté listo para recibir "
-"reservas.Completa estos puntos para que tu alojamiento esté listo para "
-"recibir reservas."
+"Completa estos puntos para que tu alojamiento esté listo para recibir "
+"reservas."
 
 #. translators: %s: item label
 #: includes/class-acc-wizard.php:246 includes/class-tour-wizard.php:268
@@ -3234,8 +3232,8 @@ msgid ""
 "No pudimos procesar la reserva en este momento. Intenta nuevamente en unos "
 "segundos."
 msgstr ""
-"seleccionadosNo pudimos procesar la reserva en este momento. Intenta "
-"nuevamente en unos segundos."
+"No pudimos procesar la reserva en este momento. Intenta nuevamente en unos "
+"segundos."
 
 #: includes/class-booking.php:507 includes/class-booking.php:1381
 msgid "The room is not available for the selected dates."
@@ -13164,7 +13162,7 @@ msgid ""
 "Aún no tienes reservas. Comparte tus listados para empezar a recibir "
 "solicitudes. Comisión: %s%%"
 msgstr ""
-"Aún no tienes reservasAún no tienes reservas. Comparte tus listados para "
+"Aún no tienes reservas. Comparte tus listados para "
 "empezar a recibir solicitudes. Comisión: %s%%"
 
 #: includes/class-front-dash.php:2193
@@ -13172,7 +13170,7 @@ msgid ""
 "Aún no has recibido mensajes de contacto. Cuando un visitante envíe el "
 "formulario de tu perfil o de un servicio, aparecerá aquí."
 msgstr ""
-"Aún no tienes reservasAún no has recibido mensajes de contacto. Cuando un "
+"Aún no has recibido mensajes de contacto. Cuando un "
 "visitante envíe el formulario de tu perfil o de un servicio, aparecerá aquí."
 
 #: includes/class-front-dash.php:2388 includes/class-front-dash.php:2409
@@ -13417,7 +13415,7 @@ msgid ""
 "No encontramos servicios que matchen exactamente con tus intereses. Probá "
 "ampliar el presupuesto, quitar algún interés o elegir otro destino."
 msgstr ""
-"Aún no tienes reservasNo encontramos servicios que matchen exactamente con "
+"No encontramos servicios que matchen exactamente con "
 "tus intereses. Probá ampliar el presupuesto, quitar algún interés o elegir "
 "otro destino."
 
@@ -24763,3 +24761,55 @@ msgstr "Servicio eliminado"
 #: includes/class-customer-referrals.php
 msgid "Mostrar código QR"
 msgstr "Mostrar código QR"
+
+#: includes/class-community.php
+msgid "Ver mi perfil público"
+msgstr "Ver mi perfil público"
+
+#: includes/class-front-dash-client.php
+msgid "Tu próximo viaje"
+msgstr "Tu próximo viaje"
+
+#: includes/class-front-dash-client.php
+msgid "Mañana"
+msgstr "Mañana"
+
+#: includes/class-front-dash-client.php
+msgid "En %d días"
+msgstr "En %d días"
+
+#: includes/class-front-dash-client.php
+msgid "Quitar %s de favoritos"
+msgstr "Quitar %s de favoritos"
+
+#: single-tap_tour.php
+msgid "Reservar este tour"
+msgstr "Reservar este tour"
+
+#: single-tap_accommodation.php
+msgid "Reservar este alojamiento"
+msgstr "Reservar este alojamiento"
+
+#: single-tap_accommodation.php
+msgid "Introduce un email válido"
+msgstr "Introduce un email válido"
+
+#: single-tap_accommodation.php
+msgid "Elige tu habitación"
+msgstr "Elige tu habitación"
+
+#: includes/travel-agency-platform.php
+msgid "No disponible"
+msgstr "No disponible"
+
+#: includes/travel-agency-platform.php
+msgid "No hay habitaciones disponibles para estas fechas o cantidad de huéspedes."
+msgstr "No hay habitaciones disponibles para estas fechas o cantidad de huéspedes."
+
+#: includes/travel-agency-platform.php
+msgid "Total (%d noches)"
+msgstr "Total (%d noches)"
+
+#: includes/class-front-dash.php
+msgid "Panel de agencia"
+msgstr "Panel de agencia"

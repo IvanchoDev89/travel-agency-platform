@@ -120,6 +120,22 @@ class TAP_Chat {
     /** Per-request memo for agency unread totals (cleared on send/mark_read). */
     private static $unread_total_memo = [];
 
+    /** Unread agency messages across every booking that belongs to a client. */
+    public static function unread_total_for_client($user_id) {
+        global $wpdb;
+        $user_id = (int) $user_id;
+        if ($user_id <= 0) {
+            return 0;
+        }
+        $bookings = $wpdb->prefix . 'tap_bookings';
+        return (int) $wpdb->get_var($wpdb->prepare(
+            'SELECT COUNT(m.id) FROM ' . self::table() . " m
+             INNER JOIN {$bookings} b ON b.id = m.booking_id
+             WHERE b.client_id = %d AND m.author_type <> 'client' AND m.is_read = 0",
+            $user_id
+        ));
+    }
+
     public static function unread_total_for_agency($agency_id) {
         global $wpdb;
         $agency_id = (int) $agency_id;

@@ -6,6 +6,107 @@ The format follows [Keep a Changelog](https://keepachangelog.com/) and the proje
 
 ---
 
+## [1.39.51] — 2026-12-31
+
+### Panel de agencia: correcciones y pulido de UI/UX móvil
+- **Menú móvil arreglado**: los grupos de navegación (`.tap-dash-nav-group`) se aplanan con `display: contents` en ≤1024 px para que Resumen, Operaciones, Calendario, Listados y “Más” queden en una sola fila compacta (la barra baja de 196 px a ~61 px; “Más” pasa de 183 px de alto a 54×48 px).
+- **Hoja “Más” accesible**: `role="dialog"`, `aria-modal`, bloqueo del scroll del fondo, alto máximo del 85 % con scroll propio, trampa de foco con Tab, cierre con Escape y con el fondo.
+- **Tablas compactas legibles en móvil**: el `white-space: nowrap` global de `public.css` (≤480 px) y el del tema (≤768 px) ya no se aplican a `.tap-table-compact`; las celdas permiten saltar línea (`min-width: 0`, `overflow-wrap: anywhere`) y el checkbox de la tarjeta mide 20 px (antes se estiraba a 315 px).
+- **Códigos largos sin recortes**: los códigos de reserva como `TAP-MKPZD8RBEWS3-261231` se parten dentro de su celda en las tarjetas en lugar de desbordar (verificado con datos reales de una agencia).
+- **Tablas en escritorio/tablet (>640 px)**: las celdas compactas se mantienen en una línea y la tabla se desplaza dentro de `.tap-table-scroll` en vez de comprimir fechas y montos; Facturas, Calendario y Liquidaciones quedan envueltas en `.tap-table-scroll`.
+- **Etiquetas en todas las tarjetas**: `data-label` añadido a las celdas de Operaciones, Disputas, Facturas, Calendario, Liquidaciones, Referidos, Analíticas, Actividad, Equipo, Destacados, Leads y al historial de puntos del viajero, para que cada tarjeta muestre su etiqueta.
+- **Fechas con flecha real**: las fechas de reserva muestran `→` en lugar del `&rarr;` escapado.
+- **Finanzas sin importes negativos en cero**: `-$ 0.00` pasa a `$ 0.00` (los importes mayores a cero conservan el signo).
+- **Formulario “Agregar empleado”**: `.tap-bo-form` y la tarjeta `.tap-dash-card` del panel de agencia ahora tienen estilos propios (input, foco, botón, layout móvil a una columna, 16 px para evitar el zoom de iOS) en claro y oscuro.
+- **Título H1 accesible**: el panel de agencia incluye un `H1` oculto (“Panel de agencia”) y el tema define la utilidad `.screen-reader-text`.
+- **Modo oscuro**: mejor contraste en los chips de estado (Aprobada / Aprobación en revisión / No aprobada), en los avisos de información/advertencia/error y `color-scheme: dark` en el panel para que inputs de fecha y checkboxes nativos sean legibles.
+- **Campana de notificaciones dentro de la pantalla**: en ≤480 px el desplegable se ancla a la barra de contexto (agencia) o al encabezado (viajero); antes se salía por la izquierda (x = −227 px en 390 px). Verificado en 320, 360, 390 y 480 px.
+- Tests nuevos en `tests/suite_dashboard_ui.php`.
+- **Plugin 1.39.51** (tema 2.0.73).
+
+## [1.39.50] — 2026-12-31
+
+### Mapa de destinos: segunda pasada de UX móvil y accesibilidad
+- **Mapa completo visible al cargar**: altura móvil ajustada a `clamp(300px, 54vh, 480px)` para que el mapa termine por encima de la barra fija de “Mostrar lista” (antes quedaban ~9 px tapados).
+- **Filtros de tipo de destino sin recarga**: los chips de tipo ahora filtran en vivo (mapa + lista + contador) y actualizan la URL; se agregó chip **“Todos”**. El payload incluye todos los destinos aunque haya `?spot_type=` para poder cambiar de filtro sin recargar; los enlaces siguen funcionando como fallback sin JS.
+- **Accesibilidad del modal**: se agregó el `id="tap-destmap-modal-title"` que faltaba (el `aria-labelledby` apuntaba a un ID inexistente), foco atrapado con Tab dentro del modal y cierre con Escape.
+- **Pestañas por teclado**: con la capa “Todo” ninguna pestaña tenía `tabindex="0"`; ahora “Destinos” queda alcanzable por teclado.
+- **Scroll del listado**: al abrir el detalle de un ítem ya no se intenta hacer scroll de la lista si la hoja está colapsada.
+- Tests nuevos en `tests/suite_map_services.php`.
+- **Plugin 1.39.50** (tema 2.0.72).
+
+## [1.39.49] — 2026-12-30
+
+### Mapa de destinos: optimización móvil
+- **Mapa primero en móvil**: la hoja de lista ahora arranca colapsada en pantallas ≤900 px (antes tapaba por completo el mapa y parte de los filtros). El mapa queda visible completo al cargar y se abre la lista con “Mostrar lista”.
+- **Menos ruido arriba del mapa**: se oculta el título genérico de página en `/destinos/` (el intro del mapa pasa a ser el `H1` real), se compacta la intro (sin recorte “…”, texto completo) y la toolbar baja de ~195 px a 80 px en móvil.
+- **Toolbar optimizada**: selector de capas en una fila con scroll horizontal sin barra visible, botón “Compartir vista” solo icono (40 px, con `aria-label`), filtros de tipo con scroll sin scrollbar y filtros de servicios ocultos cuando la capa activa es “Todo” (se muestran al elegir “Servicios”).
+- **Leyenda y controles**: la leyenda pasa arriba a la derecha para no quedar tapada por la barra inferior fija; los botones de zoom de Leaflet pasan a 40×40 px.
+- **Clusters de marca**: los agrupadores de marcadores usan la paleta teal del sitio en vez de los colores por defecto de Leaflet.
+- **Modal de detalle**: en móvil ahora es un bottom-sheet (hasta 92vh) con botón de cierre de 40 px y contenido scrolleable.
+- **Datos limpios**: `TAP_Destination_Spots::services_map_data()` excluye fixtures (`tap_exclude_test_listings`) y se invalidó la caché (`tap_services_map_data_v5_`). “Servicios” pasa de 20 (con `TAP Map Fixture`) a 18 reales.
+- Tests nuevos en `tests/suite_dashboard_ui.php`.
+- **Tema 2.0.72 / plugin 1.39.49**.
+
+## [1.39.48] — 2026-12-30
+
+### Checkout: resumen responsive y limpieza de salida
+- **Desborde horizontal en móvil**: el resumen de la reserva en `/checkout` era una tabla `.tap-table` afectada por `.tap-table td { white-space: nowrap; }` (≤480 px), que la forzaba a 401 px en un viewport de 390 px. Se agregaron reglas propias para `.tap-checkout-summary` (tabla `table-layout: fixed`, celdas con salto de línea y padding compacto). Verificado: `390/390`, sin zoom/scroll horizontal.
+- **`?>` literal impreso antes del footer**: se eliminó un tag de cierre PHP suelto en `class-shortcode-booking.php`, que se mostraba como texto en el checkout.
+- **Métodos de pago offline vacíos**: si no hay `tap_sinpe_phone` o `tap_manual_bank_info` configurados, ya no se muestran “SINPE Móvil al número .” ni la transferencia bancaria vacía.
+- Tests nuevos en `tests/suite_dashboard_ui.php`.
+- **Plugin 1.39.48** (tema 2.0.71).
+
+## [1.39.47] — 2026-12-30
+
+### Alojamiento: selector de habitaciones dentro del modal de reserva
+- En móvil, el modal de reserva de alojamiento ahora muestra las habitaciones disponibles como tarjetas seleccionables (nombre, capacidad/camas, precio y disponibilidad). Ya no hace falta cerrar el modal para elegir una habitación.
+- La habitación más económica disponible queda preseleccionada; al cambiar fechas o cantidad de adultos se consulta el endpoint existente `tap_get_rooms` y se actualizan precio total por noches, disponibilidad y estado del botón de reserva.
+- Si la habitación elegida deja de estar disponible, se selecciona automáticamente la primera disponible; si ninguna lo está, se muestra un aviso y se deshabilita el envío.
+- Sincronización bidireccional: elegir una habitación en el modal actualiza la página, y tocar “Seleccionar” en la lista de habitaciones en móvil abre el modal con esa habitación marcada.
+- Los errores de reserva de alojamiento usan `tapToast` en vez de `alert()`.
+- 4 cadenas nuevas traducidas (4768 msgids). Tests nuevos en `tests/suite_dashboard_ui.php`.
+- **Tema 2.0.71 / plugin 1.39.47**.
+
+## [1.39.46] — 2026-12-29
+
+### Modal de reserva en móvil, imágenes de mapa y error de email
+- **Modal de reserva en celular** (tour, alojamiento y servicios genéricos): en `≤768px` el formulario inline ya no se muestra “atravesado” dentro de la página. Ahora el botón fijo **Reservar** abre un bottom-sheet modal (`booking-widget.js`) con:
+  - backdrop con blur, hoja redondeada con tirador visual, título y botón de cierre,
+  - bloqueo de scroll del fondo, `role="dialog"`, `aria-modal`, foco inicial y foco atrapado con Tab,
+  - cierre con botón, backdrop o Escape; devuelve el foco al botón que abrió.
+  - En escritorio todo sigue igual: widget lateral inline.
+  - El formulario sigue calculando: fechas, horarios, total y habilitación de “Reservar ahora” verificados.
+- **Marcadores de Leaflet**: `leaflet.css` apuntaba a `images/marker-icon.png`, `images/marker-shadow.png` y `images/layers.png`, pero los archivos están en `assets/leaflet/`. Corregidas las URLs: el mapa del tour carga el pin y la sombra sin 404.
+- **Error de validación de email siempre visible**: la regla `.tap-field-error { display: block; }` anulaba el `display:none` por defecto en alojamiento y servicios genéricos. Ahora solo se muestra cuando el script agrega `.is-visible`; verificado con email inválido/válido.
+- **Error JS en transporte/servicios genéricos**: la validación de email quedó fuera del `jQuery(document).ready(function($){…})` y provocaba `TypeError: $ is not a function`. Quedó dentro de su propio `jQuery(function($){…})`.
+- Traducciones en inglés para los títulos del modal y el mensaje de email inválido.
+- Tests nuevos en `tests/suite_dashboard_ui.php`.
+- **Tema 2.0.70 / plugin 1.39.46**.
+
+## [1.39.45] — 2026-12-29
+
+### Panel del viajero: próximo viaje, favoritos y mensajes sin leer
+- **Tarjeta “Tu próximo viaje”** en el Resumen: muestra el servicio, fecha (formateada), cuándo es (“Hoy”, “Mañana”, “En N días”), agencia, estado y accesos directos a **Ver voucher**, **Chat con la agencia** (ancla a la reserva) y **Añadir a calendario**. Botones legibles en claro y oscuro.
+- **Favoritos**: placeholder visual cuando el servicio no tiene imagen, tipo de servicio, precio o “Consultar precio”, y botón **Quitar** con etiqueta accesible (`aria-label` que incluye el nombre del servicio) en lugar de una “×” sin texto.
+- **Mensajes sin leer**: nuevo `TAP_Chat::unread_total_for_client()` y badge rojo en la pestaña **Mis reservas** de la navegación del viajero (desktop y móvil) con la cantidad de mensajes de agencia no leídos.
+- **Cancelar reserva en el voucher**: el modal accesible ahora muestra la **política aplicable** y el **reembolso estimado** antes de confirmar, con los saltos de línea visibles.
+- 4 cadenas nuevas traducidas (4764 msgids). Tests nuevos en `tests/suite_dashboard_ui.php`.
+- **Plugin 1.39.45** (tema 2.0.69 sin cambios en este bloque).
+
+## [1.39.44] — 2026-12-29
+
+### Voucher, Comunidad, cabecera e itinerario
+- **Voucher con JS externo**: el script inline del detalle de reserva se movió a `assets/js/booking-detail.js` (encolado como `tap-booking-detail` con `tapBookingDetail`). Maneja cancelar con modal accesible, copiar código, enviar mensajes y polling del chat; errores con `tapToast` en vez de `alert()`. El botón "Copiar" ahora tiene fallback a `execCommand('copy')` si la Clipboard API es rechazada.
+- **Página vieja de reservas** (`[tap_my_bookings]`): el botón Cancelar usa el mismo modal accesible (`window.tapConfirm`) y `tapToast` en vez de `confirm()`/`alert()`.
+- **Comunidad (`/comunidad/`)**: “Top referidores” ya no se ve como tarjeta dentro de otra tarjeta; el hero muestra **“Ver mi perfil público”** cuando el viajero tiene perfil público activo (enlaza a `/viajero/{slug}/`).
+- **Cabecera**: el botón de usuario muestra el avatar local del viajero (`public_avatar_url`, nunca Gravatar).
+- **Itinerario**: los resultados AJAX excluyen fixtures/listados de prueba (`tap_exclude_test_listings`), manteniendo los servicios normales.
+- **Pie de página móvil**: los enlaces del footer tienen mayor área táctil.
+- **Disputa**: etiquetas de motivo/detalles asociadas a sus campos (`for`/`id`).
+- 1 cadena nueva traducida ("Ver mi perfil público" → "View my public profile"). Tests nuevos en `suite_itinerary` y `suite_dashboard_ui`.
+- **Tema 2.0.69 / plugin 1.39.44**.
+
 ## [1.39.43] — 2026-12-29
 
 ### Armá tu viaje, planes y soporte

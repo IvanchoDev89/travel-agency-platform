@@ -359,6 +359,12 @@ while (have_posts()): the_post();
         </div>
 
         <div class="tap-bw-body" id="tap-bw-body">
+          <div class="tap-bw-modal-head">
+            <h3 class="tap-bw-modal-title"><?php esc_html_e('Reservar este alojamiento', 'travel-agency-platform'); ?></h3>
+            <button type="button" class="tap-bw-modal-close" data-tap-bw-close aria-label="<?php esc_attr_e('Cerrar', 'travel-agency-platform'); ?>">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+          </div>
           <form id="tap-booking-form" class="tap-bw-form">
             <div style="position:absolute;left:-9999px;top:-9999px;" aria-hidden="true">
               <input type="text" name="tap_hp" tabindex="-1" autocomplete="off" value="">
@@ -388,6 +394,55 @@ while (have_posts()): the_post();
                 <input type="number" name="children" id="bw-children" class="tap-input" value="0" min="0" max="10">
               </div>
             </div>
+
+            <?php if ($has_rooms) : ?>
+            <?php
+            $pick_rooms = $rooms;
+            usort($pick_rooms, static function ($a, $b) {
+                return (float) ($a['price'] ?? 0) <=> (float) ($b['price'] ?? 0);
+            });
+            $first_pick_room = null;
+            foreach ($pick_rooms as $pick_room) {
+                if (!empty($pick_room['available'])) {
+                    $first_pick_room = $pick_room;
+                    break;
+                }
+            }
+            ?>
+            <div class="tap-bw-field tap-bw-field-full tap-bw-room-picker" id="tap-bw-room-picker">
+              <span class="tap-bw-room-picker-label"><?php esc_html_e('Elige tu habitación', 'travel-agency-platform'); ?></span>
+              <div class="tap-bw-room-options" role="radiogroup" aria-label="<?php esc_attr_e('Elige tu habitación', 'travel-agency-platform'); ?>">
+                <?php foreach ($pick_rooms as $pick_room) : ?>
+                  <?php
+                  $is_pick_selected = $first_pick_room && (int) $first_pick_room['id'] === (int) $pick_room['id'];
+                  $pick_meta = [];
+                  if (!empty($pick_room['max_occupancy'])) {
+                      /* translators: %d: cantidad máxima de huéspedes */
+                      $pick_meta[] = sprintf(__('Up to %d guests', 'travel-agency-platform'), (int) $pick_room['max_occupancy']);
+                  }
+                  if (!empty($pick_room['bed_summary'])) {
+                      $pick_meta[] = (string) $pick_room['bed_summary'];
+                  }
+                  ?>
+                  <label class="tap-bw-room-option<?php echo $is_pick_selected ? ' is-selected' : ''; ?><?php echo empty($pick_room['available']) ? ' is-unavailable' : ''; ?>" data-room-id="<?php echo (int) $pick_room['id']; ?>">
+                    <input type="radio" name="bw_room_choice" value="<?php echo (int) $pick_room['id']; ?>" data-room-title="<?php echo esc_attr($pick_room['title']); ?>" <?php checked($is_pick_selected); ?> <?php disabled(empty($pick_room['available'])); ?>>
+                    <span class="tap-bw-room-option-main">
+                      <strong class="tap-bw-room-option-title"><?php echo esc_html($pick_room['title']); ?></strong>
+                      <?php if ($pick_meta) : ?>
+                        <small class="tap-bw-room-option-meta"><?php echo esc_html(implode(' · ', $pick_meta)); ?></small>
+                      <?php endif; ?>
+                    </span>
+                    <span class="tap-bw-room-option-price">
+                      <strong class="tap-bw-room-price-value"><?php echo esc_html(TAP_Currency::fmt((float) $pick_room['price'])); ?></strong>
+                      <small class="tap-bw-room-price-note"><?php esc_html_e('/ noche', 'travel-agency-platform'); ?></small>
+                    </span>
+                    <span class="tap-bw-room-option-badge" hidden></span>
+                  </label>
+                <?php endforeach; ?>
+              </div>
+              <p class="tap-bw-room-availability-msg" id="tap-bw-room-availability-msg" role="status" aria-live="polite"></p>
+            </div>
+            <?php endif; ?>
 
             <div class="tap-bw-guests tap-bw-guest-data">
               <div class="tap-bw-field tap-bw-field-full">
@@ -460,9 +515,12 @@ jQuery(document).ready(function($) {
   var selectedRoomPrice = 0;
   var selectedRoomName = '';
 
-  $('.tap-select-room').on('click', function() {
-    var card = $(this).closest('.tap-room-card');
-    var roomId = $(this).data('room-id');
+  function selectRoomCard(card) {
+    if (!card || !card.length) return false;
+    var $btn = card.find('.tap-select-room');
+    if ($btn.length && $btn.prop('disabled')) return false;
+    var roomId = parseInt($btn.data('room-id') || card.data('room-id'), 10) || 0;
+    if (!roomId) return false;
 
     $('.tap-room-card').removeClass('tap-room-selected');
     card.addClass('tap-room-selected');
@@ -476,7 +534,21 @@ jQuery(document).ready(function($) {
     $('#bw-room-selected').show();
     checkFormReady();
     calculateTotal();
+    return true;
+  }
+
+  $('.tap-select-room').on('click', function() {
+    selectRoomCard($(this).closest('.tap-room-card'));
   });
+
+  window.tapAccSelectRoom = function(roomId) {
+    var $card = $('.tap-room-card[data-room-id="' + parseInt(roomId, 10) + '"]').first();
+    return $card.length ? selectRoomCard($card) : false;
+  };
+
+  function tapAccBookingError(message) {
+    if (window.tapToast) { window.tapToast(message, 'error'); } else { alert(message); }
+  }
 
   var totalDebounce = null;
   $('#bw-check-in, #bw-check-out, #bw-adults, #bw-children').on('change', function() {
@@ -583,9 +655,9 @@ jQuery(document).ready(function($) {
   $('#tap-booking-form').on('submit', function(e) {
     e.preventDefault();
 
-    if (!selectedRoomId) { alert('<?php echo esc_js(__('Please select a room type', 'travel-agency-platform')); ?>'); return; }
+    if (!selectedRoomId) { tapAccBookingError('<?php echo esc_js(__('Please select a room type', 'travel-agency-platform')); ?>'); return; }
     if (!$('#tap-booking-form input[name="tap_privacy_consent"]').is(':checked')) {
-      alert('<?php echo esc_js(__('Debes aceptar el Aviso de Privacidad para continuar.', 'travel-agency-platform')); ?>');
+      tapAccBookingError('<?php echo esc_js(__('Debes aceptar el Aviso de Privacidad para continuar.', 'travel-agency-platform')); ?>');
       return;
     }
 
@@ -609,7 +681,7 @@ jQuery(document).ready(function($) {
       tap_privacy_consent: $('#tap-booking-form input[name="tap_privacy_consent"]').is(':checked') ? '1' : ''
     }, function(res) {
       if (!res.success) {
-        alert(res.data && res.data.message ? res.data.message : 'Error');
+        tapAccBookingError(res.data && res.data.message ? res.data.message : 'Error');
         btn.prop('disabled', false).text('<?php echo TAP_Booking::booking_mode('tap_accommodation', $id) === 'request' ? esc_js(__('Solicitar reserva', 'travel-agency-platform')) : esc_js(__('Book Now', 'travel-agency-platform')); ?>');
         return;
       }
@@ -642,29 +714,6 @@ jQuery(document).ready(function($) {
     </div>
     <button type="button" class="tap-btn tap-btn-primary tap-bw-mobile-cta" id="tap-bw-mobile-cta"><?php esc_html_e('Reservar', 'travel-agency-platform'); ?></button>
 </div>
-<script>
-(function(){
-    var cta = document.getElementById('tap-bw-mobile-cta');
-    var widget = document.getElementById('tap-booking-widget');
-    if (cta && widget) {
-        cta.addEventListener('click', function(){
-            widget.classList.add('is-open');
-            var toggle = widget.querySelector('#tap-bw-toggle');
-            if (toggle) toggle.setAttribute('aria-expanded', 'true');
-            widget.scrollIntoView({behavior:'smooth', block:'start'});
-            var first = widget.querySelector('select, input');
-            if (first) first.focus();
-        });
-    }
-    var toggle = document.getElementById('tap-bw-toggle');
-    if (toggle && widget) {
-        toggle.addEventListener('click', function(){
-            var isOpen = widget.classList.toggle('is-open');
-            toggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
-        });
-    }
-})();
-</script>
 <?php endif; ?>
 </div><!-- .tap-acc-layout -->
 

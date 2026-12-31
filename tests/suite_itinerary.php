@@ -192,6 +192,25 @@ if ($collab_id) {
 }
 if ($collab_user) { wp_delete_user((int) $collab_user); }
 
+// ---- fixture listings are excluded from itinerary matches ----
+$it_fixture = wp_insert_post(['post_type' => 'tap_tour', 'post_status' => 'publish', 'post_title' => 'Hotel de prueba ' . wp_generate_password(6, false)]);
+update_post_meta($it_fixture, '_tap_tour_is_active', '1');
+$it_rows = TAP_Itinerary::build_query(['types' => ['tap_tour'], 'min_price' => '0', 'max_price' => '999999']);
+$it_ids = array_map(static function ($row) { return (int) $row->ID; }, $it_rows);
+tap_t_assert(!empty($it_ids), 'itinerary returns matching services');
+tap_t_assert(!in_array((int) $it_fixture, $it_ids, true), 'itinerary results exclude test/fixture listings');
+$it_has_test_title = false;
+foreach ($it_rows as $it_row) {
+    foreach (TAP_Archive_Query::TEST_TITLE_PATTERNS as $it_pattern) {
+        if (preg_match('/^' . str_replace('%', '.*', preg_quote($it_pattern, '/')) . '$/i', (string) $it_row->post_title)) {
+            $it_has_test_title = true;
+            break 2;
+        }
+    }
+}
+tap_t_assert(!$it_has_test_title, 'itinerary never returns fixture titles');
+wp_delete_post($it_fixture, true);
+
 // ---- cleanup ----
 foreach ([$s1, $s2, $s3, $s4, $s5, $s6, $s7, $agOk, $agNo] as $id) {
     wp_delete_post($id, true);

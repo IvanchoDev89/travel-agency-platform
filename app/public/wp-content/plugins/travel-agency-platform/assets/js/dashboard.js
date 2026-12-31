@@ -244,11 +244,21 @@
         $('.tap-dash-nav-more').trigger('focus');
     });
     $(document).on('keydown', function (e) {
+        var panel = document.getElementById('tap-dash-more-panel');
+        if (!panel || panel.hasAttribute('hidden')) { return; }
         if (e.key === 'Escape') {
-            var panel = document.getElementById('tap-dash-more-panel');
-            if (panel && !panel.hasAttribute('hidden')) {
-                setMorePanel(false);
-                $('.tap-dash-nav-more').trigger('focus');
+            setMorePanel(false);
+            $('.tap-dash-nav-more').trigger('focus');
+            return;
+        }
+        if (e.key === 'Tab') {
+            var focusables = Array.prototype.slice.call(panel.querySelectorAll('a[href], button:not([disabled])'));
+            if (!focusables.length) { return; }
+            var first = focusables[0], last = focusables[focusables.length - 1];
+            if (e.shiftKey && (document.activeElement === first || document.activeElement === panel)) {
+                e.preventDefault(); last.focus();
+            } else if (!e.shiftKey && document.activeElement === last) {
+                e.preventDefault(); first.focus();
             }
         }
     });
