@@ -26,6 +26,63 @@ class TAP_Archive_Query {
     ];
 
     /**
+     * Titles created by the automated suites for agencies.
+     */
+    const TEST_AGENCY_PATTERNS = [
+        '%E2E%',
+        'TAP Suite B Agency%',
+        'BO Agency%',
+        'TAP AA Agency%',
+        'Team Agency%',
+        'Team Orphan Agency%',
+        'Attribution Agency%',
+        'DIGEST Pending Agency%',
+        'Browser Agencia%',
+        'Paid Cancel Agency%',
+        'Agencia Feed%',
+        'Agencia Comunidad%',
+        'Agencia Privacidad',
+        'FE Agency%',
+        'Hold Agency%',
+        'Lead Test Agency%',
+    ];
+
+    /**
+     * Match a title against SQL-LIKE style patterns (% wildcard, case-insensitive).
+     */
+    public static function is_test_title($title, ?array $patterns = null) {
+        $title = trim((string) $title);
+        if ('' === $title) {
+            return false;
+        }
+        $patterns = null === $patterns ? self::TEST_TITLE_PATTERNS : $patterns;
+        foreach ($patterns as $pattern) {
+            $regex = '/^' . str_replace('%', '.*', preg_quote((string) $pattern, '/')) . '$/iu';
+            if (preg_match($regex, $title)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Count published listings in the given post types, excluding fixture titles.
+     */
+    public static function count_public_listings(array $post_types) {
+        global $wpdb;
+        $post_types = array_values(array_filter(array_map('strval', $post_types)));
+        if (!$post_types) {
+            return 0;
+        }
+        $placeholders = implode(',', array_fill(0, count($post_types), '%s'));
+        $sql = "SELECT COUNT(*) FROM {$wpdb->posts} WHERE post_type IN ($placeholders) AND post_status = 'publish'";
+        foreach (self::TEST_TITLE_PATTERNS as $pattern) {
+            $sql .= $wpdb->prepare(' AND post_title NOT LIKE %s', $pattern);
+        }
+        return (int) $wpdb->get_var($wpdb->prepare($sql, $post_types));
+    }
+
+    /**
      * Exclude fixture/test listings from a public query without touching the
      * stored rows. The patterns are intentionally narrow so normal titles are
      * never affected.

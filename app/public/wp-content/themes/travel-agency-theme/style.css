@@ -3,7 +3,7 @@ Theme Name: Travel Agency Theme
 Theme URI: https://ivanchodev.com
 Author: IvanchoDev
 Description: Modern travel multi-agency B2B & B2C theme. Designed for Travel Agency Platform plugin.
-Version: 2.0.73
+Version: 2.0.74
 License: GPL v2 or later
 Text Domain: travel-agency-theme
 */
@@ -949,9 +949,9 @@ img { max-width: 100%; height: auto; }
 .site-footer h3 { font-size: var(--tap-text-sm); text-transform: uppercase; letter-spacing: 0.05em; font-weight: 700; color: #fff; margin: 0 0 var(--tap-space-4); }
 .site-footer ul { list-style: none; margin: 0; padding: 0; }
 .site-footer ul li { margin-bottom: var(--tap-space-2); }
-.site-footer ul a { color: var(--tap-neutral-400); text-decoration: none; font-size: var(--tap-text-sm); transition: color var(--tap-transition); }
+.site-footer ul a { color: #cbd5e1; text-decoration: none; font-size: var(--tap-text-sm); transition: color var(--tap-transition); }
 .site-footer ul a:hover { color: var(--tap-primary-light); }
-.site-footer .footer-bottom { border-top: 1px solid rgba(255,255,255,0.08); padding: var(--tap-space-6) 0; margin-top: var(--tap-space-12); text-align: center; font-size: var(--tap-text-sm); color: var(--tap-neutral-500); }
+.site-footer .footer-bottom { border-top: 1px solid rgba(255,255,255,0.08); padding: var(--tap-space-6) 0; margin-top: var(--tap-space-12); text-align: center; font-size: var(--tap-text-sm); color: #94a3b8; }
 
 /* ===== Homepage Sections ===== */
 .tap-section-featured { background: var(--tap-primary-bg); }
@@ -997,6 +997,7 @@ img { max-width: 100%; height: auto; }
   mask-image: linear-gradient(180deg, rgba(0,0,0,0.5), transparent 80%);
   -webkit-mask-image: linear-gradient(180deg, rgba(0,0,0,0.5), transparent 80%);
 }
+.tap-landing-hero-scrim { position: absolute; inset: 0; z-index: 0; pointer-events: none; background: linear-gradient(180deg, rgba(2, 6, 23, 0.42) 0%, rgba(2, 6, 23, 0.22) 45%, rgba(2, 6, 23, 0.5) 100%); }
 .tap-landing-hero-inner { position: relative; z-index: 2; }
 .tap-landing-hero::after {
   content: "";
@@ -1203,7 +1204,7 @@ img { max-width: 100%; height: auto; }
 .tap-landing-card-location::before { content: "\2022"; color: var(--tap-secondary); margin-right: 5px; }
 .tap-landing-card-footer { display: flex; align-items: center; justify-content: space-between; }
 .tap-landing-card-price { font-size: var(--tap-text-xl); font-weight: 800; color: var(--tap-primary-text); }
-.tap-landing-card-price-cta { font-size: var(--tap-text-sm); color: var(--tap-secondary); }
+.tap-landing-card-price-cta { font-size: var(--tap-text-sm); color: var(--tap-secondary-dark); }
 
 /* Itinerary CTA */
 .tap-landing-itinerary-card {
@@ -1288,6 +1289,8 @@ img { max-width: 100%; height: auto; }
 .tap-landing-cta-card h2 { font-family: var(--tap-font-serif, 'Inter'), sans-serif; font-size: clamp(1.8rem, 3.4vw, 2.5rem); line-height: 1.1; margin: 0 0 var(--tap-space-4); }
 .tap-landing-cta-card p { font-size: var(--tap-text-base); line-height: var(--tap-leading-relaxed); color: rgba(255, 255, 255, 0.85); max-width: 46ch; margin: 0 auto var(--tap-space-7); }
 .tap-landing-cta-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--tap-space-3); }
+.tap-landing-cta-card .tap-btn-ghost { color: #fff; border-color: rgba(255, 255, 255, .5); }
+.tap-landing-cta-card .tap-btn-ghost:hover { background: rgba(255, 255, 255, .14); color: #fff; border-color: rgba(255, 255, 255, .75); }
 
 /* Destinations teaser (tap_spot) */
 .tap-landing-dest-grid { display: grid; grid-template-columns: 1fr; gap: var(--tap-space-4); }
@@ -1394,10 +1397,10 @@ img { max-width: 100%; height: auto; }
 
 /* T5 — Blog index (home.php) */
 /* Blog hero with video background */
-.tap-blog-hero { position: relative; overflow: hidden; min-height: 320px; display: flex; align-items: center; }
-.tap-blog-hero .tap-hero-bg, .tap-blog-hero .tap-hero-overlay { position: absolute; inset: 0; }
+.tap-blog-hero { position: relative; overflow: hidden; min-height: 320px; display: flex; align-items: center; background: linear-gradient(135deg, #0f766e 0%, #0f172a 100%); }
+.tap-blog-hero .tap-hero-bg, .tap-blog-hero .tap-hero-overlay, .tap-blog-hero .tap-blog-hero-overlay { position: absolute; inset: 0; }
 .tap-blog-hero .tap-hero-bg img { width: 100%; height: 100%; object-fit: cover; }
-.tap-blog-hero .tap-hero-overlay { background: linear-gradient(180deg, rgba(0,0,0,.35) 0%, rgba(0,0,0,.55) 100%); }
+.tap-blog-hero .tap-hero-overlay, .tap-blog-hero .tap-blog-hero-overlay { background: linear-gradient(180deg, rgba(0,0,0,.5) 0%, rgba(0,0,0,.65) 100%); }
 .tap-blog-hero--video .tap-blog-hero-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 0; }
 .tap-blog-hero--video .tap-blog-hero-overlay { z-index: 1; }
 .tap-blog-hero .tap-hero-content { position: relative; z-index: 2; width: 100%; }
@@ -1600,7 +1603,7 @@ img { max-width: 100%; height: auto; }
 .tap-post-share { max-width: 760px; margin: var(--tap-space-5) auto 0; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding-top: var(--tap-space-4); border-top: 1px solid var(--tap-border, #e2e8f0); }
 .tap-post-share span { font-size: 0.85rem; font-weight: 600; color: var(--tap-neutral-500, #64748b); }
 .tap-post-share-btn { padding: 6px 14px; border: 1px solid var(--tap-border, #e2e8f0); border-radius: 999px; font-size: 0.8rem; font-weight: 600; color: var(--tap-neutral-600, #475569); background: #fff; cursor: pointer; text-decoration: none; transition: all .2s; }
-.tap-post-share-btn:hover { background: var(--tap-primary, #0d9488); color: #fff; border-color: var(--tap-primary, #0d9488); }
+.tap-post-share-btn:hover { background: var(--tap-primary-cta, #0f766e); color: #fff; border-color: var(--tap-primary-cta, #0f766e); }
 .tap-post-newsletter { max-width: 760px; margin: var(--tap-space-6) auto 0; padding: var(--tap-space-6); background: linear-gradient(135deg, var(--tap-primary-bg, #f0fdfa), #fff); border: 1px solid var(--tap-primary-border, #99f6e4); border-radius: 16px; text-align: center; }
 .tap-post-newsletter h3 { margin: 0 0 8px; font-size: 1.2rem; color: var(--tap-neutral-900, #0f172a); }
 .tap-post-newsletter p { margin: 0 0 16px; color: var(--tap-neutral-600, #475569); font-size: 0.9rem; }
@@ -1747,7 +1750,7 @@ html.dark .tap-reg-card .tap-register-kyc { background: var(--tap-surface-2, #1a
   color: var(--tap-neutral-600, #475569); background: transparent; transition: background 0.15s, color 0.15s;
 }
 .nav-actions .tap-lang-in-actions a.tap-lang-link:hover { background: rgba(15,118,110,0.08); color: #0f766e; }
-html.dark .nav-actions .tap-lang-in-actions a.tap-lang-link { color: var(--tap-neutral-300, #94a3b8); }
+html.dark .nav-actions .tap-lang-in-actions a.tap-lang-link { color: var(--tap-neutral-400, #94a3b8); }
 html.dark .nav-actions .tap-lang-in-actions a.tap-lang-link:hover { background: rgba(15,118,110,0.18); color: #5eead4; }
 @media (max-width: 768px) {
   .header-center .nav-actions .tap-lang-in-actions { display: none; }
@@ -2282,6 +2285,7 @@ html.dark .tap-reg-step-num { background: var(--tap-surface, #111a2e); border-co
 .tap-breadcrumb-sep { margin: 0 6px; }
 .tap-breadcrumb-current { color: var(--tap-neutral-700, #374151); }
 @media (max-width: 768px) {
+    .tap-support-center { padding-left: 16px; padding-right: 16px; box-sizing: border-box; }
     .tap-support-hero { padding: 32px 16px 24px; }
     .tap-support-hero h1 { font-size: 1.5rem; }
     .tap-support-cat-grid { grid-template-columns: 1fr 1fr; gap: 12px; }
@@ -2385,6 +2389,10 @@ html.dark .tap-support-article-list-excerpt { color: var(--tap-neutral-600, #94a
   textarea { font-size: 16px; }
   .tap-post-content { font-size: 1rem; line-height: 1.7; }
   .tap-post-header h1 { font-size: 1.6rem; }
+  .tap-comment-form .tap-comment-field input,
+  .tap-comment-form .tap-comment-field textarea { font-size: 16px; }
+  .tap-blog-more { min-height: 40px; }
+  .tap-post-share-btn { min-height: 40px; display: inline-flex; align-items: center; }
   .screen-reader-text:focus { top: 8px; left: 8px; }
   [id] { scroll-margin-top: 76px; }
 
@@ -2733,7 +2741,7 @@ html.dark .tap-support-article-list-excerpt { color: var(--tap-neutral-600, #94a
     letter-spacing: 0.08em;
     margin-bottom: 1px;
   }
-  .tap-landing-hs .tap-hs-input { width: 100%; font-size: 15px; }
+  .tap-landing-hs .tap-hs-input { width: 100%; font-size: 16px; }
   .tap-landing-hs .tap-hs-input-wrap svg { width: 15px; height: 15px; }
   .tap-landing-hs .tap-hs-btn {
     min-width: 0;
@@ -2828,7 +2836,6 @@ html.dark .tap-support-article-list-excerpt { color: var(--tap-neutral-600, #94a
     line-height: 1.4;
   }
   .tap-page-header + .entry-content { padding-top: 20px; }
-  body:has(.tap-itin-head) .tap-page-header { display: none; }
   .entry-content > h1 { font-size: 1.6rem; }
   .entry-content > h2 { font-size: 1.35rem; }
   .tap-empty { padding: 48px 18px; }
@@ -3017,7 +3024,8 @@ html.dark .tap-support-article-list-excerpt { color: var(--tap-neutral-600, #94a
   /* ---------- Itinerary wizard ---------- */
   .tap-itin { padding: 20px 16px 40px; }
   .tap-itin-head { margin-bottom: 22px; }
-  .tap-itin-head h2 { font-size: 1.7rem; }
+  .tap-itin-head h2,
+  .tap-itin-head h1 { font-size: 1.7rem; }
   .tap-itin-head p { font-size: 0.92rem; }
   .tap-itin-progress { margin-bottom: 20px; }
   .tap-itin-form { padding: 18px 16px; border-radius: 16px; }
@@ -3257,6 +3265,13 @@ html.dark .tap-blog-featured-title a { color: var(--tap-neutral-900); }
 
 .tap-blog-author { color: var(--tap-neutral-500); }
 html.dark .tap-blog-pillar-count { background: var(--tap-neutral-100); color: var(--tap-neutral-500); }
+html.dark .tap-post-share-btn { background: var(--tap-surface-2, #1a2540); border-color: var(--tap-neutral-300, #475569); color: var(--tap-neutral-700); }
+html.dark .tap-post-share-btn:hover { background: var(--tap-primary-cta, #0f766e); border-color: var(--tap-primary-cta, #0f766e); color: #fff; }
+html.dark .tap-blog-featured-kicker { color: #fbbf24; }
+html.dark .tap-post-newsletter { background: linear-gradient(135deg, var(--tap-primary-bg, rgba(13, 148, 136, .18)), var(--tap-surface, #111a2e)); border-color: var(--tap-primary-border, rgba(45, 212, 191, .3)); }
+html.dark .tap-post-newsletter h3 { color: var(--tap-neutral-900, #f8fafc); }
+html.dark .tap-post-newsletter p { color: var(--tap-neutral-600, #cbd5e1); }
+html.dark .tap-post-newsletter-form input { background: var(--tap-surface-2, #1a2540); border-color: var(--tap-neutral-300, #475569); color: var(--tap-neutral-800, #f1f5f9); }
 
 /* ===== FAQ page ===== */
 .tap-faq-lead { font-size: 1.05rem; color: var(--tap-neutral-600); max-width: 760px; margin: 0 0 20px; }
@@ -3423,7 +3438,7 @@ html.dark .tap-reg-legal a { color: #5eead4; }
 }
 @media (max-width: 768px) {
   .site-footer ul li { margin-bottom: 0; }
-  .site-footer ul a { display: inline-block; padding: 7px 0; }
+  .site-footer ul a { display: inline-block; padding: 9px 0; }
 }
 
 /* ── Visually hidden helper (used by labels and the agency H1) ────── */
@@ -3449,3 +3464,10 @@ html.dark .tap-reg-legal a { color: #5eead4; }
   width: auto;
   z-index: 100000;
 }
+
+/* Itinerary builder prints its own H1; hide the generic page header on every viewport. */
+body:has(.tap-itin-head) .tap-page-header { display: none; }
+
+/* html.dark a has higher specificity than single-class link styles: keep the skip link readable. */
+html.dark .tap-skip-link,
+html.dark .tap-skip-link:focus { color: #fff; }

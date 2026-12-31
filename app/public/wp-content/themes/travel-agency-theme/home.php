@@ -7,6 +7,14 @@ get_header();
 
 $blog_page = get_post((int) get_option('page_for_posts'));
 $blog_bg = $blog_page ? get_the_post_thumbnail_url((int) $blog_page->ID, 'large') : '';
+// Generated "tap-cover-*" placeholders already bake the title into the JPEG; the hero
+// prints its own H1, so skip them to avoid showing the title twice.
+if ($blog_bg) {
+    $blog_bg_path = (string) wp_parse_url($blog_bg, PHP_URL_PATH);
+    if ('' !== $blog_bg_path && 0 === strpos(basename($blog_bg_path), 'tap-cover-')) {
+        $blog_bg = '';
+    }
+}
 $blog_title = $blog_page ? $blog_page->post_title : __('Blog', 'travel-agency-platform');
 // Optional background video (first mp4 attachment). Configurable via _tap_blog_hero_video meta on the posts page.
 $blog_video = '';
@@ -20,7 +28,14 @@ if ($blog_page) {
         $blog_video = wp_get_attachment_url($vid);
         $poster = get_post_meta($blog_page->ID, '_thumbnail_id', true);
         if (!$poster) $poster = $vid;
-        $poster_url = wp_get_attachment_image_url($poster, 'large') ?: $blog_bg;
+        $poster_url = wp_get_attachment_image_url($poster, 'large');
+        if ($poster_url) {
+            $poster_path = (string) wp_parse_url($poster_url, PHP_URL_PATH);
+            if ('' !== $poster_path && 0 === strpos(basename($poster_path), 'tap-cover-')) {
+                $poster_url = '';
+            }
+        }
+        $poster_url = $poster_url ?: $blog_bg;
         if ($poster_url) $blog_bg = $poster_url;
     }
 }

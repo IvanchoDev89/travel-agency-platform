@@ -17350,6 +17350,10 @@ msgstr "Comisión solo %s%%"
 msgid "Comisión estándar"
 msgstr "Comisión estándar"
 
+#: includes/class-shortcode-account.php:435
+msgid "Sin destacados"
+msgstr "Sin destacados"
+
 #: includes/class-shortcode-account.php:555
 msgid "/mes"
 msgstr "/mes"

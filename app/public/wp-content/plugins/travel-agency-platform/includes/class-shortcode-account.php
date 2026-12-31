@@ -428,15 +428,44 @@ $rating_count = 0;
             $html .= '<h3>' . esc_html($plan->name) . '</h3>';
             $html .= '<p class="tap-plan-price">' . esc_html(TAP_Currency::fmt($plan->price_monthly)) . ' <span>' . esc_html__('/mes', 'travel-agency-platform') . '</span></p>';
             $html .= '</div>';
+            if ((int) $plan->featured_slots > 0) {
+                /* translators: %d: número de destacados incluidos en el plan */
+                $featured_txt = sprintf(__('%d destacado(s)', 'travel-agency-platform'), (int) $plan->featured_slots);
+            } else {
+                $featured_txt = __('Sin destacados', 'travel-agency-platform');
+            }
+            $norm_feature = static function ($text) {
+                $text = remove_accents(wp_strip_all_tags((string) $text));
+                $text = function_exists('mb_strtolower') ? mb_strtolower($text) : strtolower($text);
+                return trim((string) preg_replace('/\s+/', ' ', $text));
+            };
+            $seen_features = [];
+            foreach ([$limit_txt, $commission_txt, $featured_txt] as $computed_line) {
+                $seen_features[$norm_feature($computed_line)] = true;
+            }
             $html .= '<ul class="tap-plan-features">';
             $html .= '<li>' . esc_html($limit_txt) . '</li>';
             $html .= '<li>' . esc_html($commission_txt) . '</li>';
-            /* translators: %d: número de destacados incluidos en el plan */
-            $html .= '<li>' . sprintf(esc_html__('%d destacado(s)', 'travel-agency-platform'), (int) $plan->featured_slots) . '</li>';
+            $html .= '<li>' . esc_html($featured_txt) . '</li>';
             foreach ($features as $f) {
-                if (is_string($f) && '' !== trim($f)) {
-                    $html .= '<li>' . esc_html($f) . '</li>';
+                if (!is_string($f) || '' === trim($f)) {
+                    continue;
                 }
+                $nf = $norm_feature($f);
+                // The structured columns above already list limit, commission and featured slots;
+                // skip stored lines that only repeat them (seeded plans include both).
+                if (isset($seen_features[$nf])) {
+                    continue;
+                }
+                if (preg_match('/^(?:hasta\s+)?\d+\s+listados?$/', $nf)
+                    || 'listados ilimitados' === $nf
+                    || preg_match('/^comision\b.*(%|estandar)$/', $nf)
+                    || preg_match('/^(?:\d+\s+)?destacados?(?:\s*\/\s*mes|\s+mensual(?:es)?)?$/', $nf)
+                    || 'sin destacados' === $nf) {
+                    continue;
+                }
+                $seen_features[$nf] = true;
+                $html .= '<li>' . esc_html($f) . '</li>';
             }
             $html .= '</ul>';
             if ($is_current) {
@@ -520,7 +549,7 @@ $rating_count = 0;
             $html .= '<script src="https://www.paypal.com/sdk/js?client-id=' . esc_attr(TAP_PayPal::get_client_id()) . '&currency=' . esc_attr(TAP_Currency::checkout_code()) . '" data-namespace="tapPayPal"></script>';
         }
 
-        return $html;
+        return '<div class="tap-container tap-plans-page">' . $html . '</div>';
     }
 
 

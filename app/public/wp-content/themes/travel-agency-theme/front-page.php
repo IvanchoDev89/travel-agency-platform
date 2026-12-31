@@ -18,15 +18,30 @@ $tap_lp_sections = [];
 $tapTypes = ['tap_accommodation', 'tap_tour', 'tap_transport', 'tap_car_rental', 'tap_boat', 'tap_package'];
 
 // ---------- Counts (stats strip) ----------
+// Fixture listings/agencies are real published rows, so they are excluded at count time.
 $statServices = 0;
 $statAgencies = 0;
 $statDestinos = 0;
 $statTours    = 0;
-foreach ($tapTypes as $tapType) {
-    $statServices += (int) wp_count_posts($tapType)->publish;
+if (class_exists('TAP_Archive_Query')) {
+    $statServices = TAP_Archive_Query::count_public_listings($tapTypes);
+    $statTours    = TAP_Archive_Query::count_public_listings(['tap_tour']);
+} else {
+    foreach ($tapTypes as $tapType) {
+        $statServices += (int) wp_count_posts($tapType)->publish;
+    }
+    $statTours = (int) wp_count_posts('tap_tour')->publish;
 }
-$statTours = (int) wp_count_posts('tap_tour')->publish;
-$statAgencies = (int) wp_count_posts('tap_agency')->publish;
+if (class_exists('TAP_Approval') && class_exists('TAP_Archive_Query')) {
+    foreach (TAP_Approval::approved_ids() as $approved_id) {
+        if (TAP_Archive_Query::is_test_title(get_the_title((int) $approved_id), TAP_Archive_Query::TEST_AGENCY_PATTERNS)) {
+            continue;
+        }
+        $statAgencies++;
+    }
+} else {
+    $statAgencies = (int) wp_count_posts('tap_agency')->publish;
+}
 $locTerms = get_terms(['taxonomy' => 'tap_location', 'hide_empty' => false, 'parent' => 0]);
 if (is_array($locTerms) && !is_wp_error($locTerms)) {
     $statDestinos = count($locTerms);
@@ -35,12 +50,12 @@ if (is_array($locTerms) && !is_wp_error($locTerms)) {
 // ---------- Featured experiences ----------
 $experiences = [];
 $xpQuery = new WP_Query([
-    'post_type'        => $tapTypes,
-    'post_status'      => 'publish',
-    'posts_per_page'   => 24,
-    'orderby'          => ['menu_order' => 'DESC', 'date' => 'DESC'],
-    'suppress_filters' => true,
-    'no_found_rows'    => true,
+    'post_type'                 => $tapTypes,
+    'post_status'               => 'publish',
+    'posts_per_page'            => 24,
+    'orderby'                   => ['menu_order' => 'DESC', 'date' => 'DESC'],
+    'tap_exclude_test_listings' => 1,
+    'no_found_rows'             => true,
 ]);
 $featured_limit = max(1, min(12, (int) tap_lp_setting('featured', 'count', 8)));
 $featured_mode  = (string) tap_lp_setting('featured', 'mode', 'auto');
@@ -127,7 +142,7 @@ if (is_wp_error($interests)) $interests = [];
 $agenciesRaw = get_posts([
     'post_type'      => 'tap_agency',
     'post_status'    => 'publish',
-    'posts_per_page' => 12,
+    'posts_per_page' => 100,
     'orderby'        => 'date',
     'order'          => 'ASC',
     'no_found_rows'  => true,
@@ -138,6 +153,7 @@ $approved_agencies = TAP_Approval::approved_ids();
 foreach ($agenciesRaw as $ag) {
     if (count($agenciesClean) >= 4) break;
     if (class_exists('TAP_Approval') && !in_array((int) $ag->ID, $approved_agencies, true)) continue;
+    if (class_exists('TAP_Archive_Query') && TAP_Archive_Query::is_test_title($ag->post_title, TAP_Archive_Query::TEST_AGENCY_PATTERNS)) continue;
     $agenciesClean[] = [
         'id'    => $ag->ID,
         'name'  => get_the_title($ag->ID),
@@ -185,12 +201,16 @@ $postsQuery = new WP_Query([
 update_postmeta_cache(array_map('intval', wp_list_pluck($postsQuery->posts, 'ID')));
 $articles = $postsQuery->have_posts() ? array_map(function ($p) {
     $cats = get_the_category($p->ID);
+    $thumb_url = (string) get_the_post_thumbnail_url($p->ID, 'medium_large');
+    $thumb_path = '' !== $thumb_url ? (string) wp_parse_url($thumb_url, PHP_URL_PATH) : '';
+    // Generated "tap-cover-*" placeholders bake the title into the image; use the CSS placeholder instead.
+    $is_generated_cover = '' !== $thumb_path && 0 === strpos(basename($thumb_path), 'tap-cover-');
     return [
         'title' => get_the_title($p),
         'link'  => get_permalink($p),
         'date'  => get_the_date('', $p),
-        'img'   => (string) get_the_post_thumbnail_url($p->ID, 'medium_large'),
-        'img_id' => (int) get_post_thumbnail_id($p->ID),
+        'img'   => $is_generated_cover ? '' : $thumb_url,
+        'img_id' => $is_generated_cover ? 0 : (int) get_post_thumbnail_id($p->ID),
         'excerpt' => wp_trim_words(get_the_excerpt($p) ?: '', 18),
         'cat' => $cats ? $cats[0]->name : '',
         'cat_link' => $cats ? (string) get_category_link($cats[0]) : '',
@@ -310,6 +330,7 @@ foreach ($pillarDefs as $pDef) {
   <?php else: ?>
     <div class="tap-hero-bg tap-landing-hero-bg" aria-hidden="true"<?php if ($hero_bg_field): ?> style="background-image:url('<?php echo esc_url(tap_media_url($hero_bg_field)); ?>');background-size:cover;background-position:center"<?php endif; ?>></div>
   <?php endif; ?>
+  <div class="tap-landing-hero-scrim" aria-hidden="true"></div>
   <div class="tap-container tap-landing-hero-inner">
     <div class="tap-landing-hero-content">
       <?php if ($hero_eyebrow): ?>
@@ -482,6 +503,7 @@ if ($featured_tour_ids) {
     foreach ($featured_tour_ids as $fid) {
         $fp = get_post($fid);
         if (!$fp || 'publish' !== $fp->post_status) continue;
+        if (class_exists('TAP_Archive_Query') && TAP_Archive_Query::is_test_title($fp->post_title)) continue;
         $featured_tours[] = $fp;
         if (count($featured_tours) >= 6) break;
     }

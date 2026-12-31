@@ -598,10 +598,11 @@ $tap_icon = static function ($name, $size = 18) {
 .tap-tours-select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:36px;}
 .tap-tours-input:focus,.tap-tours-select:focus{border-color:#14b8a6;box-shadow:0 0 0 3px rgba(20,184,166,.16);}
 .tap-tours-price-row{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;}
-.tap-tours-price-row span{color:#94a3b8;font-size:.8rem;}
+.tap-tours-price-row span{color:#64748b;font-size:.8rem;}
 .tap-tours-submit{display:inline-flex;align-items:center;justify-content:center;width:100%;height:46px;margin-top:4px;border:0;border-radius:11px;background:var(--tt-teal);color:#fff;font:inherit;font-size:.94rem;font-weight:800;cursor:pointer;box-shadow:0 10px 24px rgba(15,118,110,.22);transition:background .2s ease,transform .2s ease;}
 .tap-tours-submit:hover{background:var(--tt-teal-dark);transform:translateY(-1px);}
-.tap-tours-filter-note{margin:12px 0 0;color:#94a3b8;font-size:.74rem;line-height:1.5;text-align:center;}
+.tap-tours-filter-note{margin:12px 0 0;color:#64748b;font-size:.74rem;line-height:1.5;text-align:center;}
+html.dark .tap-tours-filter-note{color:#94a3b8;}
 .tap-tours-filter-toggle{display:none;align-items:center;justify-content:center;gap:8px;width:100%;height:46px;margin:0 0 16px;border:1px solid #d7dee8;border-radius:12px;background:#fff;color:#0f172a;font:inherit;font-size:.92rem;font-weight:700;cursor:pointer;}
 .tap-tours-filter-toggle .tap-tours-filter-count{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--tt-teal-light);color:var(--tt-teal-dark);font-size:.72rem;}
 .tap-tours-toolbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;margin:0 0 16px;}
@@ -647,9 +648,9 @@ $tap_icon = static function ($name, $size = 18) {
 .tap-tours-card-rating small{color:#94a3b8;font-weight:500;}
 .tap-tours-card-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:auto -19px 0;padding:15px 19px;border-top:1px solid #f1f5f9;background:#fcfdfd;}
 .tap-tours-price{display:flex;flex-direction:column;gap:1px;line-height:1.1;}
-.tap-tours-price small{color:#94a3b8;font-size:.68rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;}
+.tap-tours-price small{color:#64748b;font-size:.68rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;}
 .tap-tours-price strong{color:var(--tt-teal);font-size:1.24rem;font-weight:900;letter-spacing:-.02em;}
-.tap-tours-price span{color:#94a3b8;font-size:.7rem;}
+.tap-tours-price span{color:#64748b;font-size:.7rem;}
 .tap-tours-cta{display:inline-flex;align-items:center;justify-content:center;height:40px;padding:0 16px;border-radius:10px;background:var(--tt-teal);color:#fff;font-size:.84rem;font-weight:800;text-decoration:none;white-space:nowrap;transition:background .2s ease;}
 .tap-tours-cta:hover{background:var(--tt-teal-dark);color:#fff;}
 .tap-tours-grid.tap-archive-list{grid-template-columns:1fr;}
@@ -694,9 +695,19 @@ $tap_icon = static function ($name, $size = 18) {
     .tap-tours-filter-toggle{display:inline-flex;}
     .tap-tours-main{padding-top:28px;}
 }
+@media (max-width:768px){
+    .tap-tours-search input[type="search"],
+    .tap-tours-input,
+    .tap-tours-select,
+    .tap-tours-sort{font-size:16px;}
+}
 @media (max-width:640px){
     .tap-tours-hero{padding:38px 0 46px;}
     .tap-tours-search{flex-direction:column;padding:8px;}
+    .tap-tours-search input[type="search"],
+    .tap-tours-input,
+    .tap-tours-select,
+    .tap-tours-sort{font-size:16px;}
     .tap-tours-search button{width:100%;}
     .tap-tours-toolbar{align-items:flex-start;}
     .tap-tours-toolbar-right{width:100%;flex-wrap:wrap;justify-content:space-between;}

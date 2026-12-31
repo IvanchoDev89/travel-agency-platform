@@ -6,6 +6,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/) and the proje
 
 ---
 
+## [1.39.52] — 2026-12-31
+
+### Auditoría visual pública: portada, planes, itinerario, blog y modo oscuro
+- **Portada sin datos de prueba**: “Experiencias seleccionadas”, “Tours destacados” y “Agencias verificadas” excluyen fixtures (`tap_exclude_test_listings`, `TAP_Archive_Query::is_test_title()`), y los contadores usan `TAP_Archive_Query::count_public_listings()` en lugar de `wp_count_posts()` (pasa de mostrar `TAP Invoice Seed`, `Pay E2E Agency`, etc. a 19 servicios, 3 agencias y 8 tours reales). Se listan las 3 agencias reales (antes la consulta de 12 agencias quedaba llena de fixtures y ocultaba a la tercera).
+- **Planes (`[tap_plans]`)**: se deduplican las características que repetían `listing_limit`, `commission_rate` y `featured_slots` (la tarjeta ya no muestra “Listados ilimitados / Comisión 5% / 3 destacados” dos veces), el plan Gratis muestra “Sin destacados” en lugar de “0 destacado(s)” y la página se envuelve en `.tap-container.tap-plans-page`.
+- **Itinerario (`/armar-mi-viaje/`)**: el título visible “Armá tu itinerario” pasa a `H1` dentro de `.tap-itin-head` y el tema oculta el encabezado genérico de página en todos los anchos (antes quedaban dos `H1`, uno con dimensiones 0×0).
+- **Blog**: se omiten las portadas generadas `tap-cover-*` (que ya traen el título incrustado) en el hero de `/blog/` y en las tarjetas de la portada, evitando el “Blog” duplicado; el hero tiene gradiente de respaldo, el overlay del video ahora usa el selector correcto (`.tap-blog-hero-overlay`, antes no se aplicaba) y el kicker del artículo destacado mantiene contraste en modo oscuro.
+- **Contraste y modo oscuro**: se corrigieron enlaces del footer, CTA de precio, estrellas de reseñas y sociales, badge de éxito, chip activo de búsqueda, precio del mapa de destinos, etiqueta de conservación del destino, atribución de Leaflet, botones de compartir, newsletter del post, enlace de idioma, skip-link, nota de filtros de tours y clusters del mapa (colores `#0f766e` / `#115e59` / `#064e3b`).
+- **Móvil e iOS**: controles de búsqueda de alojamientos, tours, búsqueda general, itinerario, comentarios y formularios a 16 px hasta 768 px; botones de fechas y chips a 40 px de alto; botones de zoom de Leaflet y chips del mapa a 40 px.
+- **Hero de portada**: se agregó una capa de oscurecimiento suave (`.tap-landing-hero-scrim`) para que el texto blanco siga legible sobre la foto/video, sin tapar la onda inferior.
+- **Tests nuevos**: `tests/suite_public_ui.php` (filtro de fixtures, planes, itinerario, portadas del blog y contratos de CSS).
+- **Plugin 1.39.52** (tema 2.0.74).
+
 ## [1.39.51] — 2026-12-31
 
 ### Panel de agencia: correcciones y pulido de UI/UX móvil

@@ -14,6 +14,18 @@ foreach ($pillarSlugs as $pillarSlug) {
     }
 }
 $currentCat = is_category() ? (int) get_queried_object()->term_id : 0;
+// Generated "tap-cover-*" placeholders bake the title into the image; skip them so the
+// card/hero does not print the title twice.
+$is_generated_cover = function ($post_id = 0) {
+    $post_id = $post_id ? (int) $post_id : (int) get_the_ID();
+    $thumb_id = (int) get_post_thumbnail_id($post_id);
+    if (!$thumb_id) {
+        return false;
+    }
+    $url = (string) wp_get_attachment_url($thumb_id);
+    $path = '' !== $url ? (string) wp_parse_url($url, PHP_URL_PATH) : '';
+    return '' !== $path && 0 === strpos(basename($path), 'tap-cover-');
+};
 
 $blog_meta = function ($with_cat = true, $with_author = false) {
     echo '<p class="tap-blog-meta"><time datetime="' . esc_attr(get_the_date('c')) . '">' . esc_html(get_the_date()) . '</time>';
@@ -55,7 +67,7 @@ $blog_meta = function ($with_cat = true, $with_author = false) {
     $featured_id = 0;
     if (!is_paged()) {
         foreach ($GLOBALS['wp_query']->posts as $maybe_post) {
-            if (has_post_thumbnail($maybe_post)) {
+            if (has_post_thumbnail($maybe_post) && !$is_generated_cover($maybe_post->ID)) {
                 $featured_id = (int) $maybe_post->ID;
                 break;
             }
@@ -70,8 +82,9 @@ $blog_meta = function ($with_cat = true, $with_author = false) {
         ob_start();
         if ((int) get_the_ID() === $featured_id) :
             ?>
-            <article <?php post_class('tap-blog-featured' . (has_post_thumbnail() ? '' : ' tap-blog-featured--text')); ?>>
-                <?php if (has_post_thumbnail()) : ?>
+            <?php $has_cover = has_post_thumbnail() && !$is_generated_cover(); ?>
+            <article <?php post_class('tap-blog-featured' . ($has_cover ? '' : ' tap-blog-featured--text')); ?>>
+                <?php if ($has_cover) : ?>
                     <a class="tap-blog-featured-thumb" href="<?php the_permalink(); ?>" tabindex="-1" aria-hidden="true">
                         <?php the_post_thumbnail('large'); ?>
                         <span class="tap-blog-featured-overlay" aria-hidden="true"></span>
@@ -90,7 +103,7 @@ $blog_meta = function ($with_cat = true, $with_author = false) {
             ?>
             <article <?php post_class('tap-blog-card'); ?>>
                 <a class="tap-blog-thumb" href="<?php the_permalink(); ?>" tabindex="-1" aria-hidden="true">
-                    <?php if (has_post_thumbnail()) : ?>
+                    <?php if (has_post_thumbnail() && !$is_generated_cover()) : ?>
                         <?php the_post_thumbnail('medium_large'); ?>
                     <?php else : ?>
                         <span class="tap-blog-thumb-ph" aria-hidden="true">

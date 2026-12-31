@@ -351,7 +351,7 @@ tap_t_assert(false !== strpos($social_css, '.tap-community-leaderboard .tap-refe
 $header_tpl = (string) file_get_contents($theme_dir . 'header.php');
 tap_t_assert(false !== strpos($header_tpl, 'nav-user-avatar') && false !== strpos($header_tpl, 'public_avatar_url'), 'header user button shows the local avatar');
 tap_t_assert(false !== strpos($theme_css, '.nav-user-btn .nav-user-avatar'), 'header avatar has dedicated styling');
-tap_t_assert(false !== strpos($theme_css, '.site-footer ul a { display: inline-block; padding: 7px 0; }'), 'mobile footer links have a larger tap area');
+tap_t_assert(false !== strpos($theme_css, '.site-footer ul a { display: inline-block; padding: 9px 0; }'), 'mobile footer links have a larger tap area');
 $itin_src = (string) file_get_contents($base . 'includes/class-itinerary.php');
 tap_t_assert(false !== strpos($itin_src, "'tap_exclude_test_listings' => 1"), 'itinerary excludes test listings');
 

@@ -55,7 +55,7 @@
 .tap-social-review-list { display: grid; gap: 14px; }
 .tap-social-review { padding: 16px; border: 1px solid var(--tap-neutral-200, #e2e8f0); border-radius: 14px; background: var(--tap-surface-muted, #f8fafc); }
 .tap-social-review-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
-.tap-social-stars { color: #f59e0b; letter-spacing: 1px; font-size: .95rem; }
+.tap-social-stars { color: #b45309; letter-spacing: 1px; font-size: .95rem; }
 .tap-social-review-date { font-size: .78rem; color: var(--tap-neutral-500, #64748b); }
 .tap-social-review h3 { margin: 0 0 4px; font-size: .95rem; }
 .tap-social-review h3 a { color: var(--tap-primary-text, #0f766e); text-decoration: none; }
@@ -238,3 +238,5 @@ html.dark .tap-agency-badge--followers { background: rgba(20, 184, 166, .18); co
 .tap-agency-followers-card { margin-bottom: 20px; }
 .tap-social-follow-card--link { text-decoration: none; color: inherit; }
 .tap-social-follow-card--link:hover { border-color: var(--tap-primary-cta, #0f766e); }
+
+html.dark .tap-social-stars { color: #fbbf24; }

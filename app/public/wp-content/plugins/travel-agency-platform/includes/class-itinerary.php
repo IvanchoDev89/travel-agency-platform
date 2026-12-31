@@ -486,7 +486,7 @@ return $p->ID;
         <div class="tap-itin" id="tap-itin">
             <div class="tap-itin-head">
                 <p class="tap-itin-eyebrow"><?php esc_html_e('Tu viaje, paso a paso', 'travel-agency-platform'); ?></p>
-                <h2><?php echo $atts['title'] ? esc_html($atts['title']) : esc_html__('Armá tu itinerario', 'travel-agency-platform'); ?></h2>
+                <h1><?php echo $atts['title'] ? esc_html($atts['title']) : esc_html__('Armá tu itinerario', 'travel-agency-platform'); ?></h1>
                 <p class="tap-itin-sub"><?php esc_html_e('Elegí tus intereses, destinos y presupuesto. En segundos encontrás experiencias que matchean con tu plan.', 'travel-agency-platform'); ?></p>
             </div>
 

@@ -173,7 +173,7 @@ foreach (['spotType: urlParam(\'spot_type\')', "data-spot-type", "id=\"tap-destm
 }
 $public_css_map = (string) file_get_contents(__DIR__ . '/../app/public/wp-content/plugins/travel-agency-platform/assets/css/public.css');
 tap_t_assert(false !== strpos($public_css_map, '.tap-destmap-map { height: clamp(300px, 54vh, 480px) !important;'), 'mobile map fits above the collapsed list bar');
-tap_t_assert(false !== strpos($public_css_map, '.tap-destmap-filters .tap-destmap-chip { padding: 7px 11px; min-height: 36px;'), 'mobile filter chips have a 36px touch target');
+tap_t_assert(false !== strpos($public_css_map, '.tap-destmap-filters .tap-destmap-chip { padding: 7px 11px; min-height: 40px;'), 'mobile filter chips have a 40px touch target');
 
 // ---------------------------------------------------------------------------
 // 3. Enriched educational profile
